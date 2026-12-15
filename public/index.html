@@ -41,16 +41,27 @@
             min-height: 100vh;
             display: grid;
             place-items: center;
-            padding: 22px
+            padding: 22px;
+            position: relative;
+            overflow: hidden
         }
+
+        #loginBackground { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none }
+        #loginBackground > * { width: 100%; height: 100%; object-fit: cover }
 
         .box {
             width: min(400px, 100%);
-            background: #fff;
+            background: rgba(70, 70, 78, .48);
             border-radius: 28px;
             padding: 38px;
             text-align: center;
-            box-shadow: var(--shadow)
+            box-shadow: var(--shadow);
+            position: relative;
+            z-index: 1;
+            border: 1px solid rgba(255, 255, 255, .42);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            color: #fff
         }
 
         .logo {
@@ -59,20 +70,20 @@
 
         .logo img {
             display: block;
-            width: min(270px, 100%);
-            height: 90px;
+            width: min(310px, 100%);
+            height: 220px;
             margin: 0 auto;
             object-fit: contain
         }
 
         .box h1 {
             font-size: 25px;
-            margin: 12px 0 5px
+            margin: 22px 0 8px
         }
 
         .box p,
         .sub {
-            color: var(--muted)
+            color: rgba(255, 255, 255, .82)
         }
 
         input {
@@ -80,7 +91,9 @@
             border-radius: 16px;
             padding: 15px 16px;
             outline: none;
-            background: #fff;
+            background: rgba(255, 255, 255, .28);
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
             width: 100%;
             transition: border-color .18s, box-shadow .18s
         }
@@ -93,11 +106,11 @@
         .login-fields {
             display: grid;
             gap: 10px;
-            margin-top: 22px
+            margin-top: 80px
         }
 
         .btn {
-            background: var(--pink);
+            background: rgba(239, 137, 152, .76);
             color: white;
             font-weight: 700;
             padding: 12px 18px;
@@ -331,7 +344,8 @@
             inset: 0;
             background: #34282c66;
             place-items: center;
-            padding: 18px
+            padding: 18px;
+            z-index: 10
         }
 
         .modal .box {
@@ -385,8 +399,7 @@
         }
 
         #loginError {
-            min-height: 1.4em;
-            color: #c34e60
+            display: none
         }
 
         .toast {
@@ -439,68 +452,365 @@
                 padding: 30px 22px
             }
         }
+
+        /* Keep the original translucent surfaces and full-screen background. */
+        #login { min-height: 100svh; padding: clamp(14px, 4vw, 32px) }
+        #login > .box { width: min(100%, 384px); padding: clamp(20px, 6vw, 30px) }
+        #loginLogo { display: grid; place-items: center; margin: 0 auto; width: 104px; height: 104px; padding: 8px; font-size: 23px }
+        #loginLogo img { width: 100%; height: 88px; object-fit: contain; border-radius: 16px }
+        #login h1 { margin: 14px 0 4px; font-size: clamp(24px, 6vw, 28px); line-height: 1.2 }
+        #login .login-description { margin: 0; color: #fff; font-size: 14px; line-height: 1.5 }
+        #login .login-fields { gap: 10px; margin-top: 20px; text-align: left }
+        #login label { display: grid; gap: 4px; color: #fff; font-size: 13px; font-weight: 650 }
+        #login input { min-height: 46px; padding: 10px 12px; border-radius: 12px; color: #fff; font-size: 16px; font-weight: 400 }
+        #login input::placeholder { color: #fff; opacity: 1 }
+        #login h1, #login .login-description, #login label, #login input, #login input::placeholder, #loginBtn, #loginError { text-shadow: 0 1px 3px #241b2b, 0 1px 6px #241b2b9c }
+        #loginBtn { min-height: 46px; margin-top: 16px }
+        #loginBtn:focus-visible { outline: 2px solid #fff; outline-offset: 3px }
+        #loginBtn:disabled { opacity: .68; cursor: wait }
+        #loginError { display: block; margin: 10px 0 0; color: #ffe1e9; font-size: 13px; font-weight: 650 }
+        #loginError:empty { margin: 0 }
+
+        /* Signed-in space: scoped so the separate login and verification retain their appearance. */
+        #app { --paper:#fffdf8; --coal:#272039; --soft:#63596e; --edge:#e8deeb; --accent:#644590; color:var(--coal); background:#f6f1f4; min-height:100vh; overflow-wrap:anywhere }
+        #app a { color:inherit; text-decoration:none }
+        #app button, #app select, #app textarea { font:inherit }
+        #app [hidden] { display:none!important }
+        #app :focus-visible { outline:3px solid #784ec3; outline-offset:4px }
+        #app .space-frame { width:min(1180px, calc(100% - 56px)); margin-inline:auto }
+        #app .space-top { position:sticky; top:0; z-index:3; border-bottom:1px solid var(--edge); background:#fffdf8f5; backdrop-filter:blur(16px) }
+        #app .space-bar { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:18px; min-height:68px }
+        #app .space-brand { display:flex; align-items:center; gap:9px; font-size:.95rem }
+        #app .space-brand span { display:grid; place-items:center; width:33px; height:33px; flex:none; border-radius:10px; background:#dfd2fa; color:#493279 }
+        #app .space-nav, #app .space-account { display:flex; align-items:center; gap:8px; font-size:.875rem; line-height:1.15 }
+        #app .space-nav a, #app .space-account a, #app .space-account button { padding:10px; border-radius:9px; color:var(--soft); background:transparent; white-space:nowrap }
+        #app .space-nav a:hover, #app .space-account > :hover { background:#eee5f8;color:var(--coal) }
+        #app .space-account { justify-content:flex-end }
+        #app .space-content { padding-block:32px 16px; display:grid; gap:20px }
+        #app section[id] { scroll-margin-top:88px }
+        #app .space-hero { display:grid; grid-template-columns:minmax(0,1.9fr) minmax(0,1fr); gap:12px }
+        #app .space-intro { position:relative; overflow:hidden; padding:clamp(24px,5vw,58px); border-radius:30px; background:radial-gradient(ellipse at 110% 0%,#fbc8db,transparent 58%),linear-gradient(135deg,#eee5ff,#d8ccf5); min-height:300px }
+        #app .space-intro::after { content:""; pointer-events:none; position:absolute; width:310px; aspect-ratio:1; right:-170px; bottom:-205px; border:1px solid #7255a139; border-radius:50%; box-shadow:0 0 0 23px #7255a112,0 0 0 51px #7255a110,0 0 0 83px #7255a112 }
+        #app .space-kicker { display:flex; gap:8px 15px; align-items:center; flex-wrap:wrap; font-weight:750; letter-spacing:.075em; font-size:.74rem; color:#523973 }
+        #app .space-kicker time { font-weight:600; letter-spacing:0 }
+        #app h1, #app h2 { margin:0; line-height:1.17; letter-spacing:-.035em }
+        #app h1 { margin-top:19px; font-size:clamp(2rem,5vw,4.4rem); max-width:13em }
+        #app h2 { font-size:clamp(1.42rem,3vw,2.22rem) }
+        #app .space-intro p, #app .space-heading p { margin:10px 0 0; color:var(--soft); line-height:1.55 }
+        #app .space-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:24px }
+        #app .space-button, #app a.space-button { display:inline-flex; justify-content:center; align-items:center; gap:.45em; min-height:44px; border:1px solid transparent; border-radius:12px; padding:9px 14px; font-size:.9rem; font-weight:720 }
+        #app .primary, #app a.primary { background:#33264b; color:white }
+        #app .primary:hover { background:#534074 }
+        #app .quiet, #app a.quiet { border-color:#9a86b4; background:#fff9; color:var(--coal) }
+        #app .quiet:hover { background:#eee5f8 }
+        #app button:disabled { opacity:.45; cursor:default }
+        #app .space-count { background:#2d2343; color:#f8f0ff; padding:clamp(24px,4vw,40px); border-radius:30px; display:flex; flex-direction:column; align-items:flex-start; justify-content:center; gap:12px }
+        #app .space-count small { color:#e7d6fa; font-weight:700; font-size:.85rem }
+        #app .space-count strong { font-size:clamp(2.2rem,5vw,4.6rem); line-height:1; font-variant-numeric:tabular-nums; letter-spacing:-.07em }
+        #app .space-count p { color:#e7d6fa; margin:0 }
+        #app .space-count a { border-bottom:1px solid #c0abd8; padding-block:5px; font-size:.875rem }
+        #app .space-panel { padding:clamp(18px,3.5vw,36px); border:1px solid var(--edge); border-radius:28px; background:var(--paper) }
+        #app .space-heading { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap }
+        #app .space-heading .space-kicker { margin-bottom:6px }
+        #app .space-heading p { margin-top:5px }
+        #app .space-tools { display:flex; gap:12px; flex-wrap:wrap; align-items:center; justify-content:space-between; margin:17px 0; color:var(--soft); font-size:.875rem }
+        #app .space-tools label { display:flex; flex-wrap:wrap; align-items:center; gap:8px }
+        #app select { border:1px solid #a895b8; border-radius:10px; padding:8px; min-height:40px; background:#faf4ff; color:var(--coal); max-width:100% }
+        #app .space-icon { min-width:38px; min-height:38px; background:transparent; color:var(--soft); border-radius:8px }
+        #app .space-icon:hover { background:#eadff4; color:#432965 }
+        #app .space-empty, #app .space-status { margin:0; padding:15px; border:1px dashed #c7b6d4; background:#f9f2fa; color:var(--soft); border-radius:12px; line-height:1.5; grid-column:1/-1 }
+        #app .space-events { display:grid; gap:8px; list-style:none; padding:0; margin:0 }
+        #app .space-event { display:grid; grid-template-columns:auto minmax(0,1fr) auto auto; gap:12px; align-items:center; padding:11px 13px; border-radius:14px; background:#f9f2fa }
+        #app .space-event p { color:var(--soft); margin:4px 0 0; font-size:.85rem }
+        #app .space-event time, #app .space-badge { color:#513575; font-size:.82rem; font-weight:700 }
+        #app .space-event time { background:#eadcf6; border-radius:9px; padding:8px }
+        #app .space-badge { text-align:right }
+        #app .space-games { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin-top:17px }
+        #app .space-games button { position:relative; display:grid; gap:8px; align-content:start; min-height:132px; padding:17px; border:1px solid #e5d5ed; text-align:left; border-radius:16px; background:#f0e5fa; color:#33264b }
+        #app .space-games button:nth-child(2) { background:#fae8eb }
+        #app .space-games button:nth-child(3) { background:#e6ebfb }
+        #app .space-games button:hover { border-color:#7d5a9c }
+        #app .space-games button span { font-size:.74rem; font-weight:750; color:#684880 }
+        #app .space-games button b { font-size:1.1rem }
+        #app .space-games button small { color:var(--soft); line-height:1.45 }
+        #app .space-games button i { position:absolute; top:15px; right:14px; font-style:normal }
+        #app .space-footer { color:var(--soft); display:flex; justify-content:space-between; gap:10px; padding:10px 0; font-size:.85rem }
+        #app .space-dialog { width:min(480px,calc(100% - 24px)); max-height:calc(100dvh - 24px); padding:20px; border:1px solid var(--edge); border-radius:20px; color:var(--coal); background:var(--paper); box-shadow:0 20px 75px #24143564 }
+        #app .space-dialog::backdrop { background:#281a39b8 }
+        #app .space-dialog-head { display:flex; justify-content:space-between; gap:10px; align-items:center; margin-bottom:12px }
+        #app .space-dialog-head h2 { font-size:1.28rem }
+        #app .space-viewer { width:min(900px,calc(100% - 24px)); overflow:auto }
+        #app #viewerImage { display:block; width:100%; height:min(62dvh,570px); object-fit:contain; background:#281e39; border-radius:12px }
+        #app .space-viewer-controls { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:8px; margin-top:9px; text-align:center }
+        #app .space-viewer-controls p { font-size:.85rem; margin:0; color:var(--soft) }
+        #app .space-event-form, #app .space-event-form label { display:grid; gap:9px }
+        #app .space-event-form input, #app .space-event-form textarea { border:1px solid #a895b8; border-radius:10px; background:#fff; padding:10px; color:var(--coal); width:100%; min-width:0; font-size:16px }
+        #app .space-error { color:#a1244e; margin:0 }
+        #app .space-error:empty { display:none }
+        #app .space-play-status { color:#684880; font-size:.82rem; font-weight:750 }
+        #app .space-options { display:grid; gap:8px; margin-top:12px }
+        #app .space-play-prompt { font-size:1.24rem; font-weight:750; line-height:1.4; margin:10px 0 14px }
+        #app .space-play-note { color:var(--soft); line-height:1.5 }
+        #app .space-play-result { margin:12px 0; padding:14px; border-radius:12px; background:#f1e7fa }
+        body:has(#app .space-dialog[open]) { overflow:hidden }
+        body:has(#app[style*="display: block"]) #toast { z-index:4 }
+
+        @media(max-width:740px) {
+            #app .space-frame { width:calc(100% - 28px) }
+            #app .space-bar { grid-template-columns:minmax(0,1fr) auto; gap:3px 8px; padding-block:8px }
+            #app .space-nav { grid-row:2; grid-column:1/-1; justify-content:space-between; gap:2px }
+            #app .space-nav a { padding-inline:8px }
+            #app section[id] { scroll-margin-top:115px }
+            #app .space-content { padding-top:14px; gap:13px }
+            #app .space-hero { grid-template-columns:1fr; gap:8px }
+            #app .space-intro { min-height:0; border-radius:22px }
+            #app .space-count { border-radius:22px }
+            #app .space-panel { border-radius:22px }
+        }
+        @media(max-width:540px) {
+            #app .space-games { grid-template-columns:1fr }
+            #app .space-games button { min-height:0 }
+            #app .space-event { grid-template-columns:auto minmax(0,1fr) auto; gap:5px 8px }
+            #app .space-badge { grid-column:2; grid-row:2; text-align:left }
+            #app .space-event > button { grid-column:3; grid-row:1/3 }
+            #app .space-event time { grid-row:1/3 }
+            #app .space-viewer-controls .space-button { padding-inline:7px; font-size:.79rem }
+        }
+        @media(prefers-reduced-motion:reduce) { #app *, #app *::after { transition:none!important } }
+        /* Paper album: flat, accessible live pages under an inert turning sheet. */
+        #app .album-shell { max-width:852px; margin:auto; padding:clamp(8px,2.5vw,26px); border:1px solid #dfd2de; border-radius:22px; background:radial-gradient(ellipse at 48% 18%,#f9f0ee,#efe4ee); }
+        #app .album-volume { position:relative; isolation:isolate; perspective:1350px; touch-action:pan-y; border-radius:12px; }
+        #app .album-leaves { display:grid; grid-template-columns:1fr 1fr; background:#d7bdc3; border-radius:12px; overflow:hidden; min-height:275px; box-shadow:0 6px 0 -2px #bc9baf,0 9px 0 -3px #fdf5e9,0 12px 0 -4px #a98c9e,0 20px 25px #4d324933; }
+        #app .album-volume[data-book-shape="closed"] { width:50%; margin-inline:auto; }
+        #app .album-volume[data-book-shape="closed"] .album-leaves { grid-template-columns:1fr; background:#65495c; box-shadow:0 4px 0 -1px #b7a08d,0 7px 0 -1px #624557,0 18px 23px -5px #4d32496b; }
+        #app .album-leaf { position:relative; display:flex; align-items:center; justify-content:center; min-width:0; min-height:var(--album-leaf-height); padding:clamp(16px,4vw,45px); background:repeating-linear-gradient(110deg,#5d435707 0 1px,transparent 1px 5px),radial-gradient(ellipse at 42% 36%,#fffaf0,#eeded0); }
+        #app .album-leaf.is-left { box-shadow:inset -18px 0 24px -24px #3b2339; }
+        #app .album-leaf.is-right { box-shadow:inset 18px 0 24px -24px #3b2339; }
+        #app .album-cover { position:relative; grid-column:1/-1; display:grid; justify-items:center; align-content:center; gap:12px; padding:20px 28px; min-height:var(--album-leaf-height); overflow:hidden; text-align:center; color:#fff9e9; background:repeating-linear-gradient(92deg,#fff1 0 1px,transparent 1px 5px),linear-gradient(125deg,#49314f,#745365 54%,#4b334e); border:1px solid #65495c; box-shadow:inset 14px 0 18px #21162666; }
+        #app .album-cover::before { content:""; position:absolute; inset:12px 14px 12px 24px; border:1px solid #efd8b280; border-radius:8px; pointer-events:none; }
+        #app .album-cover small, #app .album-cover h3 { margin:0; }
+        #app .album-cover small { letter-spacing:.12em; color:#f5e3c3; }
+        #app .album-cover h3 { font-size:clamp(1.55rem,4vw,2.7rem); }
+        #app .album-cover .space-button { background:#fff8e9; border-color:#fff8e9; color:#4b334e; }
+        #app .album-cover .space-button:hover { background:#f2dfd1; }
+        #app .album-photo { width:min(100%,320px); margin:0; background:#fffaf1; padding:7px 7px 0; border:1px solid #e0cbbf; border-radius:4px; box-shadow:0 7px 14px #593e4425; transform:rotate(-1deg); }
+        #app .album-leaf.is-right .album-photo { transform:rotate(1deg); }
+        #app .album-photo button[data-view-photo] { display:block; width:100%; padding:0; background:#ece0dd; }
+        #app .album-photo img { display:block; width:100%; aspect-ratio:4/3; object-fit:contain; user-select:none; }
+        #app .album-photo figcaption { display:flex; align-items:center; justify-content:space-between; gap:5px; padding-left:3px; font-size:.78rem; color:#655063; }
+        #app .album-photo figcaption span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+        #app .album-corner { position:absolute; bottom:3px; inset-inline-end:3px; display:grid; place-items:end; width:45px; height:45px; padding:4px 7px; background:linear-gradient(135deg,transparent 48%,#fff9ed 50%,#ddc6b8 100%); color:#543a58; font-size:1.1rem; border-radius:3px; }
+        #app .album-corner[data-album-turn="-1"] { inset-inline:3px auto; place-items:end start; background:linear-gradient(225deg,transparent 48%,#fff9ed 50%,#ddc6b8 100%); }
+        #app .album-corner:hover { color:#7c4071; filter:brightness(.94); }
+        #app .album-volume { --album-flip-time:860ms; --album-leaf-height:clamp(312px,42vw,445px); }
+        #app .album-turning { position:absolute; z-index:3; top:0; bottom:0; width:50%; transform-style:preserve-3d; pointer-events:none; }
+        #app .album-turning.next { left:50%; transform-origin:left center; animation:album-turn-next var(--album-flip-time) cubic-bezier(.43,.04,.36,.98) both; }
+        #app .album-turning.prev { left:0; transform-origin:right center; animation:album-turn-prev var(--album-flip-time) cubic-bezier(.43,.04,.36,.98) both; }
+        #app .album-turning.cover-open, #app .album-turning.cover-close { top:0; bottom:0; width:50%; transform-origin:left center; }
+        #app .album-turning.cover-open { animation-name:album-cover-open; }
+        /* The cover and right-hand stack travel together; rotation is around their shared hinge. */
+        #app .album-cover-stage {
+            position:absolute; z-index:2; inset:0; perspective:1350px;
+            pointer-events:none; animation:album-book-shift var(--album-flip-time) cubic-bezier(.43,.04,.36,.98) both;
+        }
+        #app .album-cover-stage.closing { animation-direction:reverse; }
+        #app .album-cover-stage > .album-right-stack {
+            position:absolute; z-index:1; inset:0 0 0 50%; min-height:0;
+            border-radius:0 12px 12px 0;
+            box-shadow:inset 16px 0 25px -23px #43283a,0 5px 0 -2px #bd9cac,0 12px 18px -7px #4d324947;
+        }
+        #app .album-right-stack { overflow:hidden; }
+        #app .album-right-stack > .album-leaf { height:100%; min-height:0; box-shadow:inset 16px 0 25px -23px #43283a; }
+        #app .album-right-stack .album-photo { transform:rotate(1deg); }
+        #app .album-cover-stage .album-underlay-shadow {
+            left:50%; border-radius:0 12px 12px 0;
+            background:linear-gradient(90deg,#44283d86,transparent 80%);
+        }
+        #app .album-cover-stage > .album-turning.cover-open,
+        #app .album-cover-stage > .album-turning.cover-close { left:50%; }
+        #app .album-cover-stage .album-face.front { border-radius:11px; }
+        #app .album-cover-stage .album-face.back { border-radius:12px 0 0 12px; }
+        #app .album-volume[data-cover-stage] .album-leaves {
+            min-height:var(--album-leaf-height); visibility:hidden; box-shadow:none;
+        }
+        @media(min-width:641px) {
+            /* Same lower stack and ambient shadow in every book state. Only the footprint changes. */
+            #app .album-volume::before {
+                content:""; position:absolute; z-index:-1; left:0; right:0; bottom:2px; height:10px;
+                border-radius:0 0 12px 12px; background:#e5cbbf; pointer-events:none;
+                box-shadow:0 4px 0 -1px #bf9eaa,0 7px 0 -2px #f7eade,0 10px 0 -4px #b495a1,0 16px 23px -3px #4d32495c;
+            }
+            #app .album-volume .album-leaves,
+            #app .album-volume[data-book-shape="closed"] .album-leaves,
+            #app .album-cover-stage > .album-right-stack { box-shadow:none; }
+            #app .album-volume[data-cover-stage]::before {
+                animation:album-floor-right var(--album-flip-time) cubic-bezier(.43,.04,.36,.98) both,
+                          album-floor-left var(--album-flip-time) ease-in-out both;
+            }
+            #app .album-volume[data-cover-stage][data-book-shape="closing"]::before { animation-direction:reverse; }
+            #app .album-leaf::before {
+                content:""; position:absolute; z-index:1; inset:0; pointer-events:none;
+                background:linear-gradient(to bottom,#7c533c22 0,#fff9efab 1px,#fff9ef40 2px,transparent 8px);
+            }
+        }
+        @media (min-width:641px) and (max-height:650px) {
+            #app .album-shell {
+                --album-fit-height:max(245px,calc(100svh - 175px));
+                max-width:min(852px,calc(54px + var(--album-fit-height)*1.79));
+            }
+            #app .album-volume {
+                --album-leaf-height:min(clamp(312px,42vw,445px),var(--album-fit-height));
+            }
+        }
+        @keyframes album-floor-right { from { right:25%; } to { right:0; } }
+        @keyframes album-floor-left { 0% { left:25%; } 35% { left:36%; } 100% { left:0; } }
+        @keyframes album-book-shift { from { transform:translateX(-25%); } to { transform:translateX(0); } }
+        #app .album-turning.cover-close { animation-name:album-cover-open; animation-direction:reverse; }
+        #app .album-face { position:absolute; inset:0; backface-visibility:hidden; border-radius:10px; overflow:hidden; background:#f6e9dc; }
+        #app .album-face.front { transform:rotateY(0deg); }
+        #app .album-face.back { transform:rotateY(180deg); }
+        #app .album-face > div { height:100%; min-height:0; }
+        #app .album-face::after { content:""; position:absolute; inset:0; pointer-events:none; background:linear-gradient(90deg,#46243846,transparent 42%,#fff9e73d 85%,#6a435238); animation:album-paper-light var(--album-flip-time) ease-in-out both; }
+        #app .album-turning.prev .album-face::after { background:linear-gradient(270deg,#46243846,transparent 42%,#fff9e73d 85%,#6a435238); }
+        #app .album-cover-lining { background:repeating-linear-gradient(90deg,#9b657511 0 1px,transparent 1px 4px),linear-gradient(90deg,#ad91a5,#e6d4d9 14%,#ecdbdc); }
+        #app .album-underlay-shadow { position:absolute; z-index:2; inset:0; pointer-events:none; border-radius:12px; background:linear-gradient(90deg,transparent 20%,#39223b8a 50%,#4725425e 53%,transparent 82%); animation:album-shadow var(--album-flip-time) ease-in-out both; }
+        @keyframes album-turn-next { from { transform:rotateY(0deg); } to { transform:rotateY(-180deg); } }
+        @keyframes album-turn-prev { from { transform:rotateY(0deg); } to { transform:rotateY(180deg); } }
+        @keyframes album-cover-open { from { transform:rotateY(0deg); } to { transform:rotateY(-180deg); } }
+        @keyframes album-cover-close-phone { 0% { transform:rotateY(-180deg); } 42% { transform:translateZ(16px) rotateY(-108deg); } 100% { transform:rotateY(0deg); } }
+        @keyframes album-paper-light { 0%,100% { opacity:.10; } 49% { opacity:.78; } }
+        @keyframes album-shadow { 0%,100% { opacity:0; } 46% { opacity:.77; } }
+        #app .album-toolbar { display:grid; grid-template-columns:auto minmax(0,1fr) auto; align-items:center; gap:7px; margin-top:19px; text-align:center; }
+        #app .album-position { display:grid; gap:2px; justify-items:center; color:#543a58; font-size:.83rem; font-variant-numeric:tabular-nums; }
+        #app .album-close { display:block; background:transparent; color:#543a58; padding:5px; text-decoration:underline; text-underline-offset:2px; font-size:.78rem; }
+        @media(max-width:640px) {
+            #app .album-leaves { grid-template-columns:1fr; min-height:0; }
+            #app .album-leaf { padding:15px; }
+            #app .album-shell { overflow:clip; }
+            #app .album-volume { --album-leaf-height:clamp(315px,96vw,385px); }
+            #app .album-volume[data-book-shape="closed"] { width:100%; }
+            #app .album-turning.cover-close { animation-direction:normal; }
+            #app .album-cover { min-height:var(--album-leaf-height); }
+            #app .album-turning.cover-open, #app .album-turning.cover-close { left:0; width:100%; }
+            #app .album-turning.cover-open { animation-name:album-cover-close-phone; animation-direction:reverse; }
+            #app .album-turning.cover-close { animation-name:album-cover-close-phone; }
+            #app .album-turning.next:not(.cover-open):not(.cover-close) { width:100%; left:0; transform-origin:14% center; }
+            #app .album-turning.prev:not(.cover-open):not(.cover-close) { width:100%; left:0; transform-origin:86% center; }
+            #app .album-toolbar .space-button { padding-inline:7px; font-size:.8rem; }
+        }
+        /* Desktop photos stay as one texture per face; only the outer paper edge curls. */
+        #app .album-mesh { position:absolute; z-index:4; pointer-events:none; }
+        #app .steady-paper .album-face { background:#f8ecde; }
+        /* Only the unprinted margin changes contour; the inset photo stays a single surface. */
+        #app .steady-paper.next .album-face.front,
+        #app .steady-paper.prev .album-face.back { animation:album-paper-outline var(--album-flip-time) ease-in-out both; }
+        #app .steady-paper.next .album-face.back,
+        #app .steady-paper.prev .album-face.front { animation:album-paper-outline-mirror var(--album-flip-time) ease-in-out both; }
+        @keyframes album-paper-outline {
+            0%,100% { clip-path:polygon(0 0,100% 0,100% 12%,100% 27%,100% 45%,100% 64%,100% 82%,100% 94%,100% 100%,0 100%); }
+            20%,59% { clip-path:polygon(0 0,94% 0,96.8% 12%,98.7% 27%,99.8% 45%,99.3% 64%,97.9% 82%,95.6% 94%,94% 100%,0 100%); }
+        }
+        @keyframes album-paper-outline-mirror {
+            0%,100% { clip-path:polygon(100% 0,0 0,0 12%,0 27%,0 45%,0 64%,0 82%,0 94%,0 100%,100% 100%); }
+            20%,59% { clip-path:polygon(100% 0,6% 0,3.2% 12%,1.3% 27%,.2% 45%,.7% 64%,2.1% 82%,4.4% 94%,6% 100%,100% 100%); }
+        }
+        #app .steady-paper .album-face { border-radius:0; }
+        #app .steady-paper .album-face:has(.is-left) { border-radius:12px 0 0 12px; }
+        #app .steady-paper .album-face:has(.is-right) { border-radius:0 12px 12px 0; }
+        #app .album-paper-tip { position:absolute; z-index:1; top:0; right:0; bottom:0; width:clamp(16px,3.1vw,39px); pointer-events:none; transform-origin:left center; border-radius:60% 6px 8px 30% / 20% 6px 8px 12%; background:linear-gradient(90deg,transparent,#fffaf0a3 47%,#8b644e76 92%,#5d403855); animation:album-lift-tip var(--album-flip-time) ease-in-out both; }
+        #app .steady-paper.next .album-face.back .album-paper-tip,
+        #app .steady-paper.prev .album-face.front .album-paper-tip { left:0;right:auto;transform-origin:right center;border-radius:6px 60% 30% 8px / 6px 20% 12% 8px;background:linear-gradient(270deg,transparent,#fffaf0a3 47%,#8b644e76 92%,#5d403855);animation-name:album-lift-tip-mirror; }
+        @keyframes album-lift-tip { 0%,100% { transform:none;opacity:0; } 16%,55% { transform:skewY(-11deg) scaleX(.93);opacity:.85; } 80% { transform:skewY(-4deg) scaleX(.97);opacity:.48; } }
+        @keyframes album-lift-tip-mirror { 0%,100% { transform:none;opacity:0; } 16%,55% { transform:skewY(11deg) scaleX(.93);opacity:.85; } 80% { transform:skewY(4deg) scaleX(.97);opacity:.48; } }
+        #app .album-turning.is-curl { animation:none; transform:none; }
+        #app .album-turning.is-curl > .album-face { display:none; }
+        #app .album-strip { position:absolute; top:0; bottom:0; left:0; transform-style:preserve-3d; }
+        #app .album-strip-face { position:absolute; inset:0; overflow:hidden; backface-visibility:hidden; background:#f3e6d8; }
+        #app .album-strip-face.back { transform:rotateY(180deg); }
+        #app .album-strip-content { position:absolute; top:0; bottom:0; }
+        #app .album-strip-content > .album-leaf { height:100%; min-height:0; }
+        #app .album-strip-shade { position:absolute; inset:0; pointer-events:none; background:#44263d; opacity:0; }
     </style>
 </head>
 
 <body>
     <section class="login" id="login">
+        <div id="loginBackground" aria-hidden="true"></div>
         <div class="box">
             <div class="logo" id="loginLogo">🐻💕🐰</div>
             <h1>小小的我们</h1>
-            <p>只属于我们两个人的温柔角落</p>
+            <p class="login-description">只属于我们两个人的温柔角落</p>
             <div class="login-fields">
-                <input id="username" autocomplete="username" placeholder="账号名称">
-                <input id="password" type="text" placeholder="输入我们的暗号" autocomplete="current-password">
+                <label for="username">账号<input id="username" autocomplete="username" placeholder="账号名称"></label>
+                <label for="password">暗号<input id="password" type="text" placeholder="输入我们的暗号" autocomplete="current-password"></label>
             </div>
             <button class="btn" id="loginBtn">打开我们的空间 ♡</button>
             <p id="loginError" aria-live="polite"></p>
         </div>
     </section>
     <main class="app" id="app">
-        <header class="top"><b id="siteTitle">🍓 小小的我们</b><span><a class="textbtn" id="adminLink" href="/admin"
-                    style="display:none;margin-right:14px">后台</a><button class="textbtn"
-                    id="logout">退出登录</button></span></header>
-        <div class="wrap">
-            <div class="welcome">
-                <div>
-                    <h1>欢迎回来，亲爱的 ☀️</h1>
+        <header class="space-top"><div class="space-frame space-bar">
+            <a class="space-brand" href="#overview"><span aria-hidden="true">✦</span><b id="siteTitle">小小的我们</b></a>
+            <nav class="space-nav" aria-label="空间导航"><a href="#overview">首页</a><a href="#memories">相册</a><a href="#timeline">时间线</a><a href="#play">一起玩</a></nav>
+            <div class="space-account"><a id="adminLink" href="/admin" style="display:none">后台</a><button id="logout" type="button">退出</button></div>
+        </div></header>
+        <div class="space-frame space-content">
+            <section class="space-hero" id="overview" aria-labelledby="siteSubtitle">
+                <div class="space-intro">
+                    <div class="space-kicker"><span>01 / 我们的空间</span><time id="today"></time></div>
+                    <h1 id="siteSubtitle">在一起的每一天，都值得纪念</h1>
                     <p id="welcomeText">今天也要记得，喜欢你这件事。</p>
+                    <div class="space-actions"><a class="space-button primary" href="#memories">翻看相册 <span aria-hidden="true">↗</span></a><a class="space-button quiet" href="#play">一起玩一局</a></div>
                 </div>
-                <div class="chip" id="today"></div>
-            </div>
-            <section class="hero">
-                <div><small>OUR LITTLE STORY</small>
-                    <h2 id="siteSubtitle">在一起的每一天，都值得纪念</h2>
-                    <p id="countText">添加你们的第一个纪念日吧 ✨</p>
-                </div>
-                <div class="days" id="days">♡</div>
+                <aside class="space-count" aria-label="下一个纪念日"><small>下一个纪念日</small><strong id="days">—</strong><p id="countText">添加你们的第一个纪念日吧。</p><a href="#timeline">打开时间线 <span aria-hidden="true">→</span></a></aside>
             </section>
-            <div class="grid">
-                <section class="card">
-                    <div class="head">
-                        <h3>📸 我们的相册</h3><label class="textbtn" for="file">＋ 上传照片</label><input id="file" type="file"
-                            accept="image/jpeg,image/png,image/webp,image/gif" hidden>
+            <div class="space-status" id="spaceStatus" role="status" hidden></div>
+            <section class="space-panel" id="memories" aria-labelledby="memoriesTitle">
+                <div class="space-heading"><div><div class="space-kicker">02 / 相册</div><h2 id="memoriesTitle">随时翻看的回忆</h2><p>像翻纸质相册一样，翻一页，再看看当时的照片。</p></div><button class="space-button primary" id="uploadPhoto" type="button">＋ 上传照片</button><input id="file" type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden></div>
+                <div class="space-tools"><label for="photoPeriod">上传时间<select id="photoPeriod"><option value="">全部时间</option></select></label><span id="photoCount" aria-live="polite"></span></div>
+                <div class="album-shell" id="albumBook" role="region" aria-label="纸质相册" aria-describedby="albumHint" tabindex="0" hidden>
+                    <div class="album-volume" id="albumVolume"><div class="album-leaves" id="photos"></div></div>
+                    <div class="album-toolbar">
+                        <button class="space-button quiet" id="albumPrev" type="button">← 上一页</button>
+                        <div class="album-position"><span id="albumPageStatus" aria-live="polite" aria-atomic="true"></span><button id="albumClose" class="album-close" type="button" hidden>合上相册</button></div>
+                        <button class="space-button quiet" id="albumNext" type="button">下一页 →</button>
                     </div>
-                    <div class="photos" id="photos"></div>
-                </section>
-                <section class="card">
-                    <div class="head">
-                        <h3>🗓️ 纪念日</h3><button class="textbtn" id="addEvent">＋ 添加</button>
-                    </div>
-                    <div id="events"></div>
-                </section>
-            </div>
-            <section class="card games">
-                <div class="head">
-                    <h3>🎮 一起玩一会儿</h3><span class="sub">小小互动，让日常更有趣</span>
+                    <span id="albumHint" hidden>可用方向键、翻页按钮或滑动翻页。选择照片可查看大图。</span>
                 </div>
-                <div class="gamegrid"><button class="game"
-                        data-game="praise"><span>💌</span><b>今日夸夸卡</b><small>抽一句甜甜的话</small></button><button
-                        class="game"
-                        data-game="question"><span>💞</span><b>默契小问答</b><small>看看我们有多了解彼此</small></button><button
-                        class="game" data-game="date"><span>🎲</span><b>今天谁来决定</b><small>把小选择交给运气</small></button></div>
+                <p class="space-empty" id="albumEmpty" hidden>这个相册还没有照片。上传一张想留下来的就好。</p>
             </section>
+            <section class="space-panel" id="timeline" aria-labelledby="timelineTitle">
+                <div class="space-heading"><div><div class="space-kicker">03 / 时间线</div><h2 id="timelineTitle">日历里圈出来的日子</h2><p>回看最初的日期，或按接下来的纪念日排序。</p></div><button class="space-button primary" id="addEvent" type="button">＋ 添加纪念日</button></div>
+                <div class="space-tools"><label for="eventOrder">排序<select id="eventOrder"><option value="upcoming">下一次纪念日</option><option value="original">最初记录日期</option></select></label><span id="eventCount" aria-live="polite"></span></div>
+                <ol class="space-events" id="events"></ol><p class="space-empty" id="emptyEvents" hidden>还没有纪念日。可以从一个想每年记住的日子开始。</p>
+            </section>
+            <section class="space-panel" id="play" aria-labelledby="playTitle">
+                <div class="space-heading"><div><div class="space-kicker">04 / 一起玩</div><h2 id="playTitle">留几分钟给彼此</h2><p>同屏轮流玩，答案不会保存或上传。</p></div></div>
+                <div class="space-games">
+                    <button type="button" data-play="match"><span aria-hidden="true">01</span><b>默契盲选</b><small>各自选答案，传手机再揭晓 · 三回合</small><i aria-hidden="true">↗</i></button>
+                    <button type="button" data-play="date"><span aria-hidden="true">02</span><b>约会抽签</b><small>选在家或出门，从小计划里抽一个</small><i aria-hidden="true">↗</i></button>
+                    <button type="button" data-play="talk"><span aria-hidden="true">03</span><b>聊一张卡</b><small>轮流回答，翻到下一张再交换顺序</small><i aria-hidden="true">↗</i></button>
+                </div>
+            </section>
+            <footer class="space-footer"><span>✦ 小小的我们</span><a href="#overview">回到顶部 ↑</a></footer>
         </div>
+        <dialog class="space-dialog space-viewer" id="photoViewer" aria-labelledby="viewerTitle">
+            <div class="space-dialog-head"><h2 id="viewerTitle">相册预览</h2><button type="button" class="space-icon" data-close-dialog aria-label="关闭相册预览">×</button></div>
+            <img id="viewerImage" alt=""><div class="space-viewer-controls"><button type="button" class="space-button quiet" id="prevPhoto">← 上一张</button><p id="viewerCaption" aria-live="polite"></p><button type="button" class="space-button quiet" id="nextPhoto">下一张 →</button></div>
+        </dialog>
+        <dialog class="space-dialog" id="eventDialog" aria-labelledby="eventDialogTitle">
+            <div class="space-dialog-head"><h2 id="eventDialogTitle">添加纪念日</h2><button type="button" class="space-icon" data-close-dialog aria-label="关闭纪念日表单">×</button></div>
+            <form class="space-event-form" id="eventEditor">
+                <label for="eventTitleNew">纪念日名称<input id="eventTitleNew" name="title" maxlength="80" required></label>
+                <label for="eventDateNew">日期<input id="eventDateNew" name="date" type="date" required></label>
+                <label for="eventNoteNew">想记下的话（选填）<textarea id="eventNoteNew" name="note" maxlength="300" rows="3"></textarea></label>
+                <p class="space-error" id="eventError" role="alert"></p><button class="space-button primary" type="submit">保存纪念日</button>
+            </form>
+        </dialog>
+        <dialog class="space-dialog" id="playDialog" aria-labelledby="playDialogTitle">
+            <div class="space-dialog-head"><h2 id="playDialogTitle">一起玩</h2><button type="button" class="space-icon" data-close-dialog aria-label="关闭小游戏">×</button></div>
+            <div id="playStage"></div>
+        </dialog>
     </main>
     <div class="modal" id="modal">
         <div class="box"><button class="x" id="close">×</button>
@@ -513,22 +823,759 @@
     <script>
         const $ = s => document.querySelector(s); let timer; function toast(s) { $('#toast').textContent = s; $('#toast').style.display = 'block'; clearTimeout(timer); timer = setTimeout(() => $('#toast').style.display = 'none', 2500) }
         async function api(url, opts = {}) { const r = await fetch(url, { credentials: 'same-origin', ...opts, headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) } }); let d = {}; try { d = await r.json() } catch { } if (!r.ok) { const error = Error(d.error || '请求失败'); error.data = d; throw error } return d }
-        function dayCount(date) { const n = new Date(); const d = new Date(date + 'T00:00:00'); const next = new Date(n.getFullYear(), d.getMonth(), d.getDate()); if (next < n) next.setFullYear(next.getFullYear() + 1); return Math.ceil((next - new Date(n.getFullYear(), n.getMonth(), n.getDate())) / 86400000) }
         let loginChallenge = null; let selectedCaptchaIndex = -1;
-        function renderLoginChallenge(challenge) { loginChallenge = challenge; selectedCaptchaIndex = -1; $('#mt').textContent = '互动验证'; $('#mb').textContent = `请选中带有 ${challenge.target} 的方格`; $('#form').innerHTML = `<div class="captcha-grid">${challenge.tiles.map((icon, index) => `<button type="button" class="captcha-tile" data-captcha-index="${index}" aria-label="第 ${index + 1} 个方格">${icon}</button>`).join('')}</div>`; $('#saveEvent').textContent = '提交验证'; $('#saveEvent').style.display = 'inline-block'; $('#modal').style.display = 'grid' }
-        function showEventForm() { loginChallenge = null; $('#mt').textContent = '添加一个纪念日 ✨'; $('#mb').textContent = '把值得记住的日子收藏起来'; $('#form').innerHTML = '<input id="eventTitle" maxlength="80" placeholder="纪念日名称"><input id="eventDate" type="date"><input id="eventNote" maxlength="300" placeholder="写一句小备注（可选）">'; $('#saveEvent').textContent = '保存纪念日'; $('#saveEvent').style.display = 'inline-block'; $('#modal').style.display = 'grid' }
+        function renderLoginChallenge(challenge) { if (!challenge || !Array.isArray(challenge.tiles)) { throw Error('验证数据加载失败，请刷新页面重试') } loginChallenge = challenge; selectedCaptchaIndex = -1; $('#mt').textContent = '互动验证'; $('#mb').textContent = `请选中带有 ${challenge.target} 的方格`; $('#form').innerHTML = `<div class="captcha-grid">${challenge.tiles.map((icon, index) => `<button type="button" class="captcha-tile" data-captcha-index="${index}" aria-label="第 ${index + 1} 个方格">${icon}</button>`).join('')}</div>`; $('#saveEvent').textContent = '提交验证'; $('#saveEvent').style.display = 'inline-block'; $('#modal').style.display = 'grid' }
         function closeModal() { $('#modal').style.display = 'none'; $('#saveEvent').style.display = 'none' }
-        async function render() { const s = await api('/api/state'); const me = await api('/api/me'); $('#adminLink').style.display = me.role === 'admin' ? 'inline-block' : 'none'; if (s.settings) { $('#siteTitle').textContent = '🍓 ' + (s.settings.title || '小小的我们'); $('#welcomeText').textContent = s.settings.welcome || '今天也要记得，喜欢你这件事。'; $('#siteSubtitle').textContent = s.settings.subtitle || '在一起的每一天，都值得纪念' } $('#today').textContent = new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' }).format(new Date()); $('#events').innerHTML = s.anniversaries.length ? s.anniversaries.sort((a, b) => a.date.localeCompare(b.date)).map(e => `<div class="event"><div class="cal"><small>${e.date.slice(5, 7)}月</small>${Number(e.date.slice(8))}</div><div><b>${esc(e.title)}</b><small>${esc(e.note || '我们的特别日子 ✨')}</small></div><span class="left">还有 ${dayCount(e.date)} 天</span><button class="textbtn" data-del-event="${e.id}" title="删除">×</button></div>`).join('') : '<div class="empty">还没有纪念日，点右上角添加吧 💗</div>'; const near = s.anniversaries.slice().sort((a, b) => dayCount(a.date) - dayCount(b.date))[0]; if (near) { $('#countText').textContent = '下一次特别的日子：' + near.title; $('#days').innerHTML = dayCount(near.date) + '<small> 天</small>' } $('#photos').innerHTML = s.photos.length ? s.photos.map(p => `<div class="photo"><img loading="lazy" src="/api/photos/${p.id}" alt="${esc(p.name)}"><button class="del" data-del-photo="${p.id}">×</button></div>`).join('') : '<div class="empty">还没有照片，上传一张你们喜欢的吧 🌷</div>' }
+        const space = { anniversaries: [], photos: [], viewerIndex: 0 };
+        const calendarDay = 86400000;
+        const dateFormat = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium', timeZone: 'UTC' });
+        const photoFormat = new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: 'long' });
+        function calendarDate(value) {
+            const d = new Date(String(value) + 'T00:00:00Z');
+            return /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(+d) && d.toISOString().slice(0, 10) === value ? d : null;
+        }
+        function nextAnniversary(value, now = new Date()) {
+            const d = calendarDate(value);
+            if (!d) return null;
+            const y = now.getFullYear(), m = d.getUTCMonth(), day = d.getUTCDate();
+            const today = Date.UTC(y, now.getMonth(), now.getDate());
+            const occurrence = year => Date.UTC(year, m, Math.min(day, new Date(Date.UTC(year, m + 1, 0)).getUTCDate()));
+            const first = occurrence(y), current = first < today ? occurrence(y + 1) : first;
+            const next = Math.max(+d, current);
+            return { days: Math.round((next - today) / calendarDay), date: next };
+        }
+        function countdown(days) { return days === 0 ? '就是今天' : '还有 ' + days + ' 天' }
+        function dateLabel(value) { const d = calendarDate(value); return d ? dateFormat.format(d) : '日期待确认' }
+        function yearLabel(value) {
+            const d = new Date(value);
+            return value && Number.isFinite(+d) && +d !== 0 ? d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') : '';
+        }
+        function renderEvents() {
+            const rows = space.anniversaries.map(e => ({ e, next: nextAnniversary(e.date) }));
+            const upcoming = rows.filter(r => r.next).sort((a,b) => a.next.days - b.next.days);
+            const first = upcoming[0];
+            $('#days').textContent = first ? (first.next.days === 0 ? '今天' : first.next.days + ' 天') : '—';
+            $('#countText').textContent = first ? first.e.title + ' · ' + dateFormat.format(first.next.date) : '添加你们的第一个纪念日吧。';
+            $('#eventCount').textContent = rows.length + ' 个纪念日';
+            $('#emptyEvents').hidden = !!rows.length;
+            rows.sort($('#eventOrder').value === 'original'
+                ? (a,b) => String(a.e.date).localeCompare(String(b.e.date))
+                : (a,b) => (a.next?.days ?? Infinity) - (b.next?.days ?? Infinity));
+            $('#events').innerHTML = rows.map(({e,next}) =>
+                '<li class="space-event"><time datetime="' + esc(e.date) + '">' + esc(dateLabel(e.date)) + '</time><div><b>' + esc(e.title) + '</b>' +
+                (e.note ? '<p>' + esc(e.note) + '</p>' : '') + '</div><span class="space-badge">' + (next ? countdown(next.days) : '') +
+                '</span><button type="button" class="space-icon" data-space-delete="event" data-item="' + esc(e.id) +
+                '" aria-label="删除纪念日：' + esc(e.title) + '">×</button></li>').join('');
+        }
+        const photoUrl = id => '/api/photos/' + encodeURIComponent(id);
+        function photoResults() {
+            const key = $('#photoPeriod').value;
+            return key ? space.photos.filter(p => yearLabel(p.createdAt) === key) : space.photos;
+        }
+        function renderPhotoPeriods() {
+            const select = $('#photoPeriod'), previous = select.value;
+            const periods = [...new Set(space.photos.map(p => yearLabel(p.createdAt)).filter(Boolean))].sort().reverse();
+            select.replaceChildren(new Option('全部时间',''), ...periods.map(key => new Option(photoFormat.format(new Date(key + '-01T12:00:00')), key)));
+            select.value = periods.includes(previous) ? previous : '';
+        }
+        const book = { page:-1, pointer:null, suppressClickUntil:0, turn:null, preparation:null };
+        // Memory-only previews: keep at most the current spread and its immediate neighbors.
+        const desktopPreviews = new Map();
+        let warmGeneration = 0;
+        function releasePreview(key) {
+            const p = desktopPreviews.get(key);
+            if (!p) return;
+            desktopPreviews.delete(key);
+            p.abort.abort();
+            if (p.url) URL.revokeObjectURL(p.url);
+        }
+        function decodePreview(photo,img) {
+            if (!photo || photo.mime === 'image/gif') return Promise.resolve();
+            const key = String(photo.id), prior = desktopPreviews.get(key);
+            if (prior) return prior.promise;
+            const entry = {abort:new AbortController(),url:null};
+            desktopPreviews.set(key,entry);
+            entry.promise = (async () => {
+                let bitmap, blobUrl;
+                try {
+                    const source = photoUrl(photo.id);
+                    const samePhoto = () => img?.dataset.albumPhoto === key && img.getAttribute('src') === source;
+                    if (samePhoto()) {
+                        await img.decode();
+                        if (samePhoto()) bitmap = await createImageBitmap(img);
+                    }
+                    if (!bitmap) {
+                        const response = await fetch(source,{credentials:'same-origin',signal:entry.abort.signal});
+                        if (!response.ok) return;
+                        bitmap = await createImageBitmap(await response.blob());
+                    }
+                    if (entry.abort.signal.aborted) return;
+                    const max = Math.max(384,Math.min(720,Math.ceil(320*(window.devicePixelRatio || 1))));
+                    const scale = Math.min(1,max/Math.max(bitmap.width,bitmap.height));
+                    const c = document.createElement('canvas');
+                    c.width = Math.max(1,Math.round(bitmap.width*scale));
+                    c.height = Math.max(1,Math.round(bitmap.height*scale));
+                    const ctx = c.getContext('2d'); ctx.imageSmoothingQuality = 'high';
+                    ctx.drawImage(bitmap,0,0,c.width,c.height); bitmap.close(); bitmap = null;
+                    const result = await new Promise(ok => c.toBlob(ok,'image/webp',.9));
+                    if (!result || entry.abort.signal.aborted) return;
+                    blobUrl = URL.createObjectURL(result);
+                    const decoded = new Image(); decoded.src = blobUrl; await decoded.decode();
+                    if (!entry.abort.signal.aborted && desktopPreviews.get(key) === entry) {
+                        entry.url = blobUrl; entry.decoded = decoded; blobUrl = null;
+                    }
+                } catch {} finally {
+                    bitmap?.close();
+                    if (blobUrl) URL.revokeObjectURL(blobUrl);
+                    if (!entry.url && desktopPreviews.get(key) === entry) desktopPreviews.delete(key);
+                }
+            })();
+            return entry.promise;
+        }
+        function previewOnLeaf(leaf,photo) {
+            const url = photo && desktopPreviews.get(String(photo.id))?.url;
+            if (!url) return;
+            const img = leaf?.querySelector('img');
+            if (img?.dataset.albumPhoto === String(photo.id) && img.getAttribute('src') === photoUrl(photo.id)) img.src = url;
+        }
+        function warmDesktopSpread(list,width) {
+            const generation = ++warmGeneration, page = book.page;
+            const nearby = width === 2 && page >= 0 && typeof createImageBitmap === 'function'
+                ? list.slice(Math.max(0,page-2),page+4) : [];
+            const keys = new Set(nearby.map(p => String(p.id)));
+            for (const key of desktopPreviews.keys()) if (!keys.has(key)) releasePreview(key);
+            if (!nearby.length) return;
+            const apply = () => {
+                if (generation !== warmGeneration || book.turn || book.preparation) return;
+                for (let i = 0; i < width; i++) previewOnLeaf($('#photos').children[i],list[page+i]);
+            };
+            apply();
+            const load = async () => {
+                for (const i of [page,page+1,page+2,page+3,page-1,page-2]) {
+                    if (generation !== warmGeneration || book.turn || book.preparation) return;
+                    if (!list[i]) continue;
+                    const img = i >= page && i < page+width ? $('#photos').children[i-page]?.querySelector('img') : null;
+                    await decodePreview(list[i],img);
+                    apply();
+                }
+            };
+            if (typeof requestIdleCallback === 'function') requestIdleCallback(load,{timeout:160});
+            else setTimeout(load,40);
+        }
+        function cancelDesktopPreparation() {
+            if (!book.preparation) return;
+            book.preparation = null;
+            $('#albumVolume').removeAttribute('aria-busy');
+        }
+        function prepareDesktopTurn(list,target,source) {
+            ++warmGeneration;
+            const token = book.preparation = {};
+            const photos = list.slice(target,target+2);
+            const move = () => {
+                if (book.preparation !== token) return;
+                cancelDesktopPreparation();
+                animateBook(list,target,2,source);
+            };
+            if (typeof createImageBitmap !== 'function' || photos.every(p => p.mime === 'image/gif' || desktopPreviews.get(String(p.id))?.url)) { move(); return; }
+            $('#albumVolume').setAttribute('aria-busy','true');
+            let deadline;
+            const wait = new Promise(resolve => { deadline = setTimeout(resolve,540) });
+            Promise.race([Promise.all(photos.map(p => decodePreview(p))),wait]).finally(() => { clearTimeout(deadline); move(); });
+        }
+        const bookSingle = matchMedia('(max-width: 640px)');
+        function bookWidth() { return bookSingle.matches ? 1 : 2 }
+        function flipBook(step, source) {
+            if (book.turn || book.preparation) return;
+            const list = photoResults(), old = book.page, width = bookWidth();
+            if (!list.length) return;
+            let target = old;
+            if (step === 0) target = -1;
+            else if (old < 0 && step > 0) target = 0;
+            else if (old >= 0 && old + step * width < list.length) target = Math.max(-1,old + step * width);
+            if (target === old) return;
+            if (width === 2 && old >= 0 && target >= 0) prepareDesktopTurn(list,target,source);
+            else animateBook(list,target,width,source);
+        }        function restoreBookFocus(source) {
+            if (!source) return;
+            const stable = ['albumNext','albumPrev','albumClose','albumBook'].includes(source.id);
+            if (!stable || source.hidden || source.disabled) $('#albumBook').focus({preventScroll:true});
+        }
+        function albumLeaf(p, index, previous, next, side = 'left') {
+            const name = p ? esc(p.name || '相册照片') : '';
+            const picture = p ? '<figure class="album-photo"><button type="button" data-view-photo="' + index + '" aria-label="查看照片：' + name +
+                '"><img data-album-photo="' + esc(p.id) + '" alt="' + name + '" draggable="false" decoding="async" src="' + esc(photoUrl(p.id)) + '"></button>' +
+                '<figcaption><span title="' + name + '">' + name + '</span><button type="button" class="space-icon" data-space-delete="photo" data-item="' +
+                esc(p.id) + '" aria-label="删除照片：' + name + '">×</button></figcaption></figure>' : '';
+            const before = previous ? '<button class="album-corner" type="button" data-album-turn="-1" aria-label="从左下页角翻回上一页">‹</button>' : '';
+            const after = next ? '<button class="album-corner" type="button" data-album-turn="1" aria-label="从右下页角翻到下一页">›</button>' : '';
+            return '<div class="album-leaf is-' + side + '"' + (!p && !previous && !next ? ' aria-hidden="true"' : '') + '>' + picture + before + after + '</div>';
+        }
+        function albumMarkup(list, page, width) {
+            if (page < 0) return '<div class="album-cover"><h3>我们的回忆</h3><small>' + list.length +
+                ' 张照片</small></div>';
+            const hasNext = page + width < list.length;
+            return albumLeaf(list[page],page,true,hasNext && width === 1) +
+                (width === 2 ? albumLeaf(list[page+1],page+1,false,hasNext,'right') : '');
+        }
+        function albumControls(list, width) {
+            const cover = book.page < 0, hasNext = cover || book.page + width < list.length;
+            $('#albumVolume').dataset.bookShape = cover ? 'closed' : 'open';
+            $('#photoCount').textContent = list.length + ' 张照片';
+            $('#albumBook').hidden = !list.length;
+            $('#albumEmpty').hidden = !!list.length;
+            $('#albumPrev').disabled = cover;
+            $('#albumNext').disabled = !hasNext;
+            $('#albumNext').textContent = cover ? '翻开相册 →' : '下一页 →';
+            $('#albumClose').hidden = cover;
+            $('#albumPageStatus').textContent = cover ? '封面 · ' + list.length + ' 张照片' :
+                (width === 2 && list[book.page+1] ? (book.page+1) + '–' + (book.page+2) : String(book.page+1)) + ' / ' + list.length;
+            warmDesktopSpread(list,width);
+        }
+        function renderPhotos() {
+            cancelDesktopPreparation();
+            if (book.turn) book.turn.finish(false);
+            const list = photoResults(), spreads = $('#photos'), width = bookWidth();
+            if (!list.length) book.page = -1;
+            if (book.page >= list.length && list.length) book.page = list.length - 1;
+            if (book.page >= 0) book.page = Math.floor(book.page / width) * width;
+            spreads.innerHTML = list.length ? albumMarkup(list,book.page,width) : '';
+            albumControls(list,width);
+        }
+        const ALBUM_CURL_MS = 820;
+        function curlPaper(flip, forward, splitBook) {
+            if (typeof flip.animate !== 'function') return [];
+            const width = flip.clientWidth;
+            if (!width) return [];
+            const leafFront = flip.querySelector('.album-face.front > div'), leafBack = flip.querySelector('.album-face.back > div');
+            if (!leafFront || !leafBack) return [];
+            const strips = 12, frames = 54, dw = width / strips, side = forward ? 1 : -1;
+            const hinge = splitBook ? (forward ? 0 : width) : width * (forward ? .14 : .86);
+            const coords = Array.from({length:strips}, () => []);
+            for (let f = 0; f <= frames; f++) {
+                const t = f / frames, lift = Math.sin(Math.PI * t) ** .82;
+                const sweep = 180 * t * t * (3 - 2*t);
+                // Integrate each tangent in page order so adjacent facets share their moving edges.
+                const tangent = u => sweep + (180-sweep) * .9 * lift * Math.max(0,u) ** 1.55;
+                const atHinge = tangent(0) * Math.PI / 180;
+                let x = hinge - side * Math.cos(atHinge) * (splitBook ? 0 : width*.14);
+                let z = -Math.sin(atHinge) * (splitBook ? 0 : width*.14);
+                let lastY = 0;
+                for (let i = 0; i < strips; i++) {
+                    const u = ((i+.5)*dw - (splitBook ? 0 : width*.14)) / (splitBook ? width : width*.86);
+                    const degrees = tangent(u), angle = degrees * Math.PI / 180;
+                    const y = -16 * lift * Math.max(0,u) ** 2;
+                    const nextY = -16 * lift * Math.max(0,u+.5/strips) ** 2;
+                    const skew = Math.atan((nextY-lastY) / (side*dw)) * 180 / Math.PI;
+                    coords[i].push({
+                        transform:'translate3d('+(x-(forward ? 0 : dw))+'px,'+lastY+'px,'+(z+.5)+'px) rotateY('+(-side*degrees)+'deg) skewY('+skew+'deg)',
+                        shade: Math.max(0,Math.min(.3,lift*(.08+.18*Math.abs(Math.sin(angle))+.07*Math.max(0,u)))),
+                        offset:t
+                    });
+                    x += side * Math.cos(angle) * dw; z += Math.sin(angle) * dw; lastY = nextY;
+                }
+            }
+            const animations = [];
+            for (let i = 0; i < strips; i++) {
+                const strip = document.createElement('div'); strip.className = 'album-strip';
+                strip.style.width = (dw+.33)+'px';
+                strip.style.transformOrigin = forward ? 'left center' : dw+'px center';
+                const px = forward ? i*dw : width-(i+1)*dw;
+                for (const back of [false,true]) {
+                    const face = document.createElement('div'), content = document.createElement('div'), shade = document.createElement('div');
+                    face.className = 'album-strip-face '+(back ? 'back' : 'front');
+                    content.className = 'album-strip-content';
+                    content.style.width = width+'px';
+                    content.style.left = -(back ? width-px-dw : px)+'px';
+                    content.append((back ? leafBack : leafFront).cloneNode(true));
+                    shade.className = 'album-strip-shade';
+                    face.append(content,shade); strip.append(face);
+                    animations.push(shade.animate(coords[i].map(({shade,offset}) => ({opacity:shade,offset})),{duration:ALBUM_CURL_MS,fill:'both'}));
+                }
+                flip.append(strip);
+                animations.push(strip.animate(coords[i].map(({transform,offset}) => ({transform,offset})),{duration:ALBUM_CURL_MS,fill:'both'}));
+            }
+            // Give each strip the same start time to keep the paper surface together.
+            const start = document.timeline.currentTime;
+            if (start !== null) for (const animation of animations) animation.startTime = start;
+            flip.classList.add('is-curl');
+            return animations;
+        }
+        // One connected surface with one prepared texture per side. No sliced photo elements.
+        let desktopMesh;
+        function meshContext() {
+            if (desktopMesh && !desktopMesh.gl.isContextLost()) return desktopMesh;
+            const canvas = document.createElement('canvas');
+            canvas.className = 'album-mesh'; canvas.setAttribute('aria-hidden','true');
+            const gl = canvas.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:false});
+            if (!gl) return null;
+            const shader = (type,code) => {
+                const sh = gl.createShader(type); gl.shaderSource(sh,code); gl.compileShader(sh);
+                if (!gl.getShaderParameter(sh,gl.COMPILE_STATUS)) throw Error('Paper shader unavailable');
+                return sh;
+            };
+            const vs = shader(gl.VERTEX_SHADER,`
+                attribute vec3 point; attribute vec2 uv; attribute float bend;
+                uniform vec2 box; uniform vec2 viewportBox; varying vec2 tex; varying float slope;
+                void main() {
+                    vec2 ndc=vec2(2.0*point.x-box.x,box.y-2.0*point.y)/viewportBox;
+                    gl_Position=vec4(ndc,-point.z/2600.0,1.0-point.z/1350.0);
+                    tex=uv; slope=bend;
+                }`);
+            const fs = shader(gl.FRAGMENT_SHADER,`
+                precision mediump float;
+                uniform sampler2D frontTex; uniform sampler2D backTex;
+                uniform float dir; uniform float motion;
+                varying vec2 tex; varying float slope;
+                void main() {
+                    bool front=(gl_FrontFacing==(dir>0.0));
+                    vec4 c=front?texture2D(frontTex,tex):texture2D(backTex,vec2(1.0-tex.x,tex.y));
+                    float light=0.79+0.22*abs(cos(slope))+0.10*abs(sin(slope*1.75));
+                    gl_FragColor=vec4(c.rgb*mix(1.0,light,motion),c.a);
+                }`);
+            const program = gl.createProgram();
+            gl.attachShader(program,vs); gl.attachShader(program,fs); gl.linkProgram(program);
+            gl.deleteShader(vs); gl.deleteShader(fs);
+            if (!gl.getProgramParameter(program,gl.LINK_STATUS)) return null;
+            return desktopMesh={canvas,gl,program,buffer:gl.createBuffer()};
+        }
+        function paintPaperTexture(leaf,w,h) {
+            const paper = document.createElement('canvas'), scale = Math.min(2,768/w);
+            paper.width=Math.ceil(w*scale); paper.height=Math.ceil(h*scale);
+            const c=paper.getContext('2d'); c.scale(scale,scale);
+            const tone=c.createRadialGradient(w*.42,h*.36,0,w*.48,h*.49,Math.hypot(w,h)*.62);
+            tone.addColorStop(0,'#fffaf0'); tone.addColorStop(1,'#eeded0');
+            c.fillStyle=tone; c.fillRect(0,0,w,h);
+            const right=leaf.classList.contains('is-right');
+            const gutter=c.createLinearGradient(0,0,w,0);
+            gutter.addColorStop(0,right?'#42293827':'#42293800');
+            gutter.addColorStop(right?.065:.935,'#42293800');
+            gutter.addColorStop(1,right?'#42293800':'#42293827');
+            c.fillStyle=gutter; c.fillRect(0,0,w,h);
+            const figure=leaf.querySelector('.album-photo'), image=figure?.querySelector('img');
+            if (!figure || !image) return paper;
+            const preview=desktopPreviews.get(image.dataset.albumPhoto)?.decoded;
+            const drawable=preview?.naturalWidth ? preview : image;
+            if (!drawable.complete || !drawable.naturalWidth) return null;
+            const root=leaf.getBoundingClientRect(), rect=figure.getBoundingClientRect();
+            const iw=image.offsetWidth, ih=image.offsetHeight, fw=figure.offsetWidth, fh=figure.offsetHeight;
+            if (!iw || !ih || !fw || !fh) return null;
+            c.translate(rect.left+rect.width/2-root.left,rect.top+rect.height/2-root.top);
+            c.rotate((right?1:-1)*Math.PI/180);
+            c.fillStyle='#fffaf1'; c.strokeStyle='#e0cbbf'; c.lineWidth=1;
+            c.fillRect(-fw/2,-fh/2,fw,fh); c.strokeRect(-fw/2,-fh/2,fw,fh);
+            c.fillStyle='#ece0dd'; c.fillRect(-iw/2,8-fh/2,iw,ih);
+            const size=Math.min(iw/drawable.naturalWidth,ih/drawable.naturalHeight);
+            const dw=drawable.naturalWidth*size,dh=drawable.naturalHeight*size;
+            c.drawImage(drawable,-dw/2,8-fh/2+(ih-dh)/2,dw,dh);
+            c.fillStyle='#655063'; c.font='12px system-ui,sans-serif';
+            c.textBaseline='middle'; c.fillText(image.alt,-fw/2+11,fh/2-19,Math.max(10,fw-54));
+            c.font='15px system-ui,sans-serif'; c.fillText('×',fw/2-25,fh/2-19);
+            return paper;
+        }
+        function startDesktopMesh(flip,volume,forward,done) {
+            let state;
+            try { state=meshContext() } catch { return null }
+            if (!state) return null;
+            const {canvas,gl,program,buffer}=state;
+            const front=flip.querySelector('.album-face.front'), back=flip.querySelector('.album-face.back');
+            const w=flip.getBoundingClientRect().width,h=volume.clientHeight,W=volume.clientWidth;
+            if (!w || !h || !W || !front?.firstElementChild || !back?.firstElementChild) return null;
+            // Read actual layout without projection, then restore before the browser can paint.
+            flip.style.animation='none'; flip.style.transform='none'; back.style.transform='none';
+            let papers;
+            try {
+                papers=[front,back].map(face=>paintPaperTexture(face.firstElementChild,W/2,h));
+            } catch {} finally {
+                flip.style.removeProperty('animation'); flip.style.removeProperty('transform'); back.style.removeProperty('transform');
+            }
+            if (!papers?.every(Boolean)) return null;
+            const dpr=Math.min(2,window.devicePixelRatio || 1);
+            // Raised paper may project outside the resting book. Expand only the transparent
+            // drawing surface; center and perspective still belong to the original book.
+            const padX=Math.ceil(W*.06), padY=Math.ceil(h*.29);
+            const vw=W+2*padX,vh=h+2*padY;
+            canvas.style.left=-padX+'px'; canvas.style.top=-padY+'px';
+            canvas.style.width=vw+'px'; canvas.style.height=vh+'px';
+            canvas.width=Math.ceil(vw*dpr); canvas.height=Math.ceil(vh*dpr);
+            gl.viewport(0,0,canvas.width,canvas.height); gl.useProgram(program);
+            gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE);
+            gl.clearColor(0,0,0,0);
+            const textures=[];
+            try {
+                papers.forEach((paper,i)=>{
+                    const tex=gl.createTexture(); textures.push(tex);
+                    gl.activeTexture(gl.TEXTURE0+i); gl.bindTexture(gl.TEXTURE_2D,tex);
+                    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+                    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+                    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+                    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+                    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,paper);
+                });
+                if (gl.getError()!==gl.NO_ERROR) throw Error('Texture unavailable');
+            } catch {
+                textures.forEach(tex=>gl.deleteTexture(tex)); return null;
+            }
+            const side=forward?1:-1, steps=64, path=new Float32Array((steps+1)*12), delta=W/(2*steps);
+            gl.uniform1i(gl.getUniformLocation(program,'frontTex'),0); gl.uniform1i(gl.getUniformLocation(program,'backTex'),1);
+            gl.uniform1f(gl.getUniformLocation(program,'dir'),side);
+            gl.uniform2f(gl.getUniformLocation(program,'box'),W,h);
+            gl.uniform2f(gl.getUniformLocation(program,'viewportBox'),vw,vh);
+            const light=gl.getUniformLocation(program,'motion');
+            gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+            for (const [key,size,offset] of [['point',3,0],['uv',2,12],['bend',1,20]]) {
+                const at=gl.getAttribLocation(program,key); gl.enableVertexAttribArray(at);
+                gl.vertexAttribPointer(at,size,gl.FLOAT,false,24,offset);
+            }
+            volume.append(canvas);
+            const clock=canvas.animate([{opacity:1},{opacity:1}],{duration:860,fill:'both'});
+            let raf, stopped=false;
+            function render() {
+                if (stopped) return;
+                if (gl.isContextLost()) { cleanup(); return }
+                const t=Math.min(1,Math.max(0,Number(clock.currentTime)/860));
+                const lift=Math.sin(Math.PI*t)**.8,sweep=Math.PI*t*t*(3-2*t);
+                const tangent=u=>sweep+(Math.PI-sweep)*.90*lift*u**1.14;
+                let x=W/2,z=0;
+                for(let k=0;k<=steps;k++) {
+                    const u=k/steps, angle=tangent(u), v=forward?u:1-u;
+                    const y=-h*.037*lift*u*u;
+                    path.set([x,y,z,v,0,angle,x,h+y,z,v,1,angle],k*12);
+                    if(k<steps) { const a=tangent((k+.5)/steps); x+=side*Math.cos(a)*delta; z+=Math.sin(a)*delta; }
+                }
+                gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+                gl.uniform1f(light,lift); gl.bufferData(gl.ARRAY_BUFFER,path,gl.DYNAMIC_DRAW);
+                gl.drawArrays(gl.TRIANGLE_STRIP,0,(steps+1)*2);
+                // At endpoints leave the original CSS/DOM sheet pixel-identical to the resting page.
+                const visible=t>.025 && t<.975;
+                canvas.style.visibility=visible?'visible':'hidden'; flip.style.visibility=visible?'hidden':'visible';
+                canvas.dataset.progress=t.toFixed(3);
+                canvas.dataset.centerBend=(tangent(.5)-tangent(0)).toFixed(3);
+                if(t>=1) done(); else raf=requestAnimationFrame(render);
+            }
+            function cleanup() {
+                if(stopped) return;
+                stopped=true; cancelAnimationFrame(raf); clock.cancel();
+                canvas.remove(); flip.style.removeProperty('visibility');
+                textures.forEach(tex=>gl.deleteTexture(tex));
+            }
+            render();
+            return cleanup;
+        }
+        function showDesktopBookTop(volume) {
+            const header = $('#app .space-top');
+            const safeTop = (header?.getBoundingClientRect().bottom || 0) + 12;
+            const top = volume.getBoundingClientRect().top;
+            if (top < safeTop - 1) window.scrollBy({top:top-safeTop,behavior:'instant'});
+        }
+        function animateBook(list,target,width,source) {
+            ++warmGeneration;
+            const volume = $('#albumVolume'), spreads = $('#photos'), from = book.page;
+            const opening = from < 0, closing = target < 0, forward = target > from;
+            if (width === 2 && target >= 0) showDesktopBookTop(volume);
+            const old = [...spreads.children], template = document.createElement('template');
+            template.innerHTML = albumMarkup(list,target,width);
+            const incoming = [...template.content.children];
+            const desktopTurn = width === 2 && !opening && !closing;
+            if (desktopTurn) incoming.forEach((leaf,i) => previewOnLeaf(leaf,list[target+i]));
+            if (!old.length || !incoming.length) { book.page = target; renderPhotos(); restoreBookFocus(source); return }
+            const desktopCover = width === 2 && (opening || closing);
+            const coverStage = desktopCover ? document.createElement('div') : null;
+            if (coverStage) {
+                coverStage.className = 'album-cover-stage ' + (opening ? 'opening' : 'closing');
+                coverStage.inert = true; coverStage.setAttribute('aria-hidden','true');
+            }
+            const flip = document.createElement('div'), shadow = document.createElement('div');
+            flip.className = 'album-turning ' + (forward ? 'next' : 'prev') + (opening ? ' cover-open' : closing ? ' cover-close' : '');
+            shadow.className = 'album-underlay-shadow';
+            if (desktopTurn) flip.classList.add('steady-paper');
+            for (const node of [flip,shadow]) { node.setAttribute('aria-hidden','true'); node.inert = true }
+            const face = (name,content) => {
+                const side = document.createElement('div');
+                side.className = 'album-face ' + name;
+                side.append(content);
+                if (desktopTurn) {
+                    const tip = document.createElement('span'); tip.className = 'album-paper-tip'; side.append(tip);
+                }
+                flip.append(side);
+            };
+            const lining = () => {
+                const blank = document.createElement('div'); blank.className = 'album-cover-lining'; return blank;
+            };
+            if (opening || closing) {
+                face('front',opening ? old[0] : incoming[0]);
+                face('back',desktopCover ? (opening ? incoming[0] : old[0]) : lining());
+                if (coverStage) {
+                    // No left underlay: the opened left page is the back of this very cover.
+                    const stack = document.createElement('div'); stack.className = 'album-right-stack';
+                    stack.append(opening ? incoming[1] : old[1]);
+                    coverStage.append(stack,shadow,flip);
+                    spreads.replaceChildren();
+                } else if (opening) spreads.replaceChildren(...incoming);
+            } else if (width === 2) {
+                const turningSide = forward ? 1 : 0, landingSide = forward ? 0 : 1;
+                face('front',old[turningSide]); face('back',incoming[landingSide]);
+                // The other original leaf stays put. Only the leaf below the moving sheet is exposed.
+                spreads.replaceChildren(...(forward ? [old[0],incoming[1]] : [incoming[0],old[1]]));
+            } else {
+                face('front',old[0]); face('back',incoming[0].cloneNode(true)); spreads.replaceChildren(incoming[0]);
+            }
+            if (spreads.contains(document.activeElement) || (source && !source.isConnected)) $('#albumBook').focus({preventScroll:true});
+            spreads.inert = true;
+            if (coverStage) volume.setAttribute('data-cover-stage','');
+            volume.setAttribute('aria-busy','true');
+            if (opening || closing) volume.dataset.bookShape = opening ? 'opening' : 'closing';
+            let timeout, curlAnimations = [], stopMesh = null;
+            const finish = commit => {
+                if (book.turn?.element !== flip) return;
+                book.turn = null;
+                clearTimeout(timeout);
+                stopMesh?.();
+                curlAnimations.forEach(a => a.cancel());
+                volume.style.removeProperty('--album-flip-time');
+                if (commit) {
+                    book.page = target;
+                    spreads.replaceChildren(...incoming);
+                    albumControls(list,width);
+                } else {
+                    spreads.replaceChildren(...old);
+                    volume.dataset.bookShape = from < 0 ? 'closed' : 'open';
+                }
+                if (coverStage) { coverStage.remove(); volume.removeAttribute('data-cover-stage') }
+                flip.remove(); shadow.remove(); spreads.inert = false;
+                volume.removeAttribute('aria-busy');
+                if (commit) restoreBookFocus(source);
+            };
+            book.turn = {element:flip,finish};
+            // Ignore the independent shadow/light animations bubbling from the faces.
+            flip.addEventListener('animationend',e => { if (!stopMesh && e.target === flip && !e.pseudoElement) finish(true) });
+            if (coverStage) volume.append(coverStage); else volume.append(shadow,flip);
+            if (desktopTurn) {
+                try { stopMesh = startDesktopMesh(flip,volume,forward,() => finish(true)) } catch { /* Keep the stable CSS double-face fallback. */ }
+            }
+            if (!opening && !closing && width === 1) {
+                try { curlAnimations = curlPaper(flip,forward,width === 2) } catch { /* Rigid turn remains the fallback. */ }
+                if (curlAnimations.length) {
+                    volume.style.setProperty('--album-flip-time',ALBUM_CURL_MS+'ms');
+                    Promise.all(curlAnimations.map(a => a.finished)).then(() => finish(true), () => {});
+                } else {
+                    flip.querySelectorAll('.album-strip').forEach(strip => strip.remove());
+                    flip.classList.remove('is-curl');
+                }
+            }
+            timeout = setTimeout(() => finish(true),curlAnimations.length ? 1040 : 1080);
+        }
+        bookSingle.addEventListener('change', () => {
+            if (book.turn) book.turn.finish(true);
+            renderPhotos();
+        });
+        $('#albumPrev').onclick = e => flipBook(-1,e.currentTarget);
+        $('#albumNext').onclick = e => flipBook(1,e.currentTarget);
+        $('#albumClose').onclick = e => flipBook(0,e.currentTarget);
+        $('#photos').addEventListener('click', e => {
+            const b = e.target.closest('[data-album-turn]');
+            if (b) flipBook(Number(b.dataset.albumTurn), b);
+        });
+        $('#albumBook').addEventListener('keydown', e => {
+            if (e.altKey || e.ctrlKey || e.metaKey || !['ArrowLeft','ArrowRight'].includes(e.key)) return;
+            e.preventDefault(); flipBook(e.key === 'ArrowRight' ? 1 : -1, e.target);
+        });
+        $('#albumVolume').addEventListener('pointerdown', e => {
+            if (!e.isPrimary || e.button !== 0) return;
+            book.pointer = { id:e.pointerId, x:e.clientX, y:e.clientY };
+        });
+        $('#albumVolume').addEventListener('pointercancel', () => { book.pointer = null });
+        $('#albumVolume').addEventListener('pointerup', e => {
+            const p = book.pointer;
+            book.pointer = null;
+            if (!p || p.id !== e.pointerId) return;
+            const dx = e.clientX - p.x, dy = e.clientY - p.y;
+            if (Math.abs(dx) < 45 || Math.abs(dx) < Math.abs(dy) * 1.35) return;
+            book.suppressClickUntil = performance.now() + 250;
+            flipBook(dx < 0 ? 1 : -1);
+        });
+        $('#albumVolume').addEventListener('click', e => {
+            if (e.detail && performance.now() < book.suppressClickUntil) { e.preventDefault(); e.stopImmediatePropagation() }
+        }, true);
+        function showPhoto(index, open = false) {
+            const list = photoResults(), p = list[index];
+            if (!p) return;
+            space.viewerIndex = index;
+            const image = $('#viewerImage');
+            image.alt = p.name || '相册照片';
+            image.src = photoUrl(p.id);
+            $('#viewerCaption').textContent = (index + 1) + ' / ' + list.length + ' · ' + image.alt;
+            $('#prevPhoto').disabled = index === 0;
+            $('#nextPhoto').disabled = index === list.length - 1;
+            if (open) $('#photoViewer').showModal();
+        }
+        function spaceNotice(message) {
+            const status = $('#spaceStatus');
+            status.textContent = message;
+            status.hidden = !message;
+        }
+        async function render(initial) {
+            try {
+                const [s, me] = await Promise.all([initial || api('/api/state'), api('/api/me')]);
+                $('#adminLink').style.display = me.role === 'admin' ? 'inline-block' : 'none';
+                const settings = s.settings || {};
+                $('#siteTitle').textContent = settings.title || '小小的我们';
+                $('#welcomeText').textContent = settings.welcome || '今天也要记得，喜欢你这件事。';
+                $('#siteSubtitle').textContent = settings.subtitle || '在一起的每一天，都值得纪念';
+                const today = new Date();
+                $('#today').textContent = new Intl.DateTimeFormat('zh-CN', { year:'numeric', month:'long', day:'numeric', weekday:'long' }).format(today);
+                $('#today').dateTime = [today.getFullYear(), String(today.getMonth()+1).padStart(2,'0'), String(today.getDate()).padStart(2,'0')].join('-');
+                space.anniversaries = Array.isArray(s.anniversaries) ? s.anniversaries : [];
+                space.photos = Array.isArray(s.photos) ? [...s.photos].sort((a,b) => (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0)) : [];
+                renderEvents(); renderPhotoPeriods(); renderPhotos(); spaceNotice('');
+            } catch {
+                spaceNotice('暂时没能刷新空间。可以刷新页面后重试。');
+            }
+        }
         function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])) }
-        async function enter() { $('#loginBtn').disabled = true; $('#loginError').textContent = ''; try { const result = await api('/api/login', { method: 'POST', body: JSON.stringify({ username: $('#username').value, password: $('#password').value }) }); renderLoginChallenge(result.challenge) } catch (e) { $('#loginError').textContent = e.message; toast(e.message) } finally { $('#loginBtn').disabled = false } }
+        async function enter() { $('#loginError').textContent = ''; $('#loginBtn').disabled = true; try { const result = await api('/api/login', { method: 'POST', body: JSON.stringify({ username: $('#username').value, password: $('#password').value }) }); renderLoginChallenge(result.challenge) } catch (e) { $('#loginError').textContent = e.message } finally { $('#loginBtn').disabled = false } }
         $('#form').onclick = e => { const tile = e.target.closest('[data-captcha-index]'); if (!tile) return; selectedCaptchaIndex = Number(tile.dataset.captchaIndex); document.querySelectorAll('.captcha-tile').forEach(button => button.classList.toggle('selected', button === tile)) };
         async function submitLoginChallenge() { if (selectedCaptchaIndex < 0) return toast('请先选择一个方格'); try { await api('/api/login/verify', { method: 'POST', body: JSON.stringify({ challengeId: loginChallenge.id, selectedIndex: selectedCaptchaIndex }) }); loginChallenge = null; closeModal(); $('#login').style.display = 'none'; $('#app').style.display = 'block'; await render() } catch (e) { if (e.data?.challenge) renderLoginChallenge(e.data.challenge); toast(e.message) } }
         fetch('/api/site-logo').then(r => { if (!r.ok) throw Error(); return r.blob() }).then(blob => { const image = document.createElement('img'); image.alt = '首页图片'; image.src = URL.createObjectURL(blob); $('#loginLogo').replaceChildren(image) }).catch(() => { });
-        $('#loginBtn').onclick = enter; $('#password').onkeydown = e => { if (e.key === 'Enter') enter() }; $('#logout').onclick = async () => { await api('/api/logout', { method: 'POST' }); location.reload() }; $('#addEvent').onclick = showEventForm; $('#close').onclick = closeModal; $('#modal').onclick = e => { if (e.target === $('#modal')) closeModal() }; $('#saveEvent').onclick = async () => { if (loginChallenge) return submitLoginChallenge(); try { await api('/api/anniversaries', { method: 'POST', body: JSON.stringify({ title: $('#eventTitle').value, date: $('#eventDate').value, note: $('#eventNote').value }) }); closeModal(); await render(); toast('纪念日保存好啦 💕') } catch (e) { toast(e.message) } };
-        $('#file').onchange = async e => { const f = e.target.files[0]; if (!f) return; if (f.size > 6 * 1024 * 1024) { toast('单张照片不能超过 6 MB'); e.target.value = ''; return } const data = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(f) }); try { await api('/api/photos', { method: 'POST', body: JSON.stringify({ name: f.name, data }) }); await render(); toast('照片已收进相册 🌷') } catch (err) { toast(err.message) } e.target.value = '' };
-        document.addEventListener('click', async e => { const ev = e.target.closest('[data-del-event]'); const ph = e.target.closest('[data-del-photo]'); if (ev && confirm('删除这个纪念日？')) { await api('/api/anniversaries/' + ev.dataset.delEvent, { method: 'DELETE' }); await render() } if (ph && confirm('删除这张照片？')) { await api('/api/photos/' + ph.dataset.delPhoto, { method: 'DELETE' }); await render() } });
-        const games = { praise: ['今日夸夸卡', '今天的你也超可爱，想把所有好心情都分给你 💗'], question: ['默契小问答', '你们最想一起去哪里旅行？轮流说出答案，看看有多默契 ✈️'], date: ['今天谁来决定', ['今天的约会由你来选：吃好吃的 🍰', '一起散步看电影 🎬', '去公园晒太阳 🌷'][Math.floor(Math.random() * 3)]] }; document.querySelectorAll('[data-game]').forEach(b => b.onclick = () => { const [t, m] = games[b.dataset.game]; $('#mt').textContent = t; $('#mb').textContent = m; $('#form').innerHTML = ''; $('#saveEvent').style.display = 'none'; $('#modal').style.display = 'grid' });
-        api('/api/state').then(() => { $('#login').style.display = 'none'; $('#app').style.display = 'block'; render() }).catch(() => { });
+        fetch('/api/login-background').then(async r => { if (!r.ok) throw Error(); const type = r.headers.get('content-type') || ''; const media = document.createElement(type.startsWith('video/') ? 'video' : 'img'); media.src = URL.createObjectURL(await r.blob()); if (media.tagName === 'VIDEO') { media.autoplay = true; media.loop = true; media.muted = true; media.playsInline = true } media.alt = ''; $('#loginBackground').replaceChildren(media); }).catch(() => { });
+        $('#loginBtn').onclick = enter; $('#password').onkeydown = e => { if (e.key === 'Enter') enter() }; $('#logout').onclick = async () => { try { await api('/api/logout', { method:'POST' }); location.reload() } catch (error) { toast(error.message) } };
+        $('#close').onclick = closeModal; $('#modal').onclick = e => { if (e.target === $('#modal')) closeModal() };
+        $('#saveEvent').onclick = () => { if (loginChallenge) return submitLoginChallenge() };
+        const matchRounds = [
+            ['突然空出一个下午，你更想怎么过？', ['窝在家里慢慢休息','出门找一点新鲜感','一起做点好吃的']],
+            ['如果只能选一种约会开场，你选？', ['先吃点东西','先散个步','先给对方一个拥抱']],
+            ['想留住今天，你更愿意？', ['拍一张照片','写一句话','找一首歌代表今天']]
+        ];
+        const dateDecks = {
+            home: ['各用厨房里已有的东西做一份点心，再交换试吃。','各选三首歌，拼成一张今晚的歌单。','关掉手机十分钟，各画一张对方的速写。','各选一部想重看的电影，石头剪刀布决定先看哪一部。'],
+            out: ['出门散步，在没走过的岔路口拐一次弯。','选一家还没一起去过的店，共享一份喜欢的点心。','轮流拍三张让你想起对方的颜色，回来交换看。','去附近能坐一会儿的地方，各自讲一件本周的小事。']
+        };
+        const talkDeck = ['最近哪件小事让你偷偷开心了？','我们一起做过什么小事，你想再做一次？','如果下周能偷到一个小时，你最想怎么用？','我们有什么习惯，旁人不一定懂但你很喜欢？','最近有什么事，你想让我多问你一句？'];
+        let play = null;
+        function advanceMatch(value) {
+            const [prompt, choices] = matchRounds[play.round];
+            if (play.phase === 'first' && choices.includes(value)) {
+                play.first = value; play.phase = 'handoff';
+            } else if (play.phase === 'handoff' && value === 'continue') {
+                play.phase = 'second';
+            } else if (play.phase === 'second' && choices.includes(value)) {
+                play.second = value; play.score += Number(play.first === value); play.phase = 'reveal';
+            } else if (play.phase === 'reveal' && value === 'continue') {
+                play.round++; play.phase = play.round < matchRounds.length ? 'first' : 'final'; play.first = ''; play.second = '';
+            } else if (play.phase === 'final' && value === 'restart') {
+                Object.assign(play,{round:0,phase:'first',score:0,first:'',second:''});
+            }
+        }
+        function renderPlay(focus = false) {
+            if (!play) return;
+            const stage = $('#playStage');
+            const action = (key,label) => '<button type="button" class="space-button quiet" data-play-next="' + esc(key) + '">' + esc(label) + '</button>';
+            const line = text => '<p class="space-play-prompt" tabindex="-1">' + esc(text) + '</p>';
+            if (play.kind === 'match') {
+                const round = matchRounds[play.round];
+                const progress = '<p class="space-play-status">' + (round ? '第 ' + (play.round+1) + ' / ' + matchRounds.length + ' 轮' : '三轮结束') + '</p>';
+                const options = choices => '<div class="space-options">' + choices.map(c => action(c,c)).join('') + '</div>';
+                switch (play.phase) {
+                    case 'first': stage.innerHTML = progress + line(round[0]) + '<p class="space-play-note">第一位先选。选完后把手机交给对方。</p>' + options(round[1]); break;
+                    case 'handoff': stage.innerHTML = progress + line('轮到第二位') + '<p class="space-play-note">上一位的选择已藏起来。接过手机后再继续。</p>' + action('continue','我准备好了'); break;
+                    case 'second': stage.innerHTML = progress + line(round[0]) + '<p class="space-play-note">第二位请选择。两个人的答案会一起揭晓。</p>' + options(round[1]); break;
+                    case 'reveal': stage.innerHTML = progress + line(play.first === play.second ? '这题选得一样！' : '这题选得不一样') +
+                        '<div class="space-play-result">第一位：' + esc(play.first) + '<br>第二位：' + esc(play.second) + '</div>' + action('continue', play.round + 1 < matchRounds.length ? '下一轮' : '查看结果'); break;
+                    default: stage.innerHTML = progress + line(matchRounds.length + ' 题里，有 ' + play.score + ' 题选得一样。') + '<p class="space-play-note">不同的答案也值得聊聊：哪一道最让你意外？</p>' + action('restart','再玩一次');
+                }
+            } else if (play.kind === 'date') {
+                stage.innerHTML = line(play.card || '今天想待在家，还是出门？') + '<p class="space-play-note">按场景随机选一个小计划；同一场景不会连续抽中同一张。</p><div class="space-options">' +
+                    action('home',play.card ? '再抽一个在家计划' : '在家') + action('out',play.card ? '再抽一个出门计划' : '出门') + '</div>';
+            } else {
+                stage.innerHTML = '<p class="space-play-status">' + (play.index % 2 ? '第二位先答' : '第一位先答') + '</p>' + line(talkDeck[play.index % talkDeck.length]) +
+                    '<p class="space-play-note">两个人都答完，再翻下一张。</p>' + action('next','翻下一张');
+            }
+            if (focus) stage.querySelector('.space-play-prompt').focus();
+        }
+        function openPlay(kind) {
+            const titles = {match:'默契盲选',date:'约会抽签',talk:'聊一张卡'};
+            if (!Object.hasOwn(titles,kind)) return;
+            play = {kind,round:0,phase:'first',score:0,index:0,last:{},card:''};
+            $('#playDialogTitle').textContent = titles[kind];
+            renderPlay();
+            $('#playDialog').showModal();
+            $('#playStage .space-play-prompt').focus();
+        }
+        $('#playStage').addEventListener('click', e => {
+            const value = e.target.closest('[data-play-next]')?.dataset.playNext;
+            if (!value || !play) return;
+            if (play.kind === 'match') advanceMatch(value);
+            else if (play.kind === 'date' && Object.hasOwn(dateDecks,value)) {
+                const choices = dateDecks[value].filter(card => card !== play.last[value]);
+                play.card = play.last[value] = choices[Math.floor(Math.random() * choices.length)];
+            } else if (play.kind === 'talk' && value === 'next') play.index++;
+            renderPlay(true);
+        });
+        $('#playDialog').addEventListener('close', () => { play = null; $('#playStage').replaceChildren() });
+        $('#photoViewer').addEventListener('close', () => { $('#viewerImage').removeAttribute('src') });
+        $('#photoViewer').addEventListener('keydown', e => {
+            if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+                e.preventDefault();
+                showPhoto(space.viewerIndex + (e.key === 'ArrowLeft' ? -1 : 1));
+            }
+        });
+        $('#prevPhoto').onclick = () => showPhoto(space.viewerIndex - 1);
+        $('#nextPhoto').onclick = () => showPhoto(space.viewerIndex + 1);
+        $('#photoPeriod').onchange = () => { book.page = -1; renderPhotos() };
+        $('#eventOrder').onchange = renderEvents;
+        $('#uploadPhoto').onclick = () => $('#file').click();
+        $('#addEvent').onclick = () => {
+            $('#eventEditor').reset(); $('#eventError').textContent = '';
+            $('#eventDialog').showModal(); $('#eventTitleNew').focus();
+        };
+        $('#eventEditor').addEventListener('submit', async e => {
+            e.preventDefault();
+            const data = new FormData(e.currentTarget);
+            const title = data.get('title').trim(), date = data.get('date'), note = data.get('note').trim();
+            const err = $('#eventError'), submit = e.currentTarget.querySelector('[type=submit]');
+            err.textContent = '';
+            if (!title || !calendarDate(date)) { err.textContent = '请填写纪念日名称和有效日期。'; return }
+            submit.disabled = true;
+            try {
+                await api('/api/anniversaries', { method:'POST', body:JSON.stringify({title,date,note}) });
+                $('#eventDialog').close(); await render(); toast('纪念日已保存');
+            } catch (error) { err.textContent = error.message }
+            finally { submit.disabled = false }
+        });
+        $('#file').addEventListener('change', async e => {
+            const input = e.currentTarget, f = input.files[0], trigger = $('#uploadPhoto');
+            if (!f) return;
+            trigger.disabled = true;
+            try {
+                if (f.size > 6 * 1024 * 1024) throw Error('单张照片不能超过 6 MB');
+                const data = await new Promise((ok,no) => {
+                    const reader = new FileReader();
+                    reader.onload = () => ok(reader.result); reader.onerror = () => no(Error('读不到这张照片，请重试。'));
+                    reader.readAsDataURL(f);
+                });
+                await api('/api/photos', {method:'POST',body:JSON.stringify({name:f.name,data})});
+                $('#photoPeriod').value = ''; book.page = 0;
+                await render(); toast('照片已收进相册');
+            } catch (error) { toast(error.message) }
+            finally { input.value = ''; trigger.disabled = false }
+        });
+        $('#app').addEventListener('click', async e => {
+            const button = e.target.closest('button');
+            if (!button) return;
+            if (button.hasAttribute('data-close-dialog')) { button.closest('dialog').close(); return }
+            if (button.hasAttribute('data-view-photo')) { showPhoto(Number(button.dataset.viewPhoto),true); return }
+            if (button.dataset.play) { openPlay(button.dataset.play); return }
+            const item = button.dataset.spaceDelete;
+            if (!item) return;
+            const isPhoto = item === 'photo', label = isPhoto ? '照片' : '纪念日';
+            if (!confirm('删除这' + (isPhoto ? '张照片' : '个纪念日') + '？')) return;
+            button.disabled = true;
+            try {
+                await api((isPhoto ? '/api/photos/' : '/api/anniversaries/') + encodeURIComponent(button.dataset.item), {method:'DELETE'});
+                await render(); (isPhoto ? $('#uploadPhoto') : $('#addEvent')).focus(); toast(label + '已删除');
+            } catch (error) { toast(error.message) }
+            finally { button.disabled = false }
+        });
+        api('/api/state').then(s => { $('#login').style.display = 'none'; $('#app').style.display = 'block'; render(s) }).catch(() => { });
     </script>
 </body>
 

@@ -63,6 +63,11 @@ db.exec(`
   INSERT OR IGNORE INTO site_settings (id) VALUES (1);
   PRAGMA user_version = 1;
 `);
+for (const column of ['background_ext', 'background_type']) {
+  if (!db.prepare('PRAGMA table_info(site_settings)').all().some(row => row.name === column)) {
+    db.exec(`ALTER TABLE site_settings ADD COLUMN ${column} TEXT`);
+  }
+}
 
 function readJsonIfPresent(filename, fallback) {
   const filePath = path.join(DATA_DIR, filename);
@@ -164,12 +169,13 @@ function mapPhoto(row) {
 }
 
 function getSettings() {
-  const row = db.prepare('SELECT title, welcome, subtitle, logo_ext FROM site_settings WHERE id = 1').get();
+  const row = db.prepare('SELECT title, welcome, subtitle, logo_ext, background_ext, background_type FROM site_settings WHERE id = 1').get();
   return {
     title: row.title,
     welcome: row.welcome,
     subtitle: row.subtitle,
     ...(row.logo_ext ? { logoExt: row.logo_ext } : {}),
+    ...(row.background_ext ? { backgroundExt: row.background_ext, backgroundType: row.background_type } : {}),
   };
 }
 
@@ -180,10 +186,12 @@ function updateSettings(values) {
     welcome: values.welcome === undefined ? current.welcome : String(values.welcome),
     subtitle: values.subtitle === undefined ? current.subtitle : String(values.subtitle),
     logoExt: values.logoExt === undefined ? current.logoExt : values.logoExt,
+    backgroundExt: values.backgroundExt === undefined ? current.backgroundExt : values.backgroundExt,
+    backgroundType: values.backgroundType === undefined ? current.backgroundType : values.backgroundType,
   };
   db.prepare(`
-    UPDATE site_settings SET title = ?, welcome = ?, subtitle = ?, logo_ext = ? WHERE id = 1
-  `).run(next.title, next.welcome, next.subtitle, next.logoExt || null);
+    UPDATE site_settings SET title = ?, welcome = ?, subtitle = ?, logo_ext = ?, background_ext = ?, background_type = ? WHERE id = 1
+  `).run(next.title, next.welcome, next.subtitle, next.logoExt || null, next.backgroundExt || null, next.backgroundType || null);
   return getSettings();
 }
 
@@ -263,7 +271,53 @@ function deletePhoto(id) {
 
 migrateLegacyJsonOnce();
 
+// Only explicitly listed columns may appear in results, metadata or searches.
+const visibleTables = new Map([
+  ['users', ['用户账号', { username:'账号', display_name:'昵称', role:'角色', active:'启用状态', id:'编号' }]],
+  ['anniversaries', ['纪念日', { title:'名称', date:'日期', note:'备注', sort_order:'排序', id:'编号' }]],
+  ['photos', ['相册', { name:'照片名', mime:'格式', created_at:'上传时间', sort_order:'排序', id:'编号' }]],
+  ['site_settings', ['首页设置', { title:'标题', subtitle:'副标题', welcome:'欢迎语', logo_ext:'图片扩展名', id:'编号' }]],
+  ['app_migrations', ['数据迁移', { name:'迁移名称', applied_at:'执行时间' }]],
+]);
+
+function browseDatabase(params) {
+  const table = params.get('table') ?? 'users';
+  const field = params.get('field') || '';
+  const q = (params.get('q') || '').trim();
+  const value = params.get('value') || '';
+  const labels = visibleTables.get(table)?.[1];
+  if (!labels || (field && !Object.hasOwn(labels, field)) || (!field && value)
+      || q.length > 100 || value.length > 200) {
+    throw Object.assign(new Error('表名、字段或查询内容无效'), { status: 400 });
+  }
+  const keys = Object.keys(labels);
+  const meta = db.prepare('SELECT name, type, pk, "notnull" AS required FROM pragma_table_info(?)').all(table);
+  const columns = keys.map(key => ({ ...meta.find(c => c.name === key), label: labels[key] }));
+  const tables = Array.from(visibleTables, ([name, [label]]) => ({
+    name, label, count: db.prepare('SELECT count(*) AS n FROM ' + name).get().n,
+  }));
+  const conditions = [], args = [];
+  if (q) {
+    conditions.push('(' + keys.map(k => 'instr(lower(CAST(' + k + ' AS TEXT)), lower(?)) > 0').join(' OR ') + ')');
+    args.push(...keys.map(() => q));
+  }
+  if (value) {
+    conditions.push('CAST(' + field + ' AS TEXT) = ?');
+    args.push(value);
+  }
+  const from = ' FROM ' + table + (conditions.length ? ' WHERE ' + conditions.join(' AND ') : '');
+  const total = db.prepare('SELECT count(*) AS n' + from).get(...args).n;
+  const size = [10, 25, 50].includes(Number(params.get('size'))) ? Number(params.get('size')) : 10;
+  const pages = Math.max(1, Math.ceil(total / size));
+  const page = Math.min(pages, Math.max(1, Math.trunc(Number(params.get('page'))) || 1));
+  const order = labels.sort_order ? 'sort_order, id' : columns.find(c => c.pk).name;
+  const rows = db.prepare('SELECT ' + keys.join(', ') + from + ' ORDER BY ' + order + ' LIMIT ? OFFSET ?')
+    .all(...args, size, (page - 1) * size);
+  return { tables, columns, rows, total, pages, page };
+}
+
 module.exports = {
+  browseDatabase,
   DATA_DIR,
   MEDIA_DIR,
   DATABASE_PATH,

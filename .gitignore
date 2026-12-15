@@ -1,6 +1,7 @@
 node_modules/
 data/*.json
 data/site.db*
+data/preview.sqlite*
 data/media/
 *.log
 .env

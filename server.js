@@ -11,8 +11,10 @@ const PORT = 3010;
 const sessions = new Map();
 const attempts = new Map();
 const pendingLogins = new Map();
-const MAX_BODY = 9 * 1024 * 1024;
+// Base64 adds about one third to an upload. Keep this above the 30 MB media limit.
+const MAX_BODY = 42 * 1024 * 1024;
 const MIME_EXT = store.IMAGE_EXTENSIONS;
+const BACKGROUND_EXT = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'image/gif': '.gif', 'video/mp4': '.mp4', 'video/webm': '.webm' };
 
 function json(res, status, value, extra = {}) {
   const body = JSON.stringify(value);
@@ -71,6 +73,14 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': Object.keys(MIME_EXT).find(type => MIME_EXT[type] === ext), 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
       return fs.createReadStream(imagePath).pipe(res);
     }
+    if (req.method === 'GET' && url.pathname === '/api/login-background') {
+      const settings = store.getSettings();
+      if (!settings.backgroundExt || !settings.backgroundType) return json(res, 404, { error: '尚未设置登录背景' });
+      const filePath = path.join(MEDIA, `login-background${settings.backgroundExt}`);
+      if (!fs.existsSync(filePath)) return json(res, 404, { error: '登录背景文件不存在' });
+      res.writeHead(200, { 'Content-Type': settings.backgroundType, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+      return fs.createReadStream(filePath).pipe(res);
+    }
     if (req.method === 'GET' && url.pathname === '/') {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' });
       return fs.createReadStream(path.join(ROOT, 'public', 'index.html')).pipe(res);
@@ -110,6 +120,9 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && url.pathname === '/api/me') { const u = currentUser(req); return json(res, 200, { username: u.username, displayName: u.displayName, role: u.role }); }
     if (url.pathname.startsWith('/api/admin/')) {
       if (!isAdmin(req)) return json(res, 403, { error: '只有管理员可以使用后台' });
+      if (req.method === 'GET' && url.pathname === '/api/admin/database') {
+        return json(res, 200, store.browseDatabase(url.searchParams));
+      }
       if (req.method === 'GET' && url.pathname === '/api/admin/overview') return json(res, 200, { users: store.listUsers().map(({ id, username, displayName, role, active }) => ({ id, username, displayName, role, active })), ...store.readState() });
       if (req.method === 'POST' && url.pathname === '/api/admin/logo') {
         const body = await readBody(req); const match = /^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/=]+)$/.exec(String(body.data || ''));
@@ -121,6 +134,19 @@ const server = http.createServer(async (req, res) => {
         if (oldExt && oldExt !== ext && Object.values(MIME_EXT).includes(oldExt)) { try { fs.unlinkSync(path.join(MEDIA, `site-logo${oldExt}`)); } catch {} }
         store.updateSettings({ logoExt: ext });
         return json(res, 200, { ok: true });
+      }
+      if (req.method === 'POST' && url.pathname === '/api/admin/login-background') {
+        const body = await readBody(req); const match = /^data:(image\/(?:jpeg|png|webp|gif)|video\/(?:mp4|webm));base64,([A-Za-z0-9+/=]+)$/.exec(String(body.data || ''));
+        if (!match) return json(res, 400, { error: '请选择 JPG、PNG、WebP、GIF、MP4 或 WebM 文件' });
+        const bytes = Buffer.from(match[2], 'base64'); if (bytes.length > 30 * 1024 * 1024) return json(res, 413, { error: '背景文件不能超过 30 MB' });
+        const mime = match[1];
+        if (mime.startsWith('image/') && (!mimeFromBytes(bytes) || mimeFromBytes(bytes) !== mime)) return json(res, 400, { error: '图片格式校验失败' });
+        if (mime === 'video/mp4' && bytes.subarray(4, 8).toString() !== 'ftyp') return json(res, 400, { error: 'MP4 文件格式校验失败' });
+        const ext = BACKGROUND_EXT[mime]; const oldExt = store.getSettings().backgroundExt;
+        fs.writeFileSync(path.join(MEDIA, `login-background${ext}`), bytes);
+        if (oldExt && oldExt !== ext) { try { fs.unlinkSync(path.join(MEDIA, `login-background${oldExt}`)); } catch {} }
+        store.updateSettings({ backgroundExt: ext, backgroundType: mime });
+        return json(res, 200, { ok: true, type: mime });
       }
       if (req.method === 'POST' && url.pathname === '/api/admin/users') {
         const body = await readBody(req); const username = String(body.username || '').trim().toLowerCase(); const displayName = String(body.displayName || username).trim().slice(0, 60); const password = String(body.password || '');

@@ -1,0 +1,37 @@
+name: couple-site
+services:
+  app:
+    image: node:24-bookworm-slim
+    network_mode: host
+    working_dir: /app
+    user: node
+    init: true
+    restart: unless-stopped
+    read_only: true
+    command: ["node", "server.js"]
+    volumes:
+      - ./server.js:/app/server.js:ro
+      - ./database.js:/app/database.js:ro
+      - ./init-admin.js:/app/init-admin.js:ro
+      - ./public:/app/public:ro
+      - ./data:/app/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3010/health').then(r=>process.exit(r.ok?0:1))"]
+      interval: 30s
+      start_period: 10s
+      timeout: 5s
+      retries: 3
+  caddy:
+    image: caddy:2-alpine
+    network_mode: host
+    restart: unless-stopped
+    depends_on:
+      app:
+        condition: service_healthy
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificates:/data
+      - caddy_config:/config
+volumes:
+  certificates:
+  caddy_config:

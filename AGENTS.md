@@ -16,6 +16,6 @@ This is a private couples website. Browser presentation lives in `public/`; `ser
 
 ## Deployment
 
-- This project is deployed separately on the user's Windows Server and served through Caddy at `https://qllq.online`. Production SQLite lives in that server's own `data/site.db` file.
+- Production runs on Ubuntu via Docker Compose in /home/ubuntu/couple-site (SSH alias qllq), with Caddy for https://qllq.online. Keep all server data/ files and certificate volumes in place. For a requested deployment, transfer only application files, recreate the affected containers and check service health. Keep local development and Git history on Windows.
 - Do not connect to, modify, or deploy to the production server unless the user explicitly asks for that in the current request.
 - Prefer small, reviewable changes and explain how the user can preview them locally.

@@ -60,6 +60,7 @@
         }
 
         .tabs {
+            flex-wrap: wrap;
             display: flex;
             gap: 8px;
             margin: 22px 0
@@ -294,19 +295,128 @@
                 font-size: 13px
             }
         }
+        .dbrow {display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:14px 0}
+        #dbTables {display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px}
+        #dbTables button {background:white; color:var(--ink); text-align:left; border:1px solid var(--line); padding:14px; border-radius:14px; cursor:pointer}
+        #dbTables button[aria-pressed=true] {background:#fff0f2; border-color:#e69ba8; color:#a33853}
+        #dbTables strong {display:block;font-size:24px;margin-top:5px}
+        #database small {display:block;color:var(--muted);font-weight:normal}
+        #database button:disabled {opacity:.5;cursor:default}
+        #dbSearch input {flex:1 1 145px;width:100%}
+        #database td {white-space:pre-wrap;overflow-wrap:anywhere;min-width:90px;max-width:340px}
+        #database details {margin:16px 0;color:var(--muted);font-size:14px}
+        #database summary {cursor:pointer}
+        #dbInfo {margin-right:auto;font-size:14px}
+:root{--ink:#202537;--muted:#586275;--pink:#6547b7;--cream:#f4f6fa;--line:#dde3ed;--shadow:0 8px 24px #26365608}
+[hidden]{display:none!important}
+body{min-height:100vh;display:grid;grid-template-columns:236px minmax(0,1fr)}
+.sidebar{height:100dvh;position:sticky;top:0;display:flex;flex-direction:column;padding:26px 16px 20px;background:#171c2d;color:#fff;overflow:auto}
+.brand{display:flex;gap:12px;align-items:center;padding:0 9px 28px}
+.brandmark{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:#d9cbff;color:#39226b;font-weight:750}
+.brand small,.nav-label{display:block;color:#bac0d6;font-size:12px;letter-spacing:.055em}
+.brand strong{display:block;margin-top:3px;font-size:15px}
+.nav-label{margin:0 10px 9px}
+.tabs{display:grid;gap:5px;margin:0}
+.tab{width:100%;display:flex;align-items:center;gap:10px;min-height:42px;text-align:left;padding:9px 12px;font:inherit;font-size:14px;border:1px solid transparent;border-radius:9px;background:transparent;color:#e3e6f2;cursor:pointer}
+.tab:hover{background:#252b41}
+.tab.active{background:#36285c;border-color:#7563a5;color:#fff;font-weight:700}
+.tab .index{color:#c1aedf;font-size:11px;font-variant-numeric:tabular-nums}
+.sidebar-foot{display:block;color:#e3e6f2;padding:18px 10px 0;margin-top:auto;font-size:13px}
+.workspace{min-width:0}
+.bar{height:66px;padding:0 clamp(16px,4.1vw,58px);gap:12px}
+.crumb{color:var(--muted);font-size:13px;min-width:0}
+.crumb b{color:var(--ink)}
+.bar a{white-space:nowrap;color:#53349d;font-size:13px;font-weight:650}
+.menu-toggle{display:none}
+.layout{max-width:1400px;padding:32px clamp(16px,4.1vw,58px) 50px}
+.title{margin-bottom:24px}
+.kicker{display:block;margin-bottom:8px;color:#62479f;font-size:12px;font-weight:750;letter-spacing:.09em}
+.title h1{font-size:clamp(25px,3vw,34px);letter-spacing:-.025em;margin:0 0 8px}
+.title p{line-height:1.6}
+#overview .cards .card{min-height:120px;border-top:3px solid #8b6ad7}
+.stat{color:#493284;font-size:35px;font-variant-numeric:tabular-nums}
+.card{border-radius:14px;padding:clamp(14px,2vw,24px);min-width:0}
+.card h2{font-size:17px;margin:0 0 13px}
+.card>.section{border-top:1px solid var(--line);padding-top:20px;margin-top:22px}
+.cards,.formgrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.formgrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.field{min-width:min(170px,100%)}
+.field label{font-weight:630}
+input,select{max-width:100%;min-height:41px;color:var(--ink)}
+.btn{min-height:41px}
+.btn:hover:not(:disabled){filter:brightness(.94)}
+.btn:disabled{opacity:.6;cursor:wait}
+.btn.gray{background:#e9edf4;color:#303b50}
+.btn.red{background:#fff0f1;color:#a32742}
+:focus-visible{outline:2px solid #865ded;outline-offset:3px}
+th,td{padding:12px}
+.tablewrap:focus-visible{outline-offset:-2px}
+.badge{color:#26673a;background:#e8f5eb;white-space:nowrap}
+.badge.off{color:#586275;background:#edf0f5}
+.notice{color:#586275;line-height:1.6}
+.toast{inset:auto 18px 20px auto;transform:none;z-index:3;border-radius:11px;max-width:min(440px,calc(100% - 36px));box-shadow:0 8px 28px #171c2d36;overflow-wrap:anywhere}
+#loadStatus{color:var(--muted);font-size:13px;text-align:right;margin-left:auto}
+#dbTables button[aria-pressed=true]{background:#f3ecff;color:#51348f;border-color:#9b82cd}
+.dbrow h2{font-size:17px;margin:0}
+.quick{display:flex;flex-wrap:wrap;gap:9px;margin-top:16px}
+.quick a{display:inline-flex;align-items:center;color:#53349d;background:#f0eafb;border-radius:8px;padding:9px 13px;font-size:13px;font-weight:650}
+@media(max-width:850px){
+ body{display:block}
+ .sidebar{display:none;position:static;height:auto;padding:15px 16px}
+ body.menu-open .sidebar{display:block}
+ .brand,.sidebar-foot{display:none}
+ .menu-toggle{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:white;color:var(--ink);font:inherit;font-size:13px;font-weight:650;cursor:pointer}
+ .bar{justify-content:flex-start}
+ .bar a{margin-left:auto}
+ .layout{padding-top:22px}
+}
+@media(max-width:520px){
+ .cards,.formgrid{grid-template-columns:1fr}
+ #overview .cards .card{min-height:0}
+ #loadStatus{display:none}
+ .row>.field,.row>input[type=file]{flex-basis:100%}
+ th,td{padding:11px 8px}
+}
+#loadError{margin:16px clamp(16px,4.1vw,58px);padding:14px 16px;background:#fff5ed;border:1px solid #e7c2a9;border-radius:10px;color:#772e18;font-size:14px}
+#loadError .btn{margin-inline-start:8px}
+@media(max-width:850px){body{display:flex;flex-direction:column}.workspace{display:contents}.bar{order:-2}.sidebar{order:-1}}
+.layout{width:100%;min-width:0}
+.panel,.row,.field,.formgrid,.dbrow{min-width:0}
+.tablewrap{width:100%;max-width:100%;min-width:0}
+.row>input[type=file]{width:min(100%,420px);min-width:0}
+#dbSearch select,#dbSize{min-width:0;max-width:100%}
+#backgroundStatus{margin:12px 0 0}
+#backgroundPreview video{height:152px}
     </style>
 </head>
 
 <body>
-    <header class="bar"><b>🍓 小小的我们 · 管理后台</b><a href="/">返回前端 ↗</a></header>
-    <main class="layout">
-        <div class="title">
-            <h1>内容与账号管理</h1>
-            <p>在这里调整前端展示内容，管理你们的登录账号。</p>
-        </div>
-        <nav class="tabs"><button class="tab active" data-tab="overview">总览</button><button class="tab"
-                data-tab="site">首页信息</button><button class="tab" data-tab="users">用户账号</button><button class="tab"
-                data-tab="content">相册与纪念日</button></nav>
+<aside class="sidebar" id="adminNav"><div class="brand"><span class="brandmark" aria-hidden="true">&#23567;</span><div><small>PRIVATE SPACE</small><strong>&#23567;&#23567;&#30340;&#25105;&#20204;</strong></div></div><div class="nav-label">&#31649;&#29702;&#23548;&#33322;</div><nav class="tabs" aria-label="&#21518;&#21488;&#23548;&#33322;"><button type="button" class="tab active" data-tab="overview" aria-controls="overview" aria-current="page"><span class="index" aria-hidden="true">01</span>概览</button><button type="button" class="tab" data-tab="site" aria-controls="site"><span class="index" aria-hidden="true">02</span>站点外观</button><button type="button" class="tab" data-tab="users" aria-controls="users"><span class="index" aria-hidden="true">03</span>账号管理</button><button type="button" class="tab" data-tab="photos" aria-controls="photos"><span class="index" aria-hidden="true">04</span>照片管理</button><button type="button" class="tab" data-tab="content" aria-controls="content"><span class="index" aria-hidden="true">05</span>纪念日</button><button type="button" class="tab" data-tab="database" aria-controls="database"><span class="index" aria-hidden="true">06</span>数据库</button></nav><span class="sidebar-foot">&#31169;&#23494;&#31449;&#28857;</span></aside>
+<div class="workspace">
+<header class="bar"><button id="menuToggle" class="menu-toggle" type="button" aria-controls="adminNav" aria-expanded="false">&#33756;&#21333;</button><span class="crumb">&#31649;&#29702;&#25511;&#21046;&#21488; / <b id="currentSection">概览</b></span><span id="loadStatus" role="status">&#21152;&#36733;&#20013;</span><a href="/">&#36820;&#22238;&#21069;&#21488; &#8599;</a></header>
+<div id="loadError" role="alert" hidden><span id="loadErrorText"></span><button class="btn gray" id="loadRetry" type="button">&#37325;&#35797;</button></div>
+<main class="layout" inert>
+<div class="title"><span class="kicker">&#31449;&#28857;&#31649;&#29702;</span><h1 id="pageTitle" tabindex="-1">概览</h1><p id="pageDescription">查看站点中的账号、照片和纪念日。</p></div>
+        <section class="panel" id="database">
+            <div class="dbrow"><h2>数据库管理</h2><span class="badge">只读</span>
+                <button class="btn gray" id="dbRefresh" style="margin-left:auto">刷新</button></div>
+            <div id="dbTables"></div>
+            <div class="card section">
+                <h2 id="dbTitle">用户账号</h2>
+                <details><summary>字段结构</summary><div class="tablewrap" tabindex="0" role="region" aria-label="&#25968;&#25454;&#34920;&#26684;"><table id="dbSchema"></table></div></details>
+                <form id="dbSearch" class="dbrow" autocomplete="off">
+                    <input id="dbQuery" aria-label="关键词" maxlength="100" placeholder="搜索所有可见字段">
+                    <select id="dbField" aria-label="筛选字段"><option value="">不筛选</option></select>
+                    <input id="dbValue" aria-label="精确值" maxlength="200" placeholder="精确匹配值" disabled>
+                    <button class="btn">查询</button><button class="btn gray" type="button" id="dbClear">清空</button>
+                </form>
+                <div class="tablewrap" tabindex="0" role="region" aria-label="&#25968;&#25454;&#34920;&#26684;"><table id="dbRows"></table></div>
+                <div class="dbrow"><span id="dbInfo" role="status"></span>
+                    <select id="dbSize" aria-label="每页记录数"><option value="10">每页 10 条</option><option value="25">每页 25 条</option><option value="50">每页 50 条</option></select>
+                    <button class="btn gray" id="dbPrev">上一页</button><button class="btn gray" id="dbNext">下一页</button>
+                </div>
+            </div>
+        </section>
         <section class="panel active" id="overview">
             <div class="cards">
                 <div class="card">
@@ -325,14 +435,15 @@
             <div class="card section">
                 <h2>欢迎使用管理后台</h2>
                 <div class="muted">首页信息、账号、照片和纪念日都可以在上方的栏目里管理。管理员账号不能从后台删除。</div>
+<div class="quick"><a href="#site">站点外观 &#8599;</a><a href="#users">账号管理 &#8599;</a><a href="#photos">照片管理 &#8599;</a><a href="#content">纪念日 &#8599;</a></div>
             </div>
         </section>
         <section class="panel" id="site">
             <div class="card">
                 <h2>修改前端首页文案</h2>
                 <div class="formgrid">
-                    <div class="field"><label>网站名称</label><input id="sTitle" maxlength="60"></div>
-                    <div class="field"><label>欢迎语</label><input id="sWelcome" maxlength="120"></div>
+                    <div class="field"><label for="sTitle">网站名称</label><input id="sTitle" maxlength="60"></div>
+                    <div class="field"><label for="sWelcome">欢迎语</label><input id="sWelcome" maxlength="120"></div>
                     <div class="field" style="grid-column:1/-1"><label>首页小句</label><input id="sSubtitle"
                             maxlength="180"></div>
                 </div>
@@ -343,6 +454,13 @@
                     <img class="logo-preview" id="logoPreview" alt="当前登录页图片预览" hidden>
                     <div class="row"><input id="logoFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif"><button class="btn" id="uploadLogo">上传并应用</button></div>
                 </div>
+                <div class="section">
+                    <h2>登录页背景</h2>
+                    <div class="muted">可上传图片或短视频，支持 JPG、PNG、WebP、GIF、MP4、WebM，最大 30 MB。</div>
+                    <p class="muted" id="backgroundStatus" role="status"></p>
+                    <div id="backgroundPreview"></div>
+                    <div class="row"><input id="backgroundFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm"><button class="btn" id="uploadBackground">上传并应用</button></div>
+                </div>
                 <div class="notice">保存后刷新前端即可看到新的名称和欢迎语。其他版块内容在“相册与纪念日”中管理。</div>
             </div>
         </section>
@@ -350,17 +468,17 @@
             <div class="card">
                 <h2>新增用户账号</h2>
                 <div class="row">
-                    <div class="field"><label>账号（3–32 位英文、数字、_ 或 -）</label><input id="newUser" autocomplete="off"
+                    <div class="field"><label for="newUser">账号（3–32 位英文、数字、_ 或 -）</label><input id="newUser" autocomplete="off"
                             placeholder="例如：partner"></div>
-                    <div class="field"><label>显示名称</label><input id="newName" placeholder="例如：亲爱的"></div>
-                    <div class="field"><label>初始暗号（至少 10 位）</label><input id="newPass" type="password"
+                    <div class="field"><label for="newName">显示名称</label><input id="newName" placeholder="例如：亲爱的"></div>
+                    <div class="field"><label for="newPass">初始暗号（至少 10 位）</label><input id="newPass" type="password"
                             autocomplete="new-password"></div><button class="btn" id="createUser">创建账号</button>
                 </div>
                 <div class="notice">账号可随时停用、恢复、重设暗号或删除。停用或删除会让该账号立即退出。</div>
             </div>
             <div class="card section">
                 <h2>现有账号</h2>
-                <div class="tablewrap">
+                <div class="tablewrap" tabindex="0" role="region" aria-label="&#25968;&#25454;&#34920;&#26684;">
                     <table>
                         <thead>
                             <tr>
@@ -380,12 +498,12 @@
             <div class="card">
                 <h2>添加纪念日</h2>
                 <div class="row">
-                    <div class="field"><label>纪念日名称</label><input id="eventTitle" placeholder="我们的纪念日"></div>
-                    <div class="field"><label>日期</label><input id="eventDate" type="date"></div>
-                    <div class="field"><label>备注</label><input id="eventNote" placeholder="可选"></div><button class="btn"
+                    <div class="field"><label for="eventTitle">纪念日名称</label><input id="eventTitle" placeholder="我们的纪念日"></div>
+                    <div class="field"><label for="eventDate">日期</label><input id="eventDate" type="date"></div>
+                    <div class="field"><label for="eventNote">备注</label><input id="eventNote" placeholder="可选"></div><button class="btn"
                         id="addEvent">添加</button>
                 </div>
-                <div class="tablewrap">
+                <div class="tablewrap" tabindex="0" role="region" aria-label="&#25968;&#25454;&#34920;&#26684;">
                     <table>
                         <thead>
                             <tr>
@@ -399,24 +517,201 @@
                     </table>
                 </div>
             </div>
-            <div class="card section">
-                <h2>管理照片</h2>
+        </section>
+        <section class="panel" id="photos">
+            <div class="card">
+                <h2>照片管理</h2>
                 <div class="photos" id="photoGrid"></div>
             </div>
         </section>
     </main>
-    <div class="toast" id="toast"></div>
+</div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
     <script>
         const $ = s => document.querySelector(s); let timer; function toast(s) { $('#toast').textContent = s; $('#toast').style.display = 'block'; clearTimeout(timer); timer = setTimeout(() => $('#toast').style.display = 'none', 2500) } function esc(s) { return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])) }
-        async function api(url, opts = {}) { const r = await fetch(url, { credentials: 'same-origin', ...opts, headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) } }); let d = {}; try { d = await r.json() } catch { } if (!r.ok) throw Error(d.error || '请求失败'); return d }
-        let state; async function load() { state = await api('/api/admin/overview'); $('#nusers').textContent = state.users.length; $('#nphotos').textContent = state.photos.length; $('#nevents').textContent = state.anniversaries.length; $('#sTitle').value = state.settings?.title || '小小的我们'; $('#sWelcome').value = state.settings?.welcome || '今天也要记得，喜欢你这件事。'; $('#sSubtitle').value = state.settings?.subtitle || ''; if (state.settings?.logoExt) { $('#logoPreview').src = '/api/site-logo?v=' + Date.now(); $('#logoPreview').hidden = false } $('#usersTable').innerHTML = state.users.map(u => `<tr><td>${esc(u.username)}</td><td>${esc(u.displayName)}</td><td>${u.role === 'admin' ? '管理员' : '普通用户'}</td><td><span class="badge ${u.active ? '' : 'off'}">${u.active ? '启用' : '停用'}</span></td><td>${u.role === 'admin' ? '—' : `<button class="btn gray" data-toggle="${u.id}" data-active="${u.active}">${u.active ? '停用' : '启用'}</button> <button class="btn gray" data-reset="${u.id}">重设暗号</button> <button class="btn red" data-delete="${u.id}">删除</button>`}</td></tr>`).join(''); $('#eventsTable').innerHTML = state.anniversaries.map(e => `<tr><td>${esc(e.title)}</td><td>${esc(e.date)}</td><td>${esc(e.note)}</td><td><button class="btn red" data-event="${e.id}">删除</button></td></tr>`).join('') || '<tr><td colspan="4" class="muted">还没有纪念日</td></tr>'; $('#photoGrid').innerHTML = state.photos.map(p => `<div class="photo"><img loading="lazy" src="/api/photos/${p.id}" alt="${esc(p.name)}"><button class="btn red" data-photo="${p.id}">删除</button></div>`).join('') || '<div class="muted">还没有照片</div>' }
-        document.querySelectorAll('.tab').forEach(b => b.onclick = () => { document.querySelectorAll('.tab,.panel').forEach(x => x.classList.remove('active')); b.classList.add('active'); $('#' + b.dataset.tab).classList.add('active') });
+        async function api(url, opts = {}) { const r = await fetch(url, { credentials: 'same-origin', ...opts, headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) } }); let d = {}; try { d = await r.json() } catch { } if (!r.ok) throw Object.assign(Error(d.error || '请求失败'), { status: r.status }); return d }
+        let backgroundKey = '', backgroundRevision = 0;
+        function renderBackgroundPreview(settings, refresh = false) {
+            const mount = $('#backgroundPreview'), status = $('#backgroundStatus');
+            const extension = settings?.backgroundExt;
+            const isVideo = settings?.backgroundType?.startsWith('video/');
+            const key = extension ? extension + ':' + (settings.backgroundType || '') : '';
+            if (key === backgroundKey && !refresh && status.textContent) return;
+            backgroundKey = key;
+            mount.querySelector('video')?.pause();
+            mount.replaceChildren();
+            if (!extension) {
+                status.textContent = '未设置登录背景';
+                return;
+            }
+            const kind = isVideo ? '视频' : '图片';
+            const media = document.createElement(isVideo ? 'video' : 'img');
+            media.className = 'logo-preview';
+            if (isVideo) {
+                media.controls = true;
+                media.playsInline = true;
+                media.preload = 'metadata';
+                media.muted = true;
+                media.setAttribute('aria-label', '当前登录背景视频');
+            } else {
+                media.alt = '当前登录背景图片';
+            }
+            status.textContent = '当前登录背景：' + kind + '，预览加载中';
+            media.addEventListener(isVideo ? 'loadedmetadata' : 'load', () => {
+                if (media.parentNode === mount) status.textContent = '当前登录背景：' + kind;
+            }, { once: true });
+            media.addEventListener('error', () => {
+                if (media.parentNode !== mount) return;
+                media.remove();
+                status.textContent = '当前登录背景：' + kind + '，无法加载预览';
+            }, { once: true });
+            mount.append(media);
+            media.src = '/api/login-background?v=' + Date.now() + '-' + (++backgroundRevision);
+        }
+        let state; async function load(refreshBackground = false) { state = await api('/api/admin/overview'); $('#nusers').textContent = state.users.length; $('#nphotos').textContent = state.photos.length; $('#nevents').textContent = state.anniversaries.length; $('#sTitle').value = state.settings?.title || '小小的我们'; $('#sWelcome').value = state.settings?.welcome || '今天也要记得，喜欢你这件事。'; $('#sSubtitle').value = state.settings?.subtitle || ''; if (state.settings?.logoExt) { $('#logoPreview').src = '/api/site-logo?v=' + Date.now(); $('#logoPreview').hidden = false } renderBackgroundPreview(state.settings, refreshBackground); $('#usersTable').innerHTML = state.users.map(u => `<tr><td>${esc(u.username)}</td><td>${esc(u.displayName)}</td><td>${u.role === 'admin' ? '管理员' : '普通用户'}</td><td><span class="badge ${u.active ? '' : 'off'}">${u.active ? '启用' : '停用'}</span></td><td>${u.role === 'admin' ? '—' : `<button class="btn gray" data-toggle="${u.id}" data-active="${u.active}">${u.active ? '停用' : '启用'}</button> <button class="btn gray" data-reset="${u.id}">重设暗号</button> <button class="btn red" data-delete="${u.id}">删除</button>`}</td></tr>`).join(''); $('#eventsTable').innerHTML = state.anniversaries.map(e => `<tr><td>${esc(e.title)}</td><td>${esc(e.date)}</td><td>${esc(e.note)}</td><td><button class="btn red" data-event="${e.id}">删除</button></td></tr>`).join('') || '<tr><td colspan="4" class="muted">还没有纪念日</td></tr>'; $('#photoGrid').innerHTML = state.photos.map(p => `<div class="photo"><img loading="lazy" src="/api/photos/${p.id}" alt="${esc(p.name)}"><button class="btn red" data-photo="${p.id}">删除</button></div>`).join('') || '<div class="muted">还没有照片</div>' }
+        const sections = [["overview","概览","查看站点中的账号、照片和纪念日。"],["site","站点外观","维护前台文案、登录主图与登录背景。"],["users","账号管理","管理登录账号、账号状态与口令。"],["photos","照片管理","查看已上传照片，按需移除。"],["content","纪念日","新增纪念日或维护现有记录。"],["database","数据库","只读浏览表、字段、筛选结果与分页。"]];
+        const navButtons = [...document.querySelectorAll('.tab')];
+        const menu = $('#menuToggle'), small = matchMedia('(max-width: 850px)');
+        function collapseMenu(focus = false) {
+            document.body.classList.remove('menu-open');
+            menu.setAttribute('aria-expanded', 'false');
+            if (focus && small.matches) menu.focus();
+        }
+        function showSection(focus = false) {
+            const [id, title, description] = sections.find(([key]) => '#' + key === location.hash) || sections[0];
+            for (const button of navButtons) {
+                const active = button.dataset.tab === id;
+                button.classList.toggle('active', active);
+                if (active) button.setAttribute('aria-current', 'page');
+                else button.removeAttribute('aria-current');
+            }
+            for (const panel of document.querySelectorAll('.panel')) panel.classList.toggle('active', panel.id === id);
+            $('#pageTitle').textContent = $('#currentSection').textContent = title;
+            $('#pageDescription').textContent = description;
+            if (id !== 'site') $('#backgroundPreview video')?.pause();
+            collapseMenu();
+            if (focus) $('#pageTitle').focus();
+            if (id === 'database' && state) browse();
+        }
+        menu.onclick = () => menu.setAttribute('aria-expanded', String(document.body.classList.toggle('menu-open')));
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape' && document.body.classList.contains('menu-open')) collapseMenu(true);
+        });
+        small.addEventListener('change', () => collapseMenu());
+        navButtons.forEach(button => button.onclick = () => {
+            const hash = '#' + button.dataset.tab;
+            if (location.hash === hash) showSection(true);
+            else location.hash = hash;
+        });
+        addEventListener('hashchange', () => showSection(true));
         $('#saveSite').onclick = async () => { try { await api('/api/admin/settings', { method: 'PATCH', body: JSON.stringify({ title: $('#sTitle').value, welcome: $('#sWelcome').value, subtitle: $('#sSubtitle').value }) }); toast('首页信息已保存 💕') } catch (e) { toast(e.message) } };
         $('#uploadLogo').onclick = async () => { const file = $('#logoFile').files[0]; if (!file) return toast('请先选择一张图片'); if (file.size > 6 * 1024 * 1024) return toast('图片不能超过 6 MB'); const data = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsDataURL(file) }); try { await api('/api/admin/logo', { method: 'POST', body: JSON.stringify({ data }) }); $('#logoPreview').src = '/api/site-logo?v=' + Date.now(); $('#logoPreview').hidden = false; $('#logoFile').value = ''; toast('登录页图片已更新 💕') } catch (e) { toast(e.message) } };
+        $('#uploadBackground').onclick = async () => { const file = $('#backgroundFile').files[0]; if (!file) return toast('请先选择背景文件'); if (file.size > 30 * 1024 * 1024) return toast('背景文件不能超过 30 MB'); const data = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsDataURL(file) }); try { await api('/api/admin/login-background', { method: 'POST', body: JSON.stringify({ data }) }); $('#backgroundFile').value = ''; await load(true); toast('登录背景已更新 💕') } catch (e) { toast(e.message) } };
         $('#createUser').onclick = async () => { try { await api('/api/admin/users', { method: 'POST', body: JSON.stringify({ username: $('#newUser').value, displayName: $('#newName').value, password: $('#newPass').value }) }); $('#newUser').value = ''; $('#newName').value = ''; $('#newPass').value = ''; await load(); toast('账号已创建') } catch (e) { toast(e.message) } };
         document.addEventListener('click', async e => { const t = e.target.closest('[data-toggle]'), r = e.target.closest('[data-reset]'), d = e.target.closest('[data-delete]'), ev = e.target.closest('[data-event]'), ph = e.target.closest('[data-photo]'); try { if (t) { await api('/api/admin/users/' + t.dataset.toggle, { method: 'PATCH', body: JSON.stringify({ active: t.dataset.active !== 'true' }) }); await load(); toast('账号状态已更新') } if (r) { const password = prompt('输入新暗号（至少 10 位）'); if (password) { await api('/api/admin/users/' + r.dataset.reset, { method: 'PATCH', body: JSON.stringify({ password }) }); toast('暗号已重设') } } if (d && confirm('确定删除这个账号？')) { await api('/api/admin/users/' + d.dataset.delete, { method: 'DELETE' }); await load(); toast('账号已删除') } if (ev && confirm('确定删除这个纪念日？')) { await api('/api/anniversaries/' + ev.dataset.event, { method: 'DELETE' }); await load() } if (ph && confirm('确定删除这张照片？')) { await api('/api/photos/' + ph.dataset.photo, { method: 'DELETE' }); await load() } } catch (err) { toast(err.message) } });
         $('#addEvent').onclick = async () => { try { await api('/api/anniversaries', { method: 'POST', body: JSON.stringify({ title: $('#eventTitle').value, date: $('#eventDate').value, note: $('#eventNote').value }) }); $('#eventTitle').value = ''; $('#eventDate').value = ''; $('#eventNote').value = ''; await load(); toast('纪念日已添加') } catch (e) { toast(e.message) } };
-        load().catch(() => location.replace('/'));
+        let dbName = 'users', dbPage = 1, dbRequest = 0;
+        function resetFilters() {
+            $('#dbSearch').reset();
+            $('#dbValue').disabled = true;
+        }
+        function showData(table, headings, rows) {
+            table.replaceChildren();
+            const header = table.createTHead().insertRow();
+            for (const title of headings) {
+                const th = document.createElement('th');
+                th.textContent = title;
+                header.append(th);
+            }
+            const body = table.createTBody();
+            for (const values of rows) {
+                const tr = body.insertRow();
+                for (const v of values) tr.insertCell().textContent = v ?? '—';
+            }
+        }
+        async function browse(page = 1) {
+            const request = ++dbRequest;
+            const params = new URLSearchParams({table:dbName, page, size:$('#dbSize').value,
+                q:$('#dbQuery').value, field:$('#dbField').value, value:$('#dbValue').value});
+            $('#dbInfo').textContent = '读取中…';
+            $('#dbPrev').disabled = $('#dbNext').disabled = true;
+            try {
+                const data = await api('/api/admin/database?' + params);
+                if (request !== dbRequest) return;
+                const {columns, tables, rows, pages, total} = data;
+                dbPage = data.page;
+                $('#dbTables').replaceChildren(...tables.map(t => {
+                    const button = document.createElement('button');
+                    button.setAttribute('aria-pressed', String(t.name === dbName));
+                    button.textContent = t.label;
+                    const count = document.createElement('strong');
+                    count.textContent = t.count;
+                    button.append(count);
+                    button.onclick = () => {
+                        dbName = t.name;
+                        resetFilters();
+                        browse();
+                    };
+                    return button;
+                }));
+                $('#dbTitle').textContent = tables.find(t => t.name === dbName).label + ' · ' + dbName;
+                $('#dbField').replaceChildren(new Option('不筛选',''), ...columns.map(c => new Option(c.label,c.name)));
+                $('#dbField').value = params.get('field');
+                showData($('#dbSchema'), ['说明','字段名','类型','约束'], columns.map(c =>
+                    [c.label,c.name,c.type,c.pk ? '主键' : c.required ? '非空' : '可为空']));
+                showData($('#dbRows'), columns.map(c => c.label), rows.map(row => columns.map(c =>
+                    c.name === 'active' ? (row.active ? '启用 (1)' : '停用 (0)') : row[c.name])));
+                $('#dbInfo').textContent = total ? '共 ' + total + ' 条 · 第 ' + dbPage + ' / ' + pages + ' 页' : '暂无符合条件的记录';
+                $('#dbPrev').disabled = dbPage <= 1;
+                $('#dbNext').disabled = dbPage >= pages;
+            } catch (error) {
+                if (request !== dbRequest) return;
+                $('#dbRows').replaceChildren();
+                $('#dbSchema').replaceChildren();
+                $('#dbInfo').textContent = error.message;
+            }
+        }
+
+        $('#dbField').onchange = e => {
+            $('#dbValue').value = '';
+            $('#dbValue').disabled = !e.target.value;
+            $('#dbValue').placeholder = ({active:'1 启用，0 停用',role:'admin 或 user'})[e.target.value] || '精确匹配值';
+        };
+        $('#dbSearch').onsubmit = e => { e.preventDefault(); browse(); };
+        $('#dbClear').onclick = () => { resetFilters(); browse(); };
+        $('#dbRefresh').onclick = () => browse(dbPage);
+        $('#dbSize').onchange = () => browse();
+        $('#dbPrev').onclick = () => browse(dbPage - 1);
+        $('#dbNext').onclick = () => browse(dbPage + 1);
+        for (const id of ['saveSite', 'uploadLogo', 'uploadBackground', 'createUser', 'addEvent']) {
+            const button = $('#' + id), handler = button.onclick;
+            button.onclick = async function (event) {
+                if (button.disabled) return;
+                button.disabled = true;
+                button.setAttribute('aria-busy', 'true');
+                try { await handler.call(this, event); } catch (error) { toast(error.message); }
+                finally { button.disabled = false; button.removeAttribute('aria-busy'); }
+            };
+        }
+        showSection();
+        async function initialize() {
+            $('#loadError').hidden = true;
+            $('#loadStatus').textContent = '加载中';
+            try {
+                await load();
+                $('.layout').inert = false;
+                $('#loadStatus').textContent = '已连接';
+                if (location.hash === '#database') browse();
+            } catch (error) {
+                if (error.status === 401 || error.status === 403) return location.replace('/');
+                $('#loadStatus').textContent = '加载失败';
+                $('#loadErrorText').textContent = '无法加载后台数据，请重试。';
+                $('#loadError').hidden = false;
+                $('#loadRetry').focus();
+            }
+        }
+        $('#loadRetry').onclick = initialize;
+        initialize();
     </script>
 </body>
 
