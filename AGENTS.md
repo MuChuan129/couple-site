@@ -1,0 +1,21 @@
+# Codex instructions for this project
+
+## Project
+
+This is a private couples website. Browser presentation lives in `public/`; `server.js` provides backend routes and authentication; `database.js` stores accounts, settings, photo records, and anniversaries in SQLite. Private runtime data and uploaded photos under `data/` must stay out of Git.
+
+## Local development
+
+- Requires Node.js 24.15 or newer for the built-in SQLite API.
+- Start the local server with `npm start` from the project root.
+- Open `http://localhost:3010` in a browser. The admin page is `/admin`.
+- The SQLite database is `data/site.db`; uploaded images stay in `data/media/`. Old JSON data is imported once on first database initialization and retained until explicitly cleaned up.
+- Keep local runtime data in `data/`; never copy credentials, password hashes, session data, or personal photos into source files, logs, prompts, or Git commits.
+- Use prepared SQL statements for every database query that includes values from requests.
+- Before changing authentication, account management, image uploads, or access control, explain the impact and preserve the existing privacy protections.
+
+## Deployment
+
+- This project is deployed separately on the user's Windows Server and served through Caddy at `https://qllq.online`. Production SQLite lives in that server's own `data/site.db` file.
+- Do not connect to, modify, or deploy to the production server unless the user explicitly asks for that in the current request.
+- Prefer small, reviewable changes and explain how the user can preview them locally.

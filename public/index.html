@@ -1,0 +1,535 @@
+<!doctype html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="theme-color" content="#fff8f3">
+    <title>小小的我们</title>
+    <style>
+        :root {
+            --ink: #493b42;
+            --muted: #98868e;
+            --pink: #ef8998;
+            --cream: #fff8f3;
+            --line: #f2e7e3;
+            --shadow: 0 14px 40px #754c3d12
+        }
+
+        * {
+            box-sizing: border-box
+        }
+
+        body {
+            margin: 0;
+            background: radial-gradient(ellipse at 10% 10%, #ffeaeb, transparent 32%), var(--cream);
+            color: var(--ink);
+            font-family: system-ui, 'Microsoft YaHei', sans-serif
+        }
+
+        button,
+        input {
+            font: inherit
+        }
+
+        button {
+            cursor: pointer;
+            border: 0
+        }
+
+        .login {
+            min-height: 100vh;
+            display: grid;
+            place-items: center;
+            padding: 22px
+        }
+
+        .box {
+            width: min(400px, 100%);
+            background: #fff;
+            border-radius: 28px;
+            padding: 38px;
+            text-align: center;
+            box-shadow: var(--shadow)
+        }
+
+        .logo {
+            font-size: 48px
+        }
+
+        .logo img {
+            display: block;
+            width: min(270px, 100%);
+            height: 90px;
+            margin: 0 auto;
+            object-fit: contain
+        }
+
+        .box h1 {
+            font-size: 25px;
+            margin: 12px 0 5px
+        }
+
+        .box p,
+        .sub {
+            color: var(--muted)
+        }
+
+        input {
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            padding: 15px 16px;
+            outline: none;
+            background: #fff;
+            width: 100%;
+            transition: border-color .18s, box-shadow .18s
+        }
+
+        input:focus {
+            border-color: #ef8998;
+            box-shadow: 0 0 0 4px #ef899820
+        }
+
+        .login-fields {
+            display: grid;
+            gap: 10px;
+            margin-top: 22px
+        }
+
+        .btn {
+            background: var(--pink);
+            color: white;
+            font-weight: 700;
+            padding: 12px 18px;
+            border-radius: 13px
+        }
+
+        .box .btn {
+            width: 100%;
+            margin-top: 12px
+        }
+
+        .app {
+            display: none
+        }
+
+        .top {
+            height: 70px;
+            background: #fff9;
+            border-bottom: 1px solid var(--line);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 max(18px, calc((100% - 1080px)/2))
+        }
+
+        .wrap {
+            max-width: 1080px;
+            margin: auto;
+            padding: 30px 20px 60px
+        }
+
+        .welcome {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px
+        }
+
+        .welcome h1 {
+            margin: 0 0 5px;
+            font-size: 27px
+        }
+
+        .welcome p {
+            margin: 0;
+            color: var(--muted)
+        }
+
+        .chip {
+            border: 1px solid var(--line);
+            background: white;
+            border-radius: 99px;
+            padding: 9px 14px;
+            color: var(--muted);
+            font-size: 13px
+        }
+
+        .hero {
+            border-radius: 22px;
+            padding: 25px 30px;
+            background: linear-gradient(110deg, #ffe4e8, #fff0e2);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px
+        }
+
+        .hero h2 {
+            margin: 8px 0
+        }
+
+        .hero p {
+            margin: 0;
+            color: #907880
+        }
+
+        .days {
+            font-size: 44px;
+            font-weight: 800;
+            color: #dc7787
+        }
+
+        .days small {
+            font-size: 14px
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1.1fr .9fr;
+            gap: 18px
+        }
+
+        .card {
+            background: white;
+            border: 1px solid var(--line);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: var(--shadow)
+        }
+
+        .head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 14px
+        }
+
+        .head h3 {
+            font-size: 17px;
+            margin: 0
+        }
+
+        .textbtn {
+            background: none;
+            color: #d76f81
+        }
+
+        .photos {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 9px
+        }
+
+        .photo {
+            aspect-ratio: 1.1;
+            border-radius: 13px;
+            background: linear-gradient(140deg, #ffe2d8, #ffdce6);
+            overflow: hidden;
+            position: relative
+        }
+
+        .photo img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover
+        }
+
+        .photo .del {
+            position: absolute;
+            right: 5px;
+            top: 5px;
+            background: #0008;
+            color: white;
+            border-radius: 50%;
+            width: 27px;
+            height: 27px
+        }
+
+        .empty {
+            color: #aa9ba0;
+            text-align: center;
+            padding: 20px 4px;
+            grid-column: 1/-1
+        }
+
+        .event {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--line)
+        }
+
+        .event:last-child {
+            border: 0
+        }
+
+        .cal {
+            background: #fff0f0;
+            color: #d87886;
+            border-radius: 11px;
+            padding: 8px 11px;
+            text-align: center;
+            font-weight: 700
+        }
+
+        .cal small {
+            display: block;
+            font-size: 10px
+        }
+
+        .event b {
+            font-size: 14px
+        }
+
+        .event small {
+            display: block;
+            color: var(--muted);
+            margin-top: 3px
+        }
+
+        .left {
+            margin-left: auto;
+            color: #d87886;
+            font-size: 12px
+        }
+
+        .games {
+            margin-top: 18px
+        }
+
+        .gamegrid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px
+        }
+
+        .game {
+            background: #fff8f5;
+            border: 1px solid #f7ece7;
+            border-radius: 15px;
+            padding: 15px;
+            text-align: left;
+            color: var(--ink)
+        }
+
+        .game span {
+            font-size: 24px;
+            margin-right: 9px
+        }
+
+        .game small {
+            color: var(--muted);
+            display: block;
+            margin-left: 36px
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: #34282c66;
+            place-items: center;
+            padding: 18px
+        }
+
+        .modal .box {
+            position: relative;
+            text-align: left
+        }
+
+        .modal .box h3 {
+            margin-top: 0
+        }
+
+        .x {
+            position: absolute;
+            right: 15px;
+            top: 10px;
+            background: none;
+            color: var(--muted);
+            font-size: 22px
+        }
+
+        .modal input {
+            margin: 5px 0 10px
+        }
+
+        .captcha-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 9px;
+            margin: 18px 0
+        }
+
+        .captcha-tile {
+            aspect-ratio: 1;
+            border: 1px solid var(--line);
+            border-radius: 15px;
+            background: #fff8f5;
+            color: var(--ink);
+            font-size: 34px;
+            transition: transform .15s, border-color .15s, background .15s
+        }
+
+        .captcha-tile:hover {
+            transform: translateY(-2px);
+            border-color: var(--pink)
+        }
+
+        .captcha-tile.selected {
+            border: 2px solid var(--pink);
+            background: #ffe8eb;
+            box-shadow: 0 0 0 3px #ef899820
+        }
+
+        #loginError {
+            min-height: 1.4em;
+            color: #c34e60
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 22px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #493b42;
+            color: white;
+            padding: 11px 17px;
+            border-radius: 99px;
+            display: none;
+            max-width: 90%;
+            text-align: center
+        }
+
+        @media(max-width:720px) {
+            .top {
+                height: 60px;
+                padding: 0 16px
+            }
+
+            .wrap {
+                padding: 22px 14px 42px
+            }
+
+            .welcome {
+                align-items: flex-start;
+                gap: 12px;
+                flex-direction: column
+            }
+
+            .welcome h1 {
+                font-size: 23px
+            }
+
+            .hero {
+                padding: 20px
+            }
+
+            .grid {
+                grid-template-columns: 1fr
+            }
+
+            .gamegrid {
+                grid-template-columns: 1fr
+            }
+
+            .box {
+                padding: 30px 22px
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <section class="login" id="login">
+        <div class="box">
+            <div class="logo" id="loginLogo">🐻💕🐰</div>
+            <h1>小小的我们</h1>
+            <p>只属于我们两个人的温柔角落</p>
+            <div class="login-fields">
+                <input id="username" autocomplete="username" placeholder="账号名称">
+                <input id="password" type="text" placeholder="输入我们的暗号" autocomplete="current-password">
+            </div>
+            <button class="btn" id="loginBtn">打开我们的空间 ♡</button>
+            <p id="loginError" aria-live="polite"></p>
+        </div>
+    </section>
+    <main class="app" id="app">
+        <header class="top"><b id="siteTitle">🍓 小小的我们</b><span><a class="textbtn" id="adminLink" href="/admin"
+                    style="display:none;margin-right:14px">后台</a><button class="textbtn"
+                    id="logout">退出登录</button></span></header>
+        <div class="wrap">
+            <div class="welcome">
+                <div>
+                    <h1>欢迎回来，亲爱的 ☀️</h1>
+                    <p id="welcomeText">今天也要记得，喜欢你这件事。</p>
+                </div>
+                <div class="chip" id="today"></div>
+            </div>
+            <section class="hero">
+                <div><small>OUR LITTLE STORY</small>
+                    <h2 id="siteSubtitle">在一起的每一天，都值得纪念</h2>
+                    <p id="countText">添加你们的第一个纪念日吧 ✨</p>
+                </div>
+                <div class="days" id="days">♡</div>
+            </section>
+            <div class="grid">
+                <section class="card">
+                    <div class="head">
+                        <h3>📸 我们的相册</h3><label class="textbtn" for="file">＋ 上传照片</label><input id="file" type="file"
+                            accept="image/jpeg,image/png,image/webp,image/gif" hidden>
+                    </div>
+                    <div class="photos" id="photos"></div>
+                </section>
+                <section class="card">
+                    <div class="head">
+                        <h3>🗓️ 纪念日</h3><button class="textbtn" id="addEvent">＋ 添加</button>
+                    </div>
+                    <div id="events"></div>
+                </section>
+            </div>
+            <section class="card games">
+                <div class="head">
+                    <h3>🎮 一起玩一会儿</h3><span class="sub">小小互动，让日常更有趣</span>
+                </div>
+                <div class="gamegrid"><button class="game"
+                        data-game="praise"><span>💌</span><b>今日夸夸卡</b><small>抽一句甜甜的话</small></button><button
+                        class="game"
+                        data-game="question"><span>💞</span><b>默契小问答</b><small>看看我们有多了解彼此</small></button><button
+                        class="game" data-game="date"><span>🎲</span><b>今天谁来决定</b><small>把小选择交给运气</small></button></div>
+            </section>
+        </div>
+    </main>
+    <div class="modal" id="modal">
+        <div class="box"><button class="x" id="close">×</button>
+            <h3 id="mt"></h3>
+            <p id="mb"></p>
+            <div id="form"></div><button class="btn" id="saveEvent" style="display:none">保存纪念日</button>
+        </div>
+    </div>
+    <div class="toast" id="toast"></div>
+    <script>
+        const $ = s => document.querySelector(s); let timer; function toast(s) { $('#toast').textContent = s; $('#toast').style.display = 'block'; clearTimeout(timer); timer = setTimeout(() => $('#toast').style.display = 'none', 2500) }
+        async function api(url, opts = {}) { const r = await fetch(url, { credentials: 'same-origin', ...opts, headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) } }); let d = {}; try { d = await r.json() } catch { } if (!r.ok) { const error = Error(d.error || '请求失败'); error.data = d; throw error } return d }
+        function dayCount(date) { const n = new Date(); const d = new Date(date + 'T00:00:00'); const next = new Date(n.getFullYear(), d.getMonth(), d.getDate()); if (next < n) next.setFullYear(next.getFullYear() + 1); return Math.ceil((next - new Date(n.getFullYear(), n.getMonth(), n.getDate())) / 86400000) }
+        let loginChallenge = null; let selectedCaptchaIndex = -1;
+        function renderLoginChallenge(challenge) { loginChallenge = challenge; selectedCaptchaIndex = -1; $('#mt').textContent = '互动验证'; $('#mb').textContent = `请选中带有 ${challenge.target} 的方格`; $('#form').innerHTML = `<div class="captcha-grid">${challenge.tiles.map((icon, index) => `<button type="button" class="captcha-tile" data-captcha-index="${index}" aria-label="第 ${index + 1} 个方格">${icon}</button>`).join('')}</div>`; $('#saveEvent').textContent = '提交验证'; $('#saveEvent').style.display = 'inline-block'; $('#modal').style.display = 'grid' }
+        function showEventForm() { loginChallenge = null; $('#mt').textContent = '添加一个纪念日 ✨'; $('#mb').textContent = '把值得记住的日子收藏起来'; $('#form').innerHTML = '<input id="eventTitle" maxlength="80" placeholder="纪念日名称"><input id="eventDate" type="date"><input id="eventNote" maxlength="300" placeholder="写一句小备注（可选）">'; $('#saveEvent').textContent = '保存纪念日'; $('#saveEvent').style.display = 'inline-block'; $('#modal').style.display = 'grid' }
+        function closeModal() { $('#modal').style.display = 'none'; $('#saveEvent').style.display = 'none' }
+        async function render() { const s = await api('/api/state'); const me = await api('/api/me'); $('#adminLink').style.display = me.role === 'admin' ? 'inline-block' : 'none'; if (s.settings) { $('#siteTitle').textContent = '🍓 ' + (s.settings.title || '小小的我们'); $('#welcomeText').textContent = s.settings.welcome || '今天也要记得，喜欢你这件事。'; $('#siteSubtitle').textContent = s.settings.subtitle || '在一起的每一天，都值得纪念' } $('#today').textContent = new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' }).format(new Date()); $('#events').innerHTML = s.anniversaries.length ? s.anniversaries.sort((a, b) => a.date.localeCompare(b.date)).map(e => `<div class="event"><div class="cal"><small>${e.date.slice(5, 7)}月</small>${Number(e.date.slice(8))}</div><div><b>${esc(e.title)}</b><small>${esc(e.note || '我们的特别日子 ✨')}</small></div><span class="left">还有 ${dayCount(e.date)} 天</span><button class="textbtn" data-del-event="${e.id}" title="删除">×</button></div>`).join('') : '<div class="empty">还没有纪念日，点右上角添加吧 💗</div>'; const near = s.anniversaries.slice().sort((a, b) => dayCount(a.date) - dayCount(b.date))[0]; if (near) { $('#countText').textContent = '下一次特别的日子：' + near.title; $('#days').innerHTML = dayCount(near.date) + '<small> 天</small>' } $('#photos').innerHTML = s.photos.length ? s.photos.map(p => `<div class="photo"><img loading="lazy" src="/api/photos/${p.id}" alt="${esc(p.name)}"><button class="del" data-del-photo="${p.id}">×</button></div>`).join('') : '<div class="empty">还没有照片，上传一张你们喜欢的吧 🌷</div>' }
+        function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])) }
+        async function enter() { $('#loginBtn').disabled = true; $('#loginError').textContent = ''; try { const result = await api('/api/login', { method: 'POST', body: JSON.stringify({ username: $('#username').value, password: $('#password').value }) }); renderLoginChallenge(result.challenge) } catch (e) { $('#loginError').textContent = e.message; toast(e.message) } finally { $('#loginBtn').disabled = false } }
+        $('#form').onclick = e => { const tile = e.target.closest('[data-captcha-index]'); if (!tile) return; selectedCaptchaIndex = Number(tile.dataset.captchaIndex); document.querySelectorAll('.captcha-tile').forEach(button => button.classList.toggle('selected', button === tile)) };
+        async function submitLoginChallenge() { if (selectedCaptchaIndex < 0) return toast('请先选择一个方格'); try { await api('/api/login/verify', { method: 'POST', body: JSON.stringify({ challengeId: loginChallenge.id, selectedIndex: selectedCaptchaIndex }) }); loginChallenge = null; closeModal(); $('#login').style.display = 'none'; $('#app').style.display = 'block'; await render() } catch (e) { if (e.data?.challenge) renderLoginChallenge(e.data.challenge); toast(e.message) } }
+        fetch('/api/site-logo').then(r => { if (!r.ok) throw Error(); return r.blob() }).then(blob => { const image = document.createElement('img'); image.alt = '首页图片'; image.src = URL.createObjectURL(blob); $('#loginLogo').replaceChildren(image) }).catch(() => { });
+        $('#loginBtn').onclick = enter; $('#password').onkeydown = e => { if (e.key === 'Enter') enter() }; $('#logout').onclick = async () => { await api('/api/logout', { method: 'POST' }); location.reload() }; $('#addEvent').onclick = showEventForm; $('#close').onclick = closeModal; $('#modal').onclick = e => { if (e.target === $('#modal')) closeModal() }; $('#saveEvent').onclick = async () => { if (loginChallenge) return submitLoginChallenge(); try { await api('/api/anniversaries', { method: 'POST', body: JSON.stringify({ title: $('#eventTitle').value, date: $('#eventDate').value, note: $('#eventNote').value }) }); closeModal(); await render(); toast('纪念日保存好啦 💕') } catch (e) { toast(e.message) } };
+        $('#file').onchange = async e => { const f = e.target.files[0]; if (!f) return; if (f.size > 6 * 1024 * 1024) { toast('单张照片不能超过 6 MB'); e.target.value = ''; return } const data = await new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = no; r.readAsDataURL(f) }); try { await api('/api/photos', { method: 'POST', body: JSON.stringify({ name: f.name, data }) }); await render(); toast('照片已收进相册 🌷') } catch (err) { toast(err.message) } e.target.value = '' };
+        document.addEventListener('click', async e => { const ev = e.target.closest('[data-del-event]'); const ph = e.target.closest('[data-del-photo]'); if (ev && confirm('删除这个纪念日？')) { await api('/api/anniversaries/' + ev.dataset.delEvent, { method: 'DELETE' }); await render() } if (ph && confirm('删除这张照片？')) { await api('/api/photos/' + ph.dataset.delPhoto, { method: 'DELETE' }); await render() } });
+        const games = { praise: ['今日夸夸卡', '今天的你也超可爱，想把所有好心情都分给你 💗'], question: ['默契小问答', '你们最想一起去哪里旅行？轮流说出答案，看看有多默契 ✈️'], date: ['今天谁来决定', ['今天的约会由你来选：吃好吃的 🍰', '一起散步看电影 🎬', '去公园晒太阳 🌷'][Math.floor(Math.random() * 3)]] }; document.querySelectorAll('[data-game]').forEach(b => b.onclick = () => { const [t, m] = games[b.dataset.game]; $('#mt').textContent = t; $('#mb').textContent = m; $('#form').innerHTML = ''; $('#saveEvent').style.display = 'none'; $('#modal').style.display = 'grid' });
+        api('/api/state').then(() => { $('#login').style.display = 'none'; $('#app').style.display = 'block'; render() }).catch(() => { });
+    </script>
+</body>
+
+</html>

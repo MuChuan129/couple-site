@@ -1,0 +1,10 @@
+node_modules/
+data/*.json
+data/site.db*
+data/media/
+*.log
+.env
+*.pem
+*.key
+id_ed25519*
+couple-site-deploy-*

@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>后台管理 · 小小的我们</title>
+    <style>
+        :root {
+            --ink: #493b42;
+            --muted: #93858b;
+            --pink: #ef8998;
+            --cream: #fff8f3;
+            --line: #f1e7e3;
+            --white: #fff;
+            --shadow: 0 10px 30px #754c3d10
+        }
+
+        * {
+            box-sizing: border-box
+        }
+
+        body {
+            margin: 0;
+            color: var(--ink);
+            background: var(--cream);
+            font-family: system-ui, 'Microsoft YaHei', sans-serif
+        }
+
+        .bar {
+            height: 68px;
+            padding: 0 max(18px, calc((100% - 1100px)/2));
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: white;
+            border-bottom: 1px solid var(--line)
+        }
+
+        a {
+            color: #d87886;
+            text-decoration: none
+        }
+
+        .layout {
+            max-width: 1100px;
+            margin: auto;
+            padding: 26px 18px 55px
+        }
+
+        .title h1 {
+            font-size: 24px;
+            margin: 0 0 5px
+        }
+
+        .title p {
+            margin: 0;
+            color: var(--muted);
+            font-size: 14px
+        }
+
+        .tabs {
+            display: flex;
+            gap: 8px;
+            margin: 22px 0
+        }
+
+        .tab {
+            background: white;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            padding: 10px 16px;
+            color: var(--ink)
+        }
+
+        .tab.active {
+            background: #ffe5e8;
+            border-color: #ffd5db;
+            color: #b85365;
+            font-weight: 700
+        }
+
+        .panel {
+            display: none
+        }
+
+        .panel.active {
+            display: block
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px
+        }
+
+        .card {
+            background: white;
+            border: 1px solid var(--line);
+            border-radius: 18px;
+            padding: 18px;
+            box-shadow: var(--shadow)
+        }
+
+        .stat {
+            font-size: 30px;
+            font-weight: 800;
+            color: #d87886
+        }
+
+        .muted {
+            font-size: 13px;
+            color: var(--muted)
+        }
+
+        .section {
+            margin-top: 16px
+        }
+
+        .section h2 {
+            font-size: 17px;
+            margin: 0 0 15px
+        }
+
+        .row {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            align-items: end;
+            margin: 10px 0 16px
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            min-width: 170px;
+            flex: 1
+        }
+
+        .field label {
+            font-size: 12px;
+            color: var(--muted)
+        }
+
+        input,
+        select {
+            font: inherit;
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            padding: 10px 12px;
+            background: white;
+            min-width: 0
+        }
+
+        .btn {
+            font: inherit;
+            border: 0;
+            border-radius: 10px;
+            padding: 10px 15px;
+            cursor: pointer;
+            background: var(--pink);
+            color: white;
+            font-weight: 700
+        }
+
+        .btn.gray {
+            background: #f5eeee;
+            color: #6c5961
+        }
+
+        .btn.red {
+            background: #fff0f0;
+            color: #bf5362
+        }
+
+        .tablewrap {
+            overflow: auto
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px
+        }
+
+        th,
+        td {
+            text-align: left;
+            padding: 12px 9px;
+            border-bottom: 1px solid var(--line);
+            white-space: nowrap
+        }
+
+        th {
+            color: var(--muted);
+            font-size: 12px;
+            font-weight: 600
+        }
+
+        .badge {
+            background: #eaf7ed;
+            color: #418354;
+            padding: 4px 9px;
+            border-radius: 99px;
+            font-size: 12px
+        }
+
+        .badge.off {
+            background: #f5eeee;
+            color: #9b828a
+        }
+
+        .formgrid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px
+        }
+
+        .notice {
+            margin-top: 14px;
+            color: #916b75;
+            font-size: 13px
+        }
+
+        .photos {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+            gap: 10px
+        }
+
+        .logo-preview {
+            display: block;
+            width: min(270px, 100%);
+            height: 90px;
+            margin: 14px 0;
+            object-fit: contain;
+            border: 1px dashed var(--line);
+            border-radius: 12px;
+            background: #fffaf8
+        }
+
+        .photo {
+            position: relative;
+            aspect-ratio: 1;
+            border-radius: 12px;
+            overflow: hidden;
+            background: #faeeee
+        }
+
+        .photo img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover
+        }
+
+        .photo button {
+            position: absolute;
+            right: 5px;
+            top: 5px
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 22px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--ink);
+            color: white;
+            padding: 11px 17px;
+            border-radius: 99px;
+            display: none
+        }
+
+        @media(max-width:680px) {
+            .cards {
+                grid-template-columns: 1fr
+            }
+
+            .formgrid {
+                grid-template-columns: 1fr
+            }
+
+            .bar {
+                padding: 0 14px
+            }
+
+            .layout {
+                padding: 20px 14px
+            }
+
+            .tab {
+                padding: 9px 11px;
+                font-size: 13px
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header class="bar"><b>🍓 小小的我们 · 管理后台</b><a href="/">返回前端 ↗</a></header>
+    <main class="layout">
+        <div class="title">
+            <h1>内容与账号管理</h1>
+            <p>在这里调整前端展示内容，管理你们的登录账号。</p>
+        </div>
+        <nav class="tabs"><button class="tab active" data-tab="overview">总览</button><button class="tab"
+                data-tab="site">首页信息</button><button class="tab" data-tab="users">用户账号</button><button class="tab"
+                data-tab="content">相册与纪念日</button></nav>
+        <section class="panel active" id="overview">
+            <div class="cards">
+                <div class="card">
+                    <div class="stat" id="nusers">—</div>
+                    <div class="muted">用户账号</div>
+                </div>
+                <div class="card">
+                    <div class="stat" id="nphotos">—</div>
+                    <div class="muted">相册照片</div>
+                </div>
+                <div class="card">
+                    <div class="stat" id="nevents">—</div>
+                    <div class="muted">纪念日</div>
+                </div>
+            </div>
+            <div class="card section">
+                <h2>欢迎使用管理后台</h2>
+                <div class="muted">首页信息、账号、照片和纪念日都可以在上方的栏目里管理。管理员账号不能从后台删除。</div>
+            </div>
+        </section>
+        <section class="panel" id="site">
+            <div class="card">
+                <h2>修改前端首页文案</h2>
+                <div class="formgrid">
+                    <div class="field"><label>网站名称</label><input id="sTitle" maxlength="60"></div>
+                    <div class="field"><label>欢迎语</label><input id="sWelcome" maxlength="120"></div>
+                    <div class="field" style="grid-column:1/-1"><label>首页小句</label><input id="sSubtitle"
+                            maxlength="180"></div>
+                </div>
+                <p><button class="btn" id="saveSite">保存首页信息</button></p>
+                <div class="section">
+                    <h2>登录页顶部图片</h2>
+                    <div class="muted">上传后会替换登录页上方的熊、爱心和兔子。支持 JPG、PNG、WebP 或 GIF，最大 6 MB。</div>
+                    <img class="logo-preview" id="logoPreview" alt="当前登录页图片预览" hidden>
+                    <div class="row"><input id="logoFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif"><button class="btn" id="uploadLogo">上传并应用</button></div>
+                </div>
+                <div class="notice">保存后刷新前端即可看到新的名称和欢迎语。其他版块内容在“相册与纪念日”中管理。</div>
+            </div>
+        </section>
+        <section class="panel" id="users">
+            <div class="card">
+                <h2>新增用户账号</h2>
+                <div class="row">
+                    <div class="field"><label>账号（3–32 位英文、数字、_ 或 -）</label><input id="newUser" autocomplete="off"
+                            placeholder="例如：partner"></div>
+                    <div class="field"><label>显示名称</label><input id="newName" placeholder="例如：亲爱的"></div>
+                    <div class="field"><label>初始暗号（至少 10 位）</label><input id="newPass" type="password"
+                            autocomplete="new-password"></div><button class="btn" id="createUser">创建账号</button>
+                </div>
+                <div class="notice">账号可随时停用、恢复、重设暗号或删除。停用或删除会让该账号立即退出。</div>
+            </div>
+            <div class="card section">
+                <h2>现有账号</h2>
+                <div class="tablewrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>账号</th>
+                                <th>显示名称</th>
+                                <th>权限</th>
+                                <th>状态</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="usersTable"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+        <section class="panel" id="content">
+            <div class="card">
+                <h2>添加纪念日</h2>
+                <div class="row">
+                    <div class="field"><label>纪念日名称</label><input id="eventTitle" placeholder="我们的纪念日"></div>
+                    <div class="field"><label>日期</label><input id="eventDate" type="date"></div>
+                    <div class="field"><label>备注</label><input id="eventNote" placeholder="可选"></div><button class="btn"
+                        id="addEvent">添加</button>
+                </div>
+                <div class="tablewrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>名称</th>
+                                <th>日期</th>
+                                <th>备注</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="eventsTable"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="card section">
+                <h2>管理照片</h2>
+                <div class="photos" id="photoGrid"></div>
+            </div>
+        </section>
+    </main>
+    <div class="toast" id="toast"></div>
+    <script>
+        const $ = s => document.querySelector(s); let timer; function toast(s) { $('#toast').textContent = s; $('#toast').style.display = 'block'; clearTimeout(timer); timer = setTimeout(() => $('#toast').style.display = 'none', 2500) } function esc(s) { return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])) }
+        async function api(url, opts = {}) { const r = await fetch(url, { credentials: 'same-origin', ...opts, headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) } }); let d = {}; try { d = await r.json() } catch { } if (!r.ok) throw Error(d.error || '请求失败'); return d }
+        let state; async function load() { state = await api('/api/admin/overview'); $('#nusers').textContent = state.users.length; $('#nphotos').textContent = state.photos.length; $('#nevents').textContent = state.anniversaries.length; $('#sTitle').value = state.settings?.title || '小小的我们'; $('#sWelcome').value = state.settings?.welcome || '今天也要记得，喜欢你这件事。'; $('#sSubtitle').value = state.settings?.subtitle || ''; if (state.settings?.logoExt) { $('#logoPreview').src = '/api/site-logo?v=' + Date.now(); $('#logoPreview').hidden = false } $('#usersTable').innerHTML = state.users.map(u => `<tr><td>${esc(u.username)}</td><td>${esc(u.displayName)}</td><td>${u.role === 'admin' ? '管理员' : '普通用户'}</td><td><span class="badge ${u.active ? '' : 'off'}">${u.active ? '启用' : '停用'}</span></td><td>${u.role === 'admin' ? '—' : `<button class="btn gray" data-toggle="${u.id}" data-active="${u.active}">${u.active ? '停用' : '启用'}</button> <button class="btn gray" data-reset="${u.id}">重设暗号</button> <button class="btn red" data-delete="${u.id}">删除</button>`}</td></tr>`).join(''); $('#eventsTable').innerHTML = state.anniversaries.map(e => `<tr><td>${esc(e.title)}</td><td>${esc(e.date)}</td><td>${esc(e.note)}</td><td><button class="btn red" data-event="${e.id}">删除</button></td></tr>`).join('') || '<tr><td colspan="4" class="muted">还没有纪念日</td></tr>'; $('#photoGrid').innerHTML = state.photos.map(p => `<div class="photo"><img loading="lazy" src="/api/photos/${p.id}" alt="${esc(p.name)}"><button class="btn red" data-photo="${p.id}">删除</button></div>`).join('') || '<div class="muted">还没有照片</div>' }
+        document.querySelectorAll('.tab').forEach(b => b.onclick = () => { document.querySelectorAll('.tab,.panel').forEach(x => x.classList.remove('active')); b.classList.add('active'); $('#' + b.dataset.tab).classList.add('active') });
+        $('#saveSite').onclick = async () => { try { await api('/api/admin/settings', { method: 'PATCH', body: JSON.stringify({ title: $('#sTitle').value, welcome: $('#sWelcome').value, subtitle: $('#sSubtitle').value }) }); toast('首页信息已保存 💕') } catch (e) { toast(e.message) } };
+        $('#uploadLogo').onclick = async () => { const file = $('#logoFile').files[0]; if (!file) return toast('请先选择一张图片'); if (file.size > 6 * 1024 * 1024) return toast('图片不能超过 6 MB'); const data = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsDataURL(file) }); try { await api('/api/admin/logo', { method: 'POST', body: JSON.stringify({ data }) }); $('#logoPreview').src = '/api/site-logo?v=' + Date.now(); $('#logoPreview').hidden = false; $('#logoFile').value = ''; toast('登录页图片已更新 💕') } catch (e) { toast(e.message) } };
+        $('#createUser').onclick = async () => { try { await api('/api/admin/users', { method: 'POST', body: JSON.stringify({ username: $('#newUser').value, displayName: $('#newName').value, password: $('#newPass').value }) }); $('#newUser').value = ''; $('#newName').value = ''; $('#newPass').value = ''; await load(); toast('账号已创建') } catch (e) { toast(e.message) } };
+        document.addEventListener('click', async e => { const t = e.target.closest('[data-toggle]'), r = e.target.closest('[data-reset]'), d = e.target.closest('[data-delete]'), ev = e.target.closest('[data-event]'), ph = e.target.closest('[data-photo]'); try { if (t) { await api('/api/admin/users/' + t.dataset.toggle, { method: 'PATCH', body: JSON.stringify({ active: t.dataset.active !== 'true' }) }); await load(); toast('账号状态已更新') } if (r) { const password = prompt('输入新暗号（至少 10 位）'); if (password) { await api('/api/admin/users/' + r.dataset.reset, { method: 'PATCH', body: JSON.stringify({ password }) }); toast('暗号已重设') } } if (d && confirm('确定删除这个账号？')) { await api('/api/admin/users/' + d.dataset.delete, { method: 'DELETE' }); await load(); toast('账号已删除') } if (ev && confirm('确定删除这个纪念日？')) { await api('/api/anniversaries/' + ev.dataset.event, { method: 'DELETE' }); await load() } if (ph && confirm('确定删除这张照片？')) { await api('/api/photos/' + ph.dataset.photo, { method: 'DELETE' }); await load() } } catch (err) { toast(err.message) } });
+        $('#addEvent').onclick = async () => { try { await api('/api/anniversaries', { method: 'POST', body: JSON.stringify({ title: $('#eventTitle').value, date: $('#eventDate').value, note: $('#eventNote').value }) }); $('#eventTitle').value = ''; $('#eventDate').value = ''; $('#eventNote').value = ''; await load(); toast('纪念日已添加') } catch (e) { toast(e.message) } };
+        load().catch(() => location.replace('/'));
+    </script>
+</body>
+
+</html>
