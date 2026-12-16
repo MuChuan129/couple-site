@@ -1,0 +1,265 @@
+/* Local React preview only. The Liquid Glass engine and its own styles stay upstream. */
+.migration-shell {
+  --paper: #faf7ee;
+  --sheet: #fffdf6;
+  --ink: #183d42;
+  --secondary: #4b625e;
+  --rule: #d8daca;
+  --rose: #dba6b0;
+  --tide: #d2e6dc;
+  --plum: #593b46;
+  --clay: #934d31;
+  --book-serif: "Songti SC", "STSong", "SimSun", "Noto Serif CJK SC", Georgia, serif;
+  --page-width: min(1160px, calc(100% - 48px));
+  min-block-size: 100svh;
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 400 1rem/1.6 "PingFang SC", "Microsoft YaHei", "Noto Sans SC", system-ui, sans-serif;
+  line-break: strict;
+}
+.migration-shell, .migration-shell *, .migration-shell *::before, .migration-shell *::after {
+  box-sizing: border-box;
+}
+.migration-shell :where(h1,h2,h3,p,figure) { margin: 0 }
+.migration-shell :where(button,a):focus-visible {
+  outline: 2px solid var(--clay);
+  outline-offset: 3px;
+}
+.preview-header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  border-block-end: 1px solid var(--rule);
+  background: var(--sheet);
+}
+.header-inner {
+  inline-size: var(--page-width);
+  min-block-size: 72px;
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 16px;
+}
+.people-mark {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-inline-size: 0;
+  color: var(--ink);
+  font-weight: 700;
+}
+.people-mark > :is(.person-dot,.preview-avatar,.person-mark) {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 36px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--tide);
+  color: var(--ink);
+  font-size: .85rem;
+}
+.people-mark > :is(.person-dot,.preview-avatar,.person-mark):last-of-type {
+  background: #edcad1;
+  color: var(--plum);
+}
+.people-mark > svg { flex: none; inline-size: 20px; block-size: 16px; color: #965568 }
+.preview-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-inline-size: 0;
+}
+.preview-nav :is(button,a) { font-weight: 650; white-space: nowrap }
+.preview-nav [aria-current="page"] { color: var(--ink) }
+.environment-note {
+  justify-self: end;
+  margin: 0;
+  color: var(--secondary);
+  font-size: .78rem;
+  line-height: 1.45;
+  text-align: end;
+}
+.preview-main {
+  inline-size: var(--page-width);
+  margin-inline: auto;
+  padding-block-start: clamp(26px, 6.4vw, 88px);
+}
+.preview-view { min-inline-size: 0 }
+.preview-hero {
+  display: grid;
+  grid-template-columns: minmax(0, .93fr) minmax(0, 1.07fr);
+  align-items: center;
+  gap: clamp(24px, 6.2vw, 92px);
+  padding-block-end: clamp(28px, 5vw, 64px);
+}
+.hero-copy { min-inline-size: 0 }
+.hero-copy h1 {
+  max-inline-size: 12em;
+  color: var(--ink);
+  font: 650 clamp(2.08rem, 5vw, 3.55rem)/1.14 var(--book-serif);
+  text-wrap: balance;
+}
+.hero-copy p {
+  max-inline-size: 34em;
+  color: var(--secondary);
+  line-height: 1.72;
+}
+.hero-copy h1 + p { margin-block-start: 14px }
+.hero-copy :is(.preview-kicker,.eyebrow,.hero-kicker), .preview-album .preview-kicker {
+  margin-block-end: 12px;
+  color: var(--clay);
+  font-size: .79rem;
+  font-weight: 700;
+}
+.hero-copy > :where(p,a,button):last-child { margin-block-end: 0 }
+
+/* These are visible DOM materials, available to the official clear lens. */
+.sample-glass-stage {
+  position: relative;
+  min-inline-size: 0;
+  min-block-size: clamp(248px, 35vw, 420px);
+  overflow: clip;
+  border: 1px solid #ddd6c5;
+  border-radius: 16px;
+  background: #f0eadc;
+}
+.sample-slip {
+  position: absolute;
+  inset: 12% 14% 15% 10%;
+  border-radius: 11px;
+  background: #dba6b0;
+  color: #4f3340;
+}
+.sample-slip:nth-of-type(1) {
+  z-index: 0;
+  inset: 10% 13% 34% 7%;
+  border: 1px solid #b98d98;
+  background: repeating-linear-gradient(90deg, #89445814 0 1px, transparent 1px 5px), linear-gradient(133deg, #edbfcb, #ce91a4);
+}
+.sample-slip:nth-of-type(2) {
+  z-index: 1;
+  inset: 36% 7% 12% 29%;
+  border: 1px solid #789b91;
+  background: repeating-linear-gradient(0deg, #467d7421 0 1px, transparent 1px 8px), linear-gradient(150deg, #cfe5d9, #79a99f);
+  color: #214a48;
+}
+.sample-slip:nth-of-type(3) {
+  z-index: 1;
+  inset: 48% 48% 7% 12%;
+  border: 1px solid #baa880;
+  background: linear-gradient(135deg, #f7e8c7, #d8bb83);
+  color: #5a4528;
+}
+.sample-slip :where(span,small) { display: block; padding: 12px; font-size: .78rem; font-weight: 650 }
+/* Keep the paper inscriptions out of the interactive lens centre. */
+.sample-slip:nth-of-type(2) :where(span,small) { position: absolute; inset-inline-end: 0; inset-block-end: 0 }
+.sample-slip:nth-of-type(3) :where(span,small) { position: absolute; inset-inline-start: 0; inset-block-end: 0 }
+.sample-action {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: 51%;
+  inset-inline-start: 53%;
+  translate: -50% -50%;
+  max-inline-size: calc(100% - 32px);
+  white-space: nowrap;
+}
+.migration-note {
+  padding-block: 17px 22px;
+  border-block-start: 1px solid var(--rule);
+  color: var(--secondary);
+  font-size: .88rem;
+}
+.migration-note :is(b,strong) { color: var(--ink) }
+.migration-note p + p { margin-block-start: 5px }
+.preview-album {
+  display: grid;
+  grid-template-columns: minmax(0, .72fr) minmax(0, 1.28fr);
+  align-items: center;
+  gap: clamp(20px, 4.5vw, 64px);
+  padding-block-end: 32px;
+}
+.preview-album > :is(h1,h2,header,p) { grid-column: 1 / -1 }
+.preview-album :is(h1,h2) {
+  color: var(--ink);
+  font: 650 clamp(1.85rem, 4.8vw, 3rem)/1.25 var(--book-serif);
+}
+.preview-cover {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 7px;
+  min-block-size: 228px;
+  padding: 20px 20px 20px 32px;
+  border: 1px solid #ad7685;
+  border-radius: 5px 13px 13px 5px;
+  background: linear-gradient(90deg, #8a5264 0 5px, #aa7283 5px 13px, transparent 13px), repeating-linear-gradient(0deg, #fff2df24 0 1px, transparent 1px 4px), #dba6b0;
+  color: #472735;
+  text-align: center;
+}
+.preview-cover > svg { inline-size: min(148px, 75%); block-size: auto }
+.preview-cover :is(h2,h3,strong,b) { color: #472735; font-family: var(--book-serif) }
+.preview-cover :is(p,small) { color: #4d2938 }
+.photo-samples {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 12px;
+  min-inline-size: 0;
+}
+.photo-samples > :is(figure,article,div,li) {
+  min-inline-size: 0;
+  padding: 8px;
+  border: 1px solid #d9d0c2;
+  border-radius: 6px;
+  background: var(--sheet);
+  color: var(--secondary);
+  font-size: .81rem;
+}
+.photo-samples img { display: block; inline-size: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 3px }
+.photo-samples figcaption {
+  display: flex; align-items: baseline; justify-content: space-between;
+  column-gap: 5px; padding-block-start: 6px; color: var(--ink);
+}
+.photo-samples figcaption small {
+  flex: none; color: var(--secondary); font-variant-numeric: tabular-nums;
+}
+.preview-album .photo-samples + div {
+  display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); gap: 8px;
+}
+.preview-album .photo-samples + div > :is(button,a) {
+  min-inline-size: 0; padding-inline: clamp(10px, 3.2vw, 22px);
+}
+.preview-footer {
+  inline-size: var(--page-width);
+  margin-inline: auto;
+  padding-block: 17px 22px;
+  border-block-start: 1px solid var(--rule);
+  color: var(--secondary);
+  font-size: .82rem;
+}
+@media(max-width:760px) {
+  .migration-shell { --page-width: calc(100% - 28px) }
+  .header-inner { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; padding-block: 9px }
+  .preview-nav { grid-area: 2 / 1 / auto / -1; justify-content: flex-start }
+  .environment-note { grid-area: 1 / 2 }
+  .preview-main { padding-block-start: 24px }
+  .preview-hero, .preview-album { grid-template-columns: minmax(0, 1fr) }
+  .sample-glass-stage { min-block-size: clamp(214px, 65vw, 360px) }
+  .preview-cover { min-block-size: 210px }
+}
+@media(max-width:390px) {
+  .hero-copy h1 { font-size: clamp(1.95rem, 9.1vw, 2.3rem) }
+  .people-mark { gap: 5px }
+  .people-mark > :is(.person-dot,.preview-avatar,.person-mark) { inline-size: 31px }
+  .environment-note { font-size: .74rem }
+  .preview-nav { gap: 9px }
+  .photo-samples { gap: 6px }
+  .photo-samples > :is(figure,article,div,li) { padding: 5px }
+}
+@media(prefers-reduced-motion:reduce) {
+  .migration-shell { scroll-behavior: auto }
+}

@@ -1,0 +1,282 @@
+/* A matched glass pair around the existing account controls, not around the photos. */
+#app #spaceHeader:has(#spacePairBond:not([hidden]) > [data-pair-heartbeat]) {
+  --pair-glass-fill: color-mix(in srgb, var(--mood-base, var(--base)) 78%, rgb(243 177 198 / .48));
+  --pair-glass-raised: color-mix(in srgb, var(--mood-base, var(--base)) 83%, #edb0c4);
+  --pair-glass-rim: rgb(146 66 90 / .22);
+  --pair-glass-shine: rgb(255 253 250 / .46);
+  --pair-thread: #a95570;
+}
+#app #spaceHeader[data-mood-tone="dark"]:has(#spacePairBond:not([hidden]) > [data-pair-heartbeat]) {
+  --pair-glass-fill: color-mix(in srgb, var(--mood-base, #5b587f) 90%, #e8a7be);
+  --pair-glass-raised: color-mix(in srgb, var(--mood-base, #5b587f) 88%, #e8a7be);
+  --pair-glass-rim: rgb(255 212 230 / .25);
+  --pair-glass-shine: rgb(255 232 242 / .23);
+  --pair-thread: #f2b9ce;
+}
+#app #spaceHeader:has(#spacePairBond:not([hidden]) > [data-pair-heartbeat]) :is(#accountIdentityToggle, #partnerIdentity) {
+  border-radius: 999px;
+  background-color: var(--pair-glass-fill);
+  box-shadow: inset 0 0 0 1px var(--pair-glass-rim), inset 0 1px 0 var(--pair-glass-shine);
+}
+#app #spaceHeader:has(#spacePairBond:not([hidden]) > [data-pair-heartbeat]) :is(#accountIdentityToggle, #partnerIdentity):is(:hover, :focus-visible, :active),
+#app #spaceHeader:has(#spacePairBond:not([hidden]) > [data-pair-heartbeat]) #accountIdentity[open] > #accountIdentityToggle {
+  background-color: var(--pair-glass-raised);
+}
+
+#app #spaceHeader [data-pair-heartbeat] {
+  color: var(--pair-thread);
+  pointer-events: none;
+  user-select: none;
+}
+#app #spaceHeader #spacePairBond > svg[data-pair-heartbeat] {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  overflow: visible;
+  pointer-events: none;
+}
+#app #spaceHeader :is([data-pair-heartbeat-track], [data-pair-heartbeat-closure]) {
+  fill: none;
+  stroke: currentColor;
+  stroke-opacity: .82;
+  stroke-width: 1.2px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+#app #spaceHeader [data-pair-heartbeat] :is([data-pair-heartbeat-endpoint], [data-pair-heartbeat-dot]) {
+  fill: currentColor;
+  fill-opacity: .89;
+  stroke: none;
+}
+
+@media (forced-colors: active) {
+  #app #spaceHeader:has(#spacePairBond:not([hidden]) > [data-pair-heartbeat]) :is(#accountIdentityToggle, #partnerIdentity),
+  #app #spaceHeader:has(#spacePairBond:not([hidden]) > [data-pair-heartbeat]) :is(#accountIdentityToggle, #partnerIdentity):is(:hover, :focus-visible, :active),
+  #app #spaceHeader:has(#spacePairBond:not([hidden]) > [data-pair-heartbeat]) #accountIdentity[open] > #accountIdentityToggle {
+    background-color: ButtonFace;
+    box-shadow: none;
+  }
+  #app #spaceHeader [data-pair-heartbeat] { color: CanvasText }
+  #app #spaceHeader :is([data-pair-heartbeat-track], [data-pair-heartbeat-closure]) { stroke-opacity: 1 }
+  #app #spaceHeader [data-pair-heartbeat] :is([data-pair-heartbeat-endpoint], [data-pair-heartbeat-dot]) { fill-opacity: 1 }
+}
+
+/* The account optical treatment is a tint over real header artwork, not an opaque chip. */
+@media (forced-colors: none) {
+  #app #spaceHeader {
+    --pair-optics-pigment: color-mix(in srgb, var(--mood-base, var(--base)) 68%, #e8a5ba);
+    --pair-optics-idle: color-mix(in srgb, var(--pair-optics-pigment) 24%, transparent);
+    --pair-optics-raised: color-mix(in srgb, var(--pair-optics-pigment) 36%, transparent);
+    --pair-optics-origin-alpha: .30;
+  }
+  #app #spaceHeader[data-mood-tone="dark"] {
+    --pair-optics-pigment: color-mix(in srgb, var(--mood-base, #5b587f) 94%, #e8a5ba);
+    --pair-optics-idle: color-mix(in srgb, var(--pair-optics-pigment) 27%, transparent);
+    --pair-optics-raised: color-mix(in srgb, var(--pair-optics-pigment) 42%, transparent);
+    --pair-optics-origin-alpha: .25;
+  }
+
+  #app #spaceHeader #accountIdentityToggle:is(:hover, :focus-visible, :active),
+  #app #spaceHeader #accountIdentity[open] > #accountIdentityToggle {
+    background-color: var(--pair-optics-raised);
+  }
+  #app #spaceHeader:has(#spacePairBond:not([hidden]) > [data-pair-heartbeat]) :is(#accountIdentityToggle, #partnerIdentity) {
+    background-color: var(--pair-optics-idle);
+  }
+  #app #spaceHeader:has(#spacePairBond:not([hidden]) > [data-pair-heartbeat]) :is(#accountIdentityToggle, #partnerIdentity):is(:hover, :focus-visible, :active),
+  #app #spaceHeader:has(#spacePairBond:not([hidden]) > [data-pair-heartbeat]) #accountIdentity[open] > #accountIdentityToggle {
+    background-color: var(--pair-optics-raised);
+  }
+  #app #spaceHeader #accountIdentityToggle > [data-account-glass-origin] > canvas {
+    opacity: var(--pair-optics-origin-alpha);
+  }
+}
+
+/* Size the two glass pills to their contents; spend the remaining row on the link. */
+#app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  column-gap: 5px;
+}
+#app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) > :is(.space-account, #partnerIdentity) {
+  flex: 0 1 auto;
+  min-inline-size: 44px;
+  max-inline-size: min(174px, 47%);
+}
+#app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) > #spacePairBond {
+  flex: 1 1000 144px;
+  min-inline-size: 26px;
+  max-inline-size: 144px;
+}
+#app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) #accountIdentityToggle .identity-label {
+  display: grid;
+  grid-template-columns: minmax(0, max-content);
+  align-content: center;
+  row-gap: 2px;
+}
+#app #spaceHeader #spacePairBond > svg[data-pair-heartbeat] {
+  inline-size: 100%;
+  block-size: 20px;
+}
+@media (max-width: 450px) {
+  #app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) {
+    column-gap: 3px;
+  }
+}
+@media (min-width: 361px) and (max-width: 450px) {
+  #app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) :is(#accountIdentityToggle, #partnerIdentity) {
+    column-gap: 3px;
+    padding-inline: 3px;
+  }
+}
+@media (max-width: 360px) {
+  #app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) {
+    column-gap: 0;
+  }
+  #app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) > #spacePairBond {
+    min-inline-size: 24px;
+    flex: 0 0 clamp(24px, calc(10vw - 8px), 28px);
+  }
+  #app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) > :is(.space-account, #partnerIdentity) {
+    flex: 1 1 0;
+  }
+  #app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) :is(#accountIdentityToggle, #partnerIdentity) {
+    column-gap: 1px;
+    padding-inline: 1px;
+  }
+  #app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) #accountIdentityToggle {
+    padding-inline-start: 0;
+  }
+}
+
+/* On a single-row desktop header, keep a readable link even for very long account names. */
+@media (min-width: 1101px) {
+  #app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) {
+    --pair-wide-link-floor: clamp(26px, calc(100% - 268px), 106px);
+  }
+  #app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) > :is(.space-account, #partnerIdentity) {
+    max-inline-size: min(128px, calc((100% - 10px - var(--pair-wide-link-floor)) / 2));
+  }
+  #app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) > #spacePairBond {
+    min-inline-size: var(--pair-wide-link-floor);
+  }
+  #app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) :is(#accountIdentityToggle, #partnerIdentity) {
+    column-gap: 4px;
+    padding-inline: 2px;
+  }
+}
+
+/* Give the joining edge room around the text without enclosing either photograph. */
+#app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) {
+  --pair-inner-inset: 12px;
+  --pair-inner-corner: 6px;
+}
+#app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) #accountIdentityToggle {
+  padding-inline-end: var(--pair-inner-inset);
+  border-start-start-radius: 24px;
+  border-end-start-radius: 24px;
+  border-start-end-radius: var(--pair-inner-corner);
+  border-end-end-radius: var(--pair-inner-corner);
+}
+#app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) #partnerIdentity {
+  padding-inline-start: var(--pair-inner-inset);
+  border-start-start-radius: var(--pair-inner-corner);
+  border-end-start-radius: var(--pair-inner-corner);
+  border-start-end-radius: 24px;
+  border-end-end-radius: 24px;
+}
+@media (min-width: 1101px) {
+  #app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) {
+    --pair-wide-link-floor: clamp(26px, calc(100% - 276px), 103px);
+  }
+  #app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) > .space-account {
+    max-inline-size: min(130px, calc((100% - 10px - var(--pair-wide-link-floor)) / 2 - 3px));
+  }
+  #app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) > #partnerIdentity {
+    max-inline-size: min(136px, calc((100% - 10px - var(--pair-wide-link-floor)) / 2 + 3px));
+  }
+}
+@media (max-width: 1100px) {
+  #app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) {
+    --pair-inner-inset: 10px;
+  }
+}
+@media (max-width: 740px) {
+  #app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) {
+    --pair-inner-inset: clamp(6px, calc(2vw - 2px), 8px);
+    --pair-inner-corner: 5px;
+  }
+}
+@media (max-width: 360px) {
+  #app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) > #spacePairBond {
+    flex-basis: clamp(14px, calc(25vw - 66px), 24px);
+    min-inline-size: 14px;
+  }
+  #app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) > .space-account {
+    flex-basis: 5px;
+  }
+}
+
+@media (min-width: 340px) and (max-width: 360px) {
+  #app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) > :is(.space-account, #partnerIdentity) {
+    flex: 0 1 auto;
+  }
+  #app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) > #spacePairBond {
+    flex: 1 1000 144px;
+    min-inline-size: 24px;
+  }
+}
+@media (min-width: 451px) and (max-width: 1000px) {
+  #app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) > :is(.space-account, #partnerIdentity) {
+    max-inline-size: min(182px, 47%);
+  }
+}
+
+/* Keep the permitted presence phrase intact; names and moods still ellipsize. */
+#app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) > #partnerIdentity:has(#accountPeerOnline:not([hidden])) {
+  grid-template-columns: minmax(min-content, 1fr) auto;
+  min-inline-size: min-content;
+}
+#app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) #partnerIdentity:has(#accountPeerOnline:not([hidden])) .peer-copy {
+  min-inline-size: min-content;
+}
+#app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) #partnerIdentity #accountPeerOnline:not([hidden]) {
+  min-inline-size: max-content;
+  justify-self: end;
+}
+#app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) #partnerIdentity #accountPeerOnline:not([hidden]) > :is(svg, #accountPeerOnlineText) {
+  flex-shrink: 0;
+}
+#app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) #partnerIdentity:has(#accountPeerOnline:not([hidden])) :is(.peer-name, .peer-mood) {
+  contain: inline-size;
+}
+#app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]):has(> #partnerIdentity #accountPeerOnline:not([hidden])) > .space-account:has(#accountOnline:not([hidden])),
+#app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]):has(> #partnerIdentity #accountPeerOnline:not([hidden])) #accountIdentityToggle:has(#accountOnline:not([hidden])) {
+  min-inline-size: min-content;
+}
+#app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]):has(> #partnerIdentity #accountPeerOnline:not([hidden])) #accountIdentityToggle:has(#accountOnline:not([hidden])) .identity-label {
+  min-inline-size: min-content;
+  grid-template-columns: minmax(min-content, max-content);
+}
+#app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]):has(> #partnerIdentity #accountPeerOnline:not([hidden])) #accountIdentityToggle #accountOnline:not([hidden]) {
+  min-inline-size: max-content;
+}
+#app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]):has(> #partnerIdentity #accountPeerOnline:not([hidden])) #accountIdentityToggle #accountOnline:not([hidden]) > :is(svg, #accountOnlineText) {
+  flex-shrink: 0;
+}
+#app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]):has(> #partnerIdentity #accountPeerOnline:not([hidden])) #accountIdentityToggle:has(#accountOnline:not([hidden])) .identity-name {
+  contain: inline-size;
+}
+#app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) #partnerIdentity #accountPeerOnline:not([hidden]) > #accountPeerOnlineText,
+#app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]):has(> #partnerIdentity #accountPeerOnline:not([hidden])) #accountIdentityToggle #accountOnline:not([hidden]) > #accountOnlineText {
+  padding-inline-end: var(--pair-status-rounding-room, 2px);
+  overflow: visible;
+  text-overflow: clip;
+}
+@media (max-width: 339px) {
+  #app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) {
+    --pair-status-rounding-room: .5px;
+  }
+}

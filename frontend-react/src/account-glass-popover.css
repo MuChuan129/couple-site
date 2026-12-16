@@ -1,0 +1,99 @@
+/* Optics never live inside the account form's scroll container. */
+#app #spaceHeader:has(#accountIdentity[data-account-glass-enhanced]) {
+  --account-glass-paper: rgb(255 253 246 / .88);
+  --account-glass-edge: color-mix(in srgb, var(--mood-ink, var(--deep)) 24%, #fffdf6);
+}
+#app #spaceHeader[data-mood-tone="dark"]:has(#accountIdentity[data-account-glass-enhanced]) {
+  /* Dark selects the optical rim; the form still reads on warm paper. */
+  --account-glass-paper: rgb(251 247 238 / .92);
+  --account-glass-edge: color-mix(in srgb, var(--mood-base, #5b587f) 36%, #fff9ed);
+}
+#app #accountIdentity[data-account-glass-enhanced] > #accountIdentityToggle {
+  position: relative;
+  isolation: isolate;
+}
+#app #accountIdentity[data-account-glass-enhanced] > #accountIdentityToggle > [data-account-glass-origin] {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  display: block;
+  isolation: isolate;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  pointer-events: none !important;
+  user-select: none;
+}
+
+#app #spaceHeader > [data-account-glass-clip] {
+  position: absolute;
+  z-index: 4;
+  box-sizing: border-box;
+  left: var(--account-glass-clip-x, 0px);
+  top: var(--account-glass-clip-y, 0px);
+  width: var(--account-glass-clip-w, 0px);
+  height: var(--account-glass-clip-h, 0px);
+  border-radius: var(--account-glass-clip-radius, 12px);
+  opacity: var(--account-glass-clip-alpha, 0);
+  overflow: hidden;
+  overflow: clip;
+  contain: paint;
+  isolation: isolate;
+  pointer-events: none !important;
+  user-select: none;
+}
+#app #spaceHeader > [data-account-glass-clip] > [data-account-glass-surface] {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  display: block;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  color: inherit;
+  pointer-events: none !important;
+  user-select: none;
+}
+#app #spaceHeader > [data-account-glass-clip] > [data-account-glass-surface][data-glass-off] {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+#app #spaceHeader > [data-account-glass-clip] [data-glass-card-shadow] {
+  /* Keep the original panel's one shadow, not a second canvas halo. */
+  visibility: hidden;
+}
+#app #spaceHeader > [data-account-glass-clip] canvas,
+#app #accountIdentity[data-account-glass-enhanced] [data-account-glass-origin] > canvas[aria-hidden="true"] {
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  #app #spaceHeader:has(#accountIdentity[data-account-glass-enhanced][data-account-glass-visible]) > [data-account-glass-clip] {
+    background-color: var(--account-glass-paper);
+  }
+  #app #spaceHeader:has(> [data-account-glass-clip]:not([hidden])) #accountIdentity[data-account-glass-enhanced][data-account-glass-visible] > .identity-panel {
+    background-color: transparent;
+    border-color: var(--account-glass-edge);
+  }
+}
+#app #spaceHeader > [data-account-glass-clip][hidden] {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  #app #spaceHeader > [data-account-glass-clip],
+  #app #accountIdentity[data-account-glass-enhanced] > #accountIdentityToggle > [data-account-glass-origin] {
+    display: none;
+  }
+}
+
+/* Keep a fully open short-screen menu inside the viewport in every motion mode. */
+@media (max-width: 740px) and (max-height: 420px) {
+  #app #spaceHeader #accountIdentity > .identity-panel {
+    max-block-size: max(72px, calc(100dvh - 134px));
+  }
+}

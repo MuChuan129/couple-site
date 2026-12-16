@@ -17,8 +17,7 @@ button[aria-busy=true]::after { content:""; display:inline-block; width:.8em; he
 @keyframes waitspin { to { transform:rotate(1turn) } }
 #login {
   --field-hint:var(--secondary); --field-icon:var(--secondary);
-  background:#d0ddd6 url(/lake.svg) 65% center/cover;
-  justify-items:start; padding-inline:clamp(24px,10vw,200px)
+  background:var(--base); justify-items:center; padding-inline:clamp(16px,4vw,32px)
 }
 #login>.box,.modal .box { background:#fffdf6f5; color:var(--deep); border:1px solid #fffc; border-radius:18px; box-shadow:var(--elevation); padding:clamp(24px,4vw,40px) }
 #login h1 { font:700 2rem/1.35 var(--serif); text-wrap:balance }
@@ -51,36 +50,853 @@ button[aria-busy=true]::after { content:""; display:inline-block; width:.8em; he
 body:has(#app) .toast { opacity:0;pointer-events:none;translate:0 10px;transition:opacity var(--state),translate var(--state) var(--ease) }
 body:has(#app) .toast.visible { opacity:1;translate:0 }
 @starting-style { body:has(#app) .toast.visible { opacity:0;translate:0 10px } }
-#modal { width:min(400px,calc(100% - 30px));background:transparent;padding:0;border:0;max-height:calc(100dvh - 28px);border-radius:18px }
-#modal[open] { display:grid }
-#modal::backdrop { background:#0f2d37a8;transition:background var(--modal) }
-#modal.closing::backdrop { background:transparent }
-#modal .box { width:100%;padding:clamp(18px,4dvh,32px) }
-#modal .captcha-tile { max-height:14dvh; width:100% }
-#modal #challengeMessage { color:#963b2d }
-#modal #challengeMessage:empty { display:none }
 #app { --paper:var(--sheet); --coal:var(--text); --soft:var(--secondary); --edge:var(--rule); --accent:var(--sea); background:var(--base) }
 #app .space-top { background:#faf8f2f5 }
 #app .space-brand { font:700 1.18rem/1.3 var(--serif);letter-spacing:.05em }
 #app .space-brand svg { flex:none }
 #app .space-nav a:hover,#app .space-nav a[aria-current],#app .space-account>:hover,#app .space-icon:hover { background:#e3eae4;color:var(--deep) }
 #app .space-nav a[aria-current] { font-weight:700 }
-#app .space-content { gap:0; padding-top:24px }
-#app .space-hero {
-  display:flex; justify-content:space-between; align-items:stretch; isolation:isolate;
-  background:#f3eddb url(/lake.svg) center 55%/cover; border-radius:18px; overflow:hidden;position:relative;
-  min-height:clamp(380px,33vw,464px)
+/* Account identity is a disclosure, placed by the header without changing the nav grid. */
+#app .space-identity { position:relative; min-inline-size:0; max-inline-size:100%; justify-self:start }
+#app .space-identity[data-edge=end] { justify-self:end }
+#app #accountIdentity [hidden] { display:none }
+#app #accountIdentityToggle {
+  display:flex; align-items:center; gap:8px; min-inline-size:44px; min-block-size:48px;
+  max-inline-size:100%; padding:3px 6px 3px 3px; margin:0; border-radius:10px;
+  color:var(--text); background:none; cursor:pointer; list-style:none;
 }
-#app .space-hero::before { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(90deg,#f7f1e2 1%,#f7f1e2e8 23%,#f7f1e2a1 36%,transparent 60%) }
-#app .space-intro { display:flex; flex-direction:column; justify-content:center; min-height:0; width:60%; background:none; padding:clamp(28px,4vw,58px); border-radius:0; overflow:visible }
-#app .space-intro::after { content:none }
+#app #accountIdentityToggle::-webkit-details-marker { display:none }
+#app #accountIdentity[open] > #accountIdentityToggle {
+  background:var(--identity-interaction,#e6ede6);
+  box-shadow:inset 0 0 0 1px var(--identity-interaction-edge,#c3d1c7);
+}
+#app #accountIdentityToggle:focus-visible {
+  background:var(--identity-interaction,#e6ede6);
+  outline:2px solid var(--identity-focus,var(--clay)); outline-offset:3px;
+}
+#app #spaceHeader .identity-avatar {
+  position:relative; display:grid; place-items:center; flex:none; overflow:hidden;
+  inline-size:clamp(38px,7vw,44px); aspect-ratio:1; padding:0;
+  background:#e5efe8; border:0; border-radius:50%;
+  box-shadow:none; color:var(--deep);
+}
+#app #spaceHeader .identity-avatar:has(> :is(#accountAvatar,#accountPeerAvatar):not([hidden])) { background:transparent }
+#app .identity-avatar img {
+  display:block; inline-size:100%; block-size:100%; min-inline-size:0; min-block-size:0;
+  object-fit:cover; border-radius:50%;
+}
+#app .identity-avatar-fallback { font:700 1rem/1 "PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif }
+#app .identity-label {
+  display:flex; flex-wrap:wrap; align-items:center; gap:2px 5px; min-inline-size:0;
+  max-inline-size:min(18vw,15rem); text-align:start;
+}
+#app #accountNickname { min-inline-size:0; max-inline-size:100%; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font-weight:700 }
+#app #accountGender { flex:none; min-inline-size:1.1rem; color:#495d74; font:700 .92rem/1.2 system-ui,sans-serif; text-align:center }
+#app .identity-online { flex:0 0 100%; color:var(--secondary); font-size:.72rem; line-height:1.3; white-space:nowrap }
+#app .identity-panel {
+  position:absolute; z-index:5; inset-block-start:calc(100% + 8px); inset-inline-start:0;
+  display:grid; gap:12px; inline-size:min(352px,calc(100vw - 28px)); max-block-size:calc(100dvh - 112px);
+  overflow:auto; overscroll-behavior:contain; scrollbar-gutter:auto; padding:14px;
+  border:1px solid var(--rule); border-radius:12px; background:var(--sheet); box-shadow:var(--elevation);
+  color:var(--text); font:.88rem/1.55 "PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif; line-break:strict;
+  opacity:1; transform:none; transition:opacity 180ms var(--ease),transform 180ms var(--ease);
+}
+#app .identity-panel:is([data-phase=opening],[data-phase=closing]) {
+  opacity:0; transform:translateY(-5px); pointer-events:none;
+}
+@media(prefers-reduced-motion:reduce) {
+  #app .identity-panel[data-phase] { transform:none; transition-duration:0ms }
+}
+#app .space-identity[data-edge=end] .identity-panel { inset-inline-start:auto; inset-inline-end:0 }
+/* The outer overlay keeps scrolling; its nested lists keep their own guides. */
+#app :is(.identity-panel,dialog.space-dialog) { scrollbar-width:none }
+#app :is(.identity-panel,dialog.space-dialog)::-webkit-scrollbar { display:none }
+#app .space-identity:not([open]) > .identity-panel { display:none }
+#app .identity-panel :is(p,h2,h3) { margin:0; overflow-wrap:anywhere }
+#app .identity-panel :is(h2,h3) { color:var(--deep); font-size:1.04rem; font-weight:700 }
+#app .identity-panel :is(.identity-mood,.identity-peer) { display:grid; gap:8px; min-inline-size:0 }
+#app .identity-panel .identity-mood label { min-inline-size:0; font-size:.875rem }
+#app #accountMoodSave { min-block-size:44px; justify-self:start }
+#app .identity-peer {
+  padding:10px 12px; background:#edf3ed; border:1px solid #dbe6dd; border-radius:8px;
+  overflow-wrap:anywhere; line-break:strict;
+}
+#app #accountPeerMood,#app #accountPeerOnline { max-inline-size:100%; color:var(--deep); overflow-wrap:anywhere }
+#app .identity-name { display:flex; align-items:baseline; gap:5px; flex:0 1 100%; min-inline-size:0 }
+#app .identity-summary-mood {
+  display:inline-flex; align-items:center; gap:4px; flex:none; max-inline-size:100%; padding:3px 6px; border-radius:6px;
+  background:var(--mood-tint,#e7efe7); color:var(--mood-ink,#315a51); font-size:.72rem; line-height:1.35;
+  white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+}
+#app .identity-summary-mood .mood-art { display:block; flex:none; inline-size:1rem; block-size:1rem }
+#app #accountMoodSummaryText { min-inline-size:0; overflow:hidden; text-overflow:ellipsis }
+#app .identity-mood-form { display:grid; gap:8px; min-inline-size:0 }
+/* Warm-paper mood swatches: color sits on small emblems and the selected tile. */
+#app .identity-mood-heading {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:4px 8px;
+  padding-block-end:9px; border-block-end:1px solid var(--rule);
+}
+#app .identity-mood-heading > div:first-child { display:contents }
+#app .identity-mood-heading h2 { grid-area:1 / 1 }
+#app .identity-mood-heading p { grid-area:2 / 1 / auto / -1; color:var(--secondary); font-size:.8rem; line-height:1.45 }
+#app .identity-mood-heading .identity-share-toggle {
+  --share-mark:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.45' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3.5' y='7' width='9' height='6.5' rx='1.3'/%3E%3Cpath d='M5.5 7V5a2.5 2.5 0 0 1 5 0v2m-2.5 3v1.25'/%3E%3C/svg%3E");
+  display:inline-flex; grid-area:1 / 2; justify-self:end; align-items:center; justify-content:center; gap:5px;
+  min-inline-size:calc(7em + 36px); min-block-size:44px; max-inline-size:100%; padding:5px 7px;
+  border:1px solid #789288; border-radius:8px; background:#f7f9f1; color:#2d574c;
+  font-size:.74rem; font-weight:700; line-height:1.35; text-align:center; cursor:pointer;
+}
+#app .identity-mood-heading .identity-share-toggle::before {
+  content:""; display:block; flex:none; box-sizing:border-box; inline-size:14px; block-size:14px;
+  background:currentColor; -webkit-mask:var(--share-mark) center/contain no-repeat; mask:var(--share-mark) center/contain no-repeat;
+}
+#app .identity-mood-heading .identity-share-toggle[aria-pressed=true] {
+  --share-mark:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.45' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='6' cy='5.1' r='2.15'/%3E%3Cpath d='M2.2 12.8v-.65a3.8 3.8 0 0 1 7.6 0v.65m.85-9.48a1.92 1.92 0 0 1 0 3.73m.88 1.36a3.4 3.4 0 0 1 2.27 3.27v.67'/%3E%3C/svg%3E");
+  border-color:#588477; background:#dceee3; color:#214c42;
+}
+#app .identity-mood-heading .identity-share-toggle:enabled:not([aria-busy=true]):hover {
+  border-color:#5e8176; background:#e7f2e9;
+}
+#app .identity-mood-heading .identity-share-toggle[aria-pressed=true]:enabled:not([aria-busy=true]):hover { background:#d2e9db }
+#app .identity-mood-heading .identity-share-toggle:focus-visible { outline:2px solid var(--clay); outline-offset:2px }
+#app .identity-mood-heading .identity-share-toggle:disabled:not([aria-busy=true]) {
+  border-color:#c3d0c6; background:#f0f3ed; color:#536962; cursor:not-allowed; opacity:1;
+}
+#app .identity-mood-heading .identity-share-toggle[aria-busy=true] { cursor:progress; opacity:1 }
+#app .identity-mood-heading .identity-share-toggle[aria-busy=true]::before {
+  background:none; -webkit-mask:none; mask:none; border:1.5px solid currentColor;
+  border-inline-end-color:transparent; border-radius:50%; animation:waitspin .8s linear infinite;
+}
+#app .identity-mood-heading .identity-share-toggle[aria-busy=true]::after { content:none }
+#app .identity-mood-picker { min-inline-size:0; inline-size:100%; border:0; padding:0; margin:0 }
+#app .identity-mood-legend { color:var(--secondary); margin:0 0 5px; padding:0; font-size:.79rem; font-weight:600 }
+/* Choices retain their own scroll region; saving and sharing stay outside it. */
+#app .identity-mood-choice-zone {
+  min-inline-size:0; padding:4px; border:1px solid #e4e0d3; border-radius:9px; background:#faf8ef;
+}
+#app .identity-mood-operation-zone {
+  display:grid; gap:6px; min-inline-size:0; margin-block-start:9px;
+  padding:8px 9px; border:1px solid #d7e5dc; border-radius:9px; background:#eff5ef;
+}
+#app .identity-panel #accountMoodOperationTitle {
+  border-inline-start:2px solid #7fa698; padding-inline-start:6px;
+  color:var(--deep); font-size:.88rem; line-height:1.4;
+}
+#app .identity-mood-operation-zone .identity-links {
+  gap:0; padding-block-start:4px; border-block-start-color:#d3e0d8;
+}
+#app .identity-mood-operation-zone #accountMoodPrivacy { font-size:.78rem; line-height:1.45 }
+#app .identity-mood-operation-zone #accountMoodStatus:not(:empty) {
+  border-inline-start:2px solid #a1b6ac; padding-inline-start:6px; color:var(--text);
+}
+/* The four paper groups follow the reference's two-column reading order. */
+#app .identity-mood-groups {
+  display:grid; gap:11px; min-inline-size:0; max-block-size:clamp(195px,40dvh,368px);
+  overflow:auto; overscroll-behavior:contain; scrollbar-gutter:stable;
+  scrollbar-width:thin; scrollbar-color:#93aa9b #edf0e8;
+  padding:3px 6px 3px 3px; scroll-padding-block:6px;
+}
+#app .identity-mood-group {
+  --mood-ink:#356d60; --mood-tint:#e1eee3; display:grid; gap:6px; min-inline-size:0;
+}
+#app .identity-mood-group[data-group=feeling] { --mood-ink:#874958; --mood-tint:#f3e3e7 }
+#app .identity-mood-group[data-group=body] { --mood-ink:#3c607a; --mood-tint:#e2edf3 }
+#app .identity-mood-group[data-group=more] { --mood-ink:#74603b; --mood-tint:#f3ead7 }
+#app .identity-mood-group + .identity-mood-group { border-block-start:1px solid var(--rule); padding-block-start:9px }
+#app .identity-panel .identity-mood-group-title {
+  display:flex; align-items:center; gap:6px; font-size:.91rem; font-weight:700; color:var(--deep); line-height:1.4;
+}
+#app .identity-panel .identity-mood-group-title::before {
+  content:""; display:block; inline-size:5px; block-size:1em; flex:none;
+  border-radius:2px; background:var(--mood-ink,var(--sea)); opacity:.66;
+}
+#app .identity-mood-expiry {
+  padding:6px 8px; border-inline-start:2px solid #9db8a4; border-radius:0 5px 5px 0;
+  background:#f0f3e9; color:#51675f; font-size:.76rem; line-height:1.45;
+}
+@media(max-height:530px) {
+  #app .identity-mood-groups { max-block-size:clamp(134px,35dvh,210px) }
+}
+
+#app .identity-mood-custom { display:grid; gap:4px; min-inline-size:0; padding-block:4px 1px }
+#app .identity-mood-custom :is(input,textarea) {
+  min-inline-size:0; inline-size:100%; min-block-size:44px;
+  padding:8px 10px; border:1px solid #b4c5b8; border-radius:8px; color:var(--text); background:#fffdf8;
+  font:400 1rem/1.4 "PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+}
+#app .identity-mood-custom label { font-weight:600 }
+#app .identity-mood-custom :is(p,small) { color:var(--secondary); font-size:.77rem }
+
+#app .identity-mood-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px }
+#app .identity-mood-option {
+  position:relative; display:block; min-inline-size:0; margin:0; cursor:pointer; line-height:1.23;
+}
+#app .identity-mood-option > input[type=radio] {
+  position:absolute; z-index:1; inset:0; margin:0; inline-size:100%; block-size:100%; opacity:0; cursor:inherit;
+}
+#app .identity-mood-face {
+  display:flex; align-items:center; justify-content:flex-start; gap:5px;
+  min-inline-size:0; min-block-size:46px; padding:5px 13px 5px 6px;
+  border:1px solid #d6d9cc; border-radius:8px; background:#fcfaf1; color:var(--text);
+  text-align:start; font-size:.82rem; font-weight:600; line-height:1.25;
+}
+#app .identity-mood-option:has(input:checked) .identity-mood-face {
+  border-color:var(--mood-ink,var(--sea)); background:var(--mood-tint,#e7f0e7);
+  box-shadow:inset 0 0 0 1px var(--mood-ink,var(--sea)); color:var(--mood-ink,var(--deep));
+}
+#app .identity-mood-option:has(input:checked) .identity-mood-face::after {
+  content:""; position:absolute; inset-block-start:5px; inset-inline-end:6px;
+  inline-size:7px; block-size:4px; border-block-end:2px solid; border-inline-start:2px solid;
+  color:var(--mood-ink,var(--sea)); transform:rotate(-45deg);
+}
+#app .identity-mood-option:has(input:focus-visible) .identity-mood-face { outline:2px solid var(--clay); outline-offset:1px }
+#app .identity-mood-option:has(input:disabled) { cursor:not-allowed; opacity:.6 }
+#app :is(.identity-mood-option,.identity-summary-mood,#accountPeerMoodArt)[data-mood=happy] { --mood-ink:#805c22; --mood-tint:#f7edcd }
+#app :is(.identity-mood-option,.identity-summary-mood,#accountPeerMoodArt)[data-mood=calm] { --mood-ink:#356d60; --mood-tint:#e1eee3 }
+#app :is(.identity-mood-option,.identity-summary-mood,#accountPeerMoodArt)[data-mood=miss] { --mood-ink:#874958; --mood-tint:#f3e3e7 }
+#app :is(.identity-mood-option,.identity-summary-mood,#accountPeerMoodArt)[data-mood=tired] { --mood-ink:#64547b; --mood-tint:#ece6f2 }
+#app :is(.identity-mood-option,.identity-summary-mood,#accountPeerMoodArt)[data-mood=down] { --mood-ink:#3c607a; --mood-tint:#e2edf3 }
+#app :is(.identity-mood-option,.identity-summary-mood,#accountPeerMoodArt)[data-mood=rest] { --mood-ink:#665a3d; --mood-tint:#f1eadb }
+#app .identity-panel .mood-art {
+  display:block; flex:none; inline-size:1.7rem; block-size:1.7rem;
+  color:var(--mood-ink,var(--sea)); object-fit:contain;
+}
+#app .identity-mood-actions {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); align-items:stretch; gap:7px;
+}
+#app .identity-mood-clear .identity-mood-face { flex-direction:row; min-block-size:44px; border-style:dashed; gap:4px }
+#app .identity-mood-clear .mood-art,#app #accountMoodSave .mood-art,#app #accountMoodSave svg {
+  flex:none; inline-size:1.15rem; block-size:1.15rem;
+}
+#app .identity-mood-clear:has(input:checked) .identity-mood-face { border-style:solid }
+#app .identity-mood-clear:has(input:checked) .identity-mood-face::after { inset-block-start:4px }
+#app #accountMoodSave { inline-size:100%; min-inline-size:0; padding-inline:6px; font-size:.84rem; gap:5px }
+#app #accountMoodSave:not(:disabled) { background:var(--deep); color:white; border-color:var(--deep) }
+#app #accountMoodSave:disabled { cursor:default; opacity:.64 }
+#app #accountPeerMood:has(#accountPeerMoodArt:not([hidden])) { display:flex; align-items:center; gap:6px }
+#app #accountPeerMoodArt { flex:none; inline-size:1.45rem; block-size:1.45rem; color:var(--mood-ink,var(--sea)) }
+@media(hover:hover) {
+  #app .identity-mood-option:has(input:not(:disabled)):hover .identity-mood-face {
+    border-color:var(--mood-ink,#6b8b83); background:var(--mood-tint,#e8eee7);
+  }
+}
+@media(max-width:360px) {
+  #app .identity-panel { padding:11px; gap:11px }
+  #app .identity-mood-grid { gap:5px }
+  #app .identity-mood-face { min-block-size:46px }
+  #app .identity-mood-actions .identity-mood-face { min-block-size:44px }
+}
+@media(forced-colors:active) {
+  #app .identity-mood-option:has(input:checked) .identity-mood-face { border:2px solid Highlight }
+}
+
+#app #accountMoodPrivacy { color:var(--secondary) }
+#app #accountMoodStatus:empty { display:none }
+#app .identity-peer > div { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:3px 8px }
+#app #accountPeerOnline { font-size:.78rem; color:var(--secondary) }
+@media(max-width:560px) {
+  #app #accountIdentityToggle:has(.identity-summary-mood:not([hidden])) {
+    display:grid; grid-template-columns:auto minmax(0,1fr);
+    grid-template-areas:"avatar label" "avatar mood"; column-gap:6px; row-gap:2px;
+  }
+  #app #accountIdentityToggle .identity-avatar { grid-area:avatar }
+  #app #accountIdentityToggle .identity-label { grid-area:label }
+  #app #accountIdentityToggle .identity-summary-mood { grid-area:mood; justify-self:start }
+}
+
+#app .identity-links { display:grid; gap:3px; padding-block-start:8px; border-top:1px solid var(--rule) }
+#app .identity-links :is(a,button) {
+  display:flex; justify-content:flex-start; align-items:center; gap:6px;
+  inline-size:100%; min-block-size:44px; text-align:start; padding:8px;
+  border-radius:8px; color:var(--deep); background:none; font-weight:600; text-decoration:none;
+}
+@media(hover:hover) {
+  #app #accountIdentityToggle:hover { background:var(--identity-interaction,#e6ede6) }
+  #app .identity-links :is(a,button):hover { background:#e6ede6 }
+}
+@media(max-width:740px) {
+  #app .space-identity { position:static }
+  #app .identity-panel,#app .space-identity[data-edge=end] .identity-panel {
+    inline-size:auto; inset-inline:14px; max-inline-size:420px; max-block-size:calc(100dvh - 156px);
+  }
+  #app .identity-label { max-inline-size:min(28vw,12rem) }
+}
+@media(max-height:420px) {
+  #app .identity-panel,#app .space-identity[data-edge=end] .identity-panel { max-block-size:calc(100dvh - 100px) }
+}
+
+/* The chosen left entry replaces the brand; the desktop navigation remains centered. */
+#app .space-bar[data-identity-placement=left] { grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) }
+#app .space-bar[data-identity-placement=left] .space-account {
+  grid-column:1; justify-content:flex-start; min-inline-size:0; max-inline-size:100%;
+}
+#app .space-bar[data-identity-placement=left] .space-nav { grid-column:2; min-inline-size:0 }
+@media(max-width:740px) {
+  #app .space-bar[data-identity-placement=left] { grid-template-columns:minmax(0,1fr); row-gap:2px }
+  #app .space-bar[data-identity-placement=left] .space-account { grid-row:1 }
+  #app .space-bar[data-identity-placement=left] .space-nav { grid-row:2; grid-column:1/-1 }
+  #app .space-bar[data-identity-placement=left] .space-nav a { display:inline-flex; align-items:center; min-block-size:44px }
+}
+
+/* Illustrated mood belongs only to the header; the artwork never handles input. */
+#app #spaceHeader[data-mood-theme] {
+  isolation:isolate;
+  background:var(--mood-base,var(--base));
+  border-block-end-color:var(--mood-edge,var(--rule));
+}
+#app #spaceHeader .space-mood-artwork {
+  position:absolute; z-index:-1; inset:0; overflow:hidden; overflow:clip;
+  pointer-events:none; user-select:none;
+}
+#app #spaceHeader .space-mood-artwork > :is(.space-mood-grain,.space-mood-art-left,.space-mood-art-right) {
+  display:block; position:absolute; inset-block-end:0; block-size:100%; pointer-events:none;
+}
+#app #spaceHeader .space-mood-grain { inset-inline-start:0; inline-size:100% }
+#app #spaceHeader .space-mood-art-left { inset-inline-start:0; inline-size:clamp(108px,11.6vw,150px); opacity:.32 }
+#app #spaceHeader .space-mood-art-right { inset-inline-end:0; inline-size:min(24vw,218px) }
+
+#app #spaceHeader[data-mood-theme] :is(.space-nav a,#accountIdentityToggle) { color:var(--mood-ink,var(--text)) }
+#app #spaceHeader[data-mood-theme] #accountIdentityToggle {
+  --identity-interaction:color-mix(in srgb,var(--mood-base) 92%,var(--mood-ink) 8%);
+  --identity-interaction-edge:var(--mood-edge,var(--rule));
+  --identity-focus:var(--mood-ink,var(--text));
+}
+#app #spaceHeader .space-account > #accountIdentity:hover { background:transparent; color:inherit }
+#app #spaceHeader[data-mood-theme] #accountIdentityToggle #accountGender { color:inherit }
+#app #spaceHeader .space-nav a { position:relative; transition-property:box-shadow,transform,opacity }
+#app #spaceHeader[data-mood-theme] .space-nav a:hover {
+  background:var(--mood-chips,var(--sheet));
+}
+#app #spaceHeader[data-mood-theme] .space-nav a[aria-current] {
+  background:var(--mood-chips,var(--sheet));
+  box-shadow:inset 0 0 0 1px var(--mood-edge,var(--rule));
+}
+#app #spaceHeader[data-mood-theme] .space-nav a[aria-current]::after {
+  content:""; position:absolute; inset-inline:0; inset-block-end:4px;
+  inline-size:18px; block-size:2px; margin-inline:auto; border-radius:2px;
+  background:var(--mood-active,currentColor);
+}
+#app #spaceHeader[data-mood-theme] .space-nav a:focus-visible {
+  outline-color:var(--mood-ink,var(--text));
+}
+#app #spaceHeader[data-mood-tone=dark][data-mood-theme] .space-mood-art-left { opacity:.27 }
+@media(max-width:740px) {
+  #app #spaceHeader .space-mood-artwork > :is(.space-mood-art-left,.space-mood-art-right) {
+    inset-block:2px auto; block-size:48px;
+  }
+  #app #spaceHeader[data-mood-theme] .space-mood-art-left { inline-size:min(14vw,86px); opacity:.17 }
+  #app #spaceHeader .space-mood-art-right { inline-size:min(35vw,146px) }
+}
+@media(max-width:420px) {
+  #app #spaceHeader .space-mood-artwork > .space-mood-art-left { display:none }
+}
+@media(forced-colors:active) {
+  #app #spaceHeader[data-mood-theme] .space-mood-artwork { display:none }
+  #app #spaceHeader[data-mood-theme] .space-nav a[aria-current] {
+    outline:1px solid Highlight; outline-offset:-1px; box-shadow:none;
+  }
+  #app #spaceHeader[data-mood-theme] :is(.space-nav a,#accountIdentityToggle):focus-visible {
+    outline:2px solid Highlight; outline-offset:2px;
+  }
+}
+
+/* The two account cards share one slot so the navigation remains centered. */
+#app #spaceHeader .space-bar:has(> .space-people) {
+  grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+}
+#app #spaceHeader .space-people {
+  display:grid; grid-column:1; grid-template-columns:minmax(0,1fr);
+  align-items:center; gap:6px; min-inline-size:0;
+}
+#app #spaceHeader .space-people:has(> .space-peer:not([hidden])) {
+  --pair-bond-size:clamp(14px,1.7vw,24px);
+  grid-template-columns:minmax(0,1fr) var(--pair-bond-size) minmax(0,1fr);
+}
+#app #spaceHeader .space-pair-bond {
+  grid-column:2; display:grid; place-items:center; min-inline-size:0;
+  color:var(--mood-ink,var(--sea)); user-select:none; pointer-events:none;
+}
+#app #spaceHeader .space-pair-bond svg { display:block; inline-size:100%; block-size:auto; pointer-events:none }
+#app #spaceHeader .space-people:has(> .space-peer:not([hidden])) > .space-peer { grid-column:3 }
+#app #spaceHeader .space-people > .space-account { min-inline-size:0 }
+#app #spaceHeader .space-people:has(> .space-peer:not([hidden])) #accountIdentity { inline-size:100% }
+#app #spaceHeader .space-people #accountIdentityToggle {
+  gap:6px; padding-inline:3px 5px;
+}
+#app #spaceHeader .space-people #accountIdentityToggle .identity-label {
+  flex:1 1 auto; max-inline-size:none;
+}
+#app #spaceHeader .space-people .identity-online { min-inline-size:0; overflow:hidden }
+#app #spaceHeader #accountOnlineText { min-inline-size:0; overflow:hidden; text-overflow:ellipsis }
+
+#app #spaceHeader .space-peer {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; grid-template-areas:"copy avatar";
+  align-items:center; justify-self:stretch; gap:6px; min-inline-size:44px; min-block-size:48px;
+  padding:3px 3px 3px 5px; border:0; border-radius:10px;
+  background:transparent; color:var(--mood-ink,var(--deep)); cursor:pointer;
+  transition-property:box-shadow,transform,opacity;
+}
+#app #spaceHeader .peer-avatar { grid-area:avatar }
+#app #spaceHeader .peer-avatar img {
+  display:block; inline-size:100%; block-size:100%; min-inline-size:0; min-block-size:0;
+  border-radius:50%; object-fit:cover;
+}
+#app #spaceHeader .peer-copy {
+  grid-area:copy; display:grid; text-align:end; gap:2px; min-inline-size:0; line-height:1.3;
+}
+#app #spaceHeader :is(.peer-name,.peer-online,.peer-mood) {
+  min-inline-size:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+#app #spaceHeader .peer-name { font-size:.875rem; font-weight:700 }
+#app #spaceHeader :is(.peer-online,.peer-mood) { font-size:.72rem }
+#app #spaceHeader .peer-copy .mood-art { inline-size:1em; block-size:1em; vertical-align:-.15em }
+#app #spaceHeader .space-peer :is(.peer-name,.peer-online,.peer-mood) {
+  display:flex; align-items:center; justify-content:flex-end; gap:3px; color:inherit;
+}
+#app #spaceHeader .space-peer :is(#accountPeerName,#accountPeerOnlineText,#accountPeerMoodText) {
+  min-inline-size:0; overflow:hidden; text-overflow:ellipsis;
+}
+#app #spaceHeader .space-peer[aria-busy=true]::after { content:none }
+#app #spaceHeader .space-peer:is(:hover,[aria-expanded=true]) { background:var(--mood-chips,#e6ede6) }
+
+#app #spaceHeader .space-session {
+  display:flex; grid-column:3; justify-self:end; align-items:center; gap:4px; min-inline-size:0;
+}
+#app #spaceHeader .space-session :is(#adminLink,#logout) {
+  display:inline-flex; align-items:center; justify-content:center; gap:4px;
+  min-inline-size:44px; min-block-size:44px; padding:0 7px; border:0; border-radius:8px;
+  background:color-mix(in srgb,var(--mood-base,var(--base)) 92%,transparent);
+  color:var(--mood-ink,var(--deep)); font-size:.77rem; white-space:nowrap;
+  transition-property:box-shadow,transform,opacity;
+}
+#app #spaceHeader .space-session :is(#adminLink,#logout):hover {
+  background:color-mix(in srgb,var(--mood-base,var(--base)) 92%,var(--mood-ink,var(--deep)));
+}
+#app #spaceHeader .space-session svg.site-icon { inline-size:1.2rem; block-size:1.2rem }
+#app #spaceHeader :is(.space-peer,#adminLink,#logout):focus-visible { outline-color:var(--mood-ink,var(--clay)) }
+#app #spaceHeader[data-mood-theme=rest] .space-nav a[aria-current] { background:#ffffff12 }
+#app #spaceHeader[data-mood-theme=rest][data-mood-tone=dark] .space-mood-art-left { opacity:.16 }
+
+/* Shared ink halo, with separate positioning for received and local feedback. */
+#app #spaceHeader :is(.space-nudge-status,.space-poke-float) {
+  --nudge-outline:#18323d;
+  position:absolute; z-index:2; translate:-50% 0;
+  inline-size:max-content; max-inline-size:min(34ch,calc(100% - 28px)); margin:0; padding:0;
+  color:#fffef9; font-size:.83rem; font-weight:700; line-height:1.4; text-align:center;
+  overflow-wrap:anywhere; pointer-events:none;
+  paint-order:stroke fill; -webkit-text-stroke:1.6px var(--nudge-outline);
+  text-shadow:0 1px 2px #122a34b8;
+}
+#app #spaceHeader .space-nudge-status { top:calc(100% + 14px); left:var(--nudge-center,50%) }
+#app #spaceHeader .space-poke-float {
+  --poke-shadow:19 39 51;
+  top:var(--poke-y,calc(100% + 14px)); left:var(--poke-x,50%); transform-origin:50% 50%;
+  max-inline-size:min(38ch,calc(100% - 28px)); font-size:.74rem; font-weight:550;
+  -webkit-text-stroke:0 transparent;
+  text-shadow:0 .85px 1px rgb(var(--poke-shadow) / .91),0 -.45px .9px rgb(var(--poke-shadow) / .72),0 0 2.8px rgb(var(--poke-shadow) / .44);
+}
+#app #spaceHeader .space-poke-float:not([hidden]) { display:grid; justify-items:center; gap:2px }
+#app #spaceHeader .space-poke-float > :is(#pairPokeFloatText,#pairPokeFloatState) { min-inline-size:0; max-inline-size:100% }
+#app #spaceHeader #pairPokeFloatText { word-break:break-all }
+#app #spaceHeader #pairPokeFloatState {
+  font-size:.70rem; font-weight:600; line-height:1.35;
+}
+#app #spaceHeader #pairPokeFloatState:empty { display:none }
+#app #spaceHeader .space-poke-float[data-feedback=failed] { --poke-shadow:91 48 43 }
+#app #spaceHeader .space-poke-float[data-feedback=failed] #pairPokeFloatState {
+  color:#fff6ee; text-shadow:0 0 1.25px rgb(var(--poke-shadow) / .94),0 1px 2.6px rgb(var(--poke-shadow) / .76);
+}
+#app #spaceHeader .space-nudge-status:not([hidden]) { display:flex; align-items:flex-start; justify-content:center; gap:5px }
+#app #spaceHeader .space-nudge-status .site-icon {
+  inline-size:.9em; block-size:.9em; margin-block-start:.25em;
+  filter:drop-shadow(0 1px 1px var(--nudge-outline)) drop-shadow(0 0 1px var(--nudge-outline));
+}
+#app #spaceHeader .space-nudge-status[data-kind=error] { --nudge-outline:#662f2a }
+#app #spaceHeader .space-nudge-announcement {
+  position:absolute; inline-size:1px; block-size:1px; padding:0; margin:-1px;
+  clip:rect(0,0,0,0); clip-path:inset(50%); overflow:hidden; white-space:nowrap;
+}
+#app #spaceHeader .space-nudge-status[data-visible]:not([data-visible="false"]) {
+  animation:space-nudge-float var(--nudge-life,2200ms) var(--ease) 1 both;
+}
+@keyframes space-nudge-float {
+  0% { opacity:0; transform:translateY(4px) }
+  12% { opacity:1; transform:translateY(-5px) }
+  23%,82% { opacity:1; transform:none }
+  100% { opacity:0; transform:none }
+}
+@media(max-width:920px) {
+  #app #spaceHeader .space-session :is(#adminLink,#logout) { padding-inline:0; inline-size:44px }
+  #app #spaceHeader .space-session :is(#adminLink,#logout) > span {
+    position:absolute; inline-size:1px; block-size:1px; padding:0; margin:-1px;
+    clip:rect(0,0,0,0); clip-path:inset(50%); overflow:hidden; white-space:nowrap;
+  }
+}
+@media(max-width:740px) {
+  #app #spaceHeader .space-bar:has(> .space-people) {
+    grid-template-columns:minmax(0,1fr) auto; gap:3px 6px;
+  }
+  #app #spaceHeader .space-people { grid-row:1 }
+  #app #spaceHeader .space-session { grid-area:1 / 2 }
+  #app #spaceHeader .space-bar:has(> .space-people) .space-nav { grid-row:2; grid-column:1/-1 }
+  #app #spaceHeader .space-mood-art-right { opacity:.6 }
+  #app #spaceHeader:has(.space-peer:not([hidden])) .space-mood-art-right { opacity:.20 }
+}
+@media(max-width:600px) {
+  #app #spaceHeader .space-people { gap:4px }
+  #app #spaceHeader .space-people :is(#accountIdentityToggle,.space-peer) { gap:5px }
+  #app #spaceHeader .space-people :is(.identity-avatar,.peer-avatar) { inline-size:32px }
+  #app #spaceHeader .space-people :is(#accountIdentityToggle,.space-peer) :is(.identity-online,.peer-online,.peer-mood) { font-size:.67rem }
+}
+@media(max-width:360px) {
+  #app #spaceHeader .space-people:has(> .space-peer:not([hidden])) { --pair-bond-size:14px; column-gap:0 }
+  #app #spaceHeader .space-people:has(> .space-peer:not([hidden])) :is(#accountIdentityToggle,.space-peer) {
+    gap:4px; padding-inline:2px;
+  }
+  #app #spaceHeader .space-people:has(> .space-peer:not([hidden])) :is(.identity-avatar,.peer-avatar) { inline-size:28px }
+  #app #spaceHeader .space-people :is(.identity-online,.peer-online,.peer-mood) { gap:2px }
+  #app #spaceHeader .space-people :is(.identity-online,.peer-online,.peer-mood) :is(svg.site-icon,.mood-art) {
+    inline-size:.8em; block-size:.8em;
+  }
+  #app #spaceHeader .space-peer #accountPeerMood:has(#accountPeerMoodArt:not([hidden])) { gap:2px }
+}
+/* On paired tablets, two cards need their own row before the mobile breakpoint. */
+@media(min-width:741px) and (max-width:1000px) {
+  #app #spaceHeader .space-bar:has(> .space-people > .space-peer:not([hidden])) {
+    grid-template-columns:minmax(0,1fr) auto; gap:4px 8px; padding-block:8px;
+  }
+  #app #spaceHeader:has(.space-peer:not([hidden])) .space-people {
+    grid-area:1 / 1; max-inline-size:32rem;
+  }
+  #app #spaceHeader:has(.space-peer:not([hidden])) .space-session { grid-area:1 / 2 }
+  #app #spaceHeader:has(.space-peer:not([hidden])) .space-nav {
+    grid-row:2; grid-column:1/-1; justify-content:center;
+  }
+  #app #spaceHeader:has(.space-peer:not([hidden])) .space-nav a { min-block-size:44px }
+  #app #spaceHeader:has(.space-peer:not([hidden])) .space-identity { position:static }
+  #app #spaceHeader:has(.space-peer:not([hidden])) .identity-panel {
+    inset-inline-start:28px; inset-inline-end:auto; max-block-size:calc(100dvh - 156px);
+  }
+  #app #spaceHeader:has(.space-peer:not([hidden])) .space-mood-artwork > :is(.space-mood-art-left,.space-mood-art-right) {
+    inset-block:2px auto; block-size:48px;
+  }
+  #app #spaceHeader:has(.space-peer:not([hidden])) .space-mood-art-right { opacity:.20 }
+  #app:has(> #spaceHeader .space-peer:not([hidden])) :is(.space-content section[id],#profile) { scroll-margin-top:116px }
+}
+@media(min-width:1001px) and (max-width:1100px) {
+  #app #spaceHeader .space-people:has(> .space-peer:not([hidden])) :is(#accountIdentityToggle,.space-peer) {
+    gap:4px; padding-inline:2px;
+  }
+  #app #spaceHeader .space-people:has(> .space-peer:not([hidden])) :is(.identity-avatar,.peer-avatar) { inline-size:32px }
+  #app #spaceHeader .space-people:has(> .space-peer:not([hidden])) :is(.identity-online,.peer-online,.peer-mood) { font-size:.67rem }
+  #app #spaceHeader .space-peer #accountPeerMood:has(#accountPeerMoodArt:not([hidden])) { gap:2px }
+}
+@media(prefers-reduced-motion:reduce) {
+  #app #spaceHeader .space-poke-float { transform:none!important; rotate:none!important }
+}
+@media(forced-colors:active) {
+  #app #spaceHeader :is(.space-nudge-status,.space-poke-float) {
+    --nudge-outline:Canvas; color:CanvasText; -webkit-text-stroke-color:Canvas; text-shadow:none;
+  }
+  #app #spaceHeader .space-nudge-status .site-icon { filter:none }
+  #app #spaceHeader .space-poke-float[data-feedback=failed] #pairPokeFloatState { color:CanvasText; text-shadow:none }
+}
+
+/* Shared line icons; the independent mood artwork retains its own palette. */
+#app svg.site-icon:not(.mood-art) {
+  display:inline-block; flex:none; inline-size:1em; block-size:1em;
+  fill:none; stroke:currentColor; stroke-width:1.65; stroke-linecap:round; stroke-linejoin:round;
+  vertical-align:-.125em;
+}
+#app .space-nav a:has(.site-icon) { display:inline-flex; align-items:center; gap:.34em }
+#app .space-icon:has(>.site-icon) { display:grid; place-items:center }
+#app .space-games button > svg.site-icon { position:absolute; inset-block-start:15px; inset-inline-end:14px }
+#app #accountGender:not([hidden]):has(.site-icon) { display:inline-grid; place-items:center }
+#app #accountOnline:has(.site-icon) { display:inline-flex; align-items:center; gap:4px }
+/* Presence colors are independent of the decoration behind the two account cards. */
+#app #spaceHeader {
+  --presence-unknown-ink:#465d58; --presence-unknown-dot:#778883;
+  --presence-online-ink:#175441; --presence-online-dot:#267f5c; --presence-online-halo:#48b77d87;
+  --presence-offline-ink:#36454a; --presence-offline-dot:#303b3a;
+}
+#app #spaceHeader[data-mood-tone=dark] {
+  --presence-unknown-ink:#f8fafb; --presence-unknown-dot:#c3ced0;
+  --presence-online-ink:#eaffeb; --presence-online-dot:#74f3ad; --presence-online-halo:#62e499a0;
+  --presence-offline-ink:#f5fafc; --presence-offline-dot:#20292b;
+  --presence-offline-ring:#ced9da; --presence-offline-rim-width:1px;
+}
+#app #spaceHeader :is(#accountOnline,#accountPeerOnline) {
+  color:var(--presence-ink,var(--presence-unknown-ink));
+}
+#app #spaceHeader :is(#accountOnline,#accountPeerOnline)[data-connected=true] {
+  --presence-ink:var(--presence-online-ink); --presence-dot:var(--presence-online-dot);
+  --presence-effect:drop-shadow(0 0 2px var(--presence-online-halo));
+}
+#app #spaceHeader :is(#accountOnline,#accountPeerOnline)[data-connected=false] {
+  --presence-ink:var(--presence-offline-ink); --presence-dot:var(--presence-offline-dot);
+  --presence-ring:var(--presence-offline-ring,none);
+}
+@media(forced-colors:none) {
+  /* The pale grain in this dark theme can otherwise shine through the hover tint. */
+  #app #spaceHeader[data-mood-theme=rest] .space-peer:has(#accountPeerOnline:not([hidden])[data-connected]):is(:hover,[aria-expanded=true]) {
+    background-color:color-mix(in srgb,var(--mood-base) 92%,var(--mood-ink) 8%);
+  }
+}
+#app #spaceHeader :is(#accountOnline,#accountPeerOnline) > svg.site-icon {
+  color:var(--presence-dot,var(--presence-unknown-dot));
+  filter:var(--presence-effect,none);
+}
+/* At the two tight widths a 5px mark fits the avatar without clipping the state text. */
+@media(max-width:360px), (min-width:1001px) and (max-width:1100px) {
+  #app #spaceHeader .space-peer #accountPeerOnline > svg.site-icon { display:none }
+  #app #spaceHeader .space-peer:has(#accountPeerOnline:not([hidden])[data-connected=true]) {
+    --peer-mark:var(--presence-online-dot); --peer-mark-halo:var(--presence-online-halo);
+  }
+  #app #spaceHeader .space-peer:has(#accountPeerOnline:not([hidden])[data-connected=false]) {
+    --peer-mark:var(--presence-offline-dot);
+    --peer-rim:var(--presence-offline-ring,var(--sheet)); --peer-rim-width:var(--presence-offline-rim-width,.6px);
+  }
+  #app #spaceHeader .space-peer:has(#accountPeerOnline:not([hidden])) .peer-avatar::after {
+    content:""; position:absolute; pointer-events:none; inset-inline-end:4px; inset-block-end:4px;
+    inline-size:5px; block-size:5px; border-radius:50%;
+    background:var(--peer-mark,var(--presence-unknown-dot));
+    box-shadow:0 0 0 var(--peer-rim-width,.6px) var(--peer-rim,var(--sheet)),0 0 2px var(--peer-mark-halo,transparent);
+  }
+}
+@media(forced-colors:active) {
+  #app #spaceHeader :is(#accountOnline,#accountPeerOnline),
+  #app #spaceHeader :is(#accountOnline,#accountPeerOnline) > svg.site-icon { color:CanvasText; filter:none }
+  #app #spaceHeader :is(#accountOnline,#accountPeerOnline)[data-connected=false] { --presence-ring:CanvasText }
+  #app #spaceHeader .space-peer:has(#accountPeerOnline:not([hidden])) .peer-avatar::after {
+    forced-color-adjust:none; background:CanvasText; box-shadow:0 0 0 .6px Canvas;
+  }
+}
+#app #pairLink:has(.relationship-pair-line:not([hidden])) > .pair-entry-icon { display:none }
+@media(max-width:420px) {
+  #app .space-nav a:has(.site-icon) { gap:3px; padding-inline:3px; font-size:.77rem }
+}
+
+#app .space-content { gap:0; padding-top:24px }
 #app .space-kicker { color:var(--clay); font-size:.78rem; letter-spacing:.1em }
 #app h1,#app h2 { font-family:var(--serif); color:var(--deep); letter-spacing:.015em; line-height:1.32 }
-#app h1 { max-width:9.4em; font-size:clamp(2.2rem,4.05vw,3.65rem); white-space:pre-line; text-wrap:balance; margin-top:16px }
-#app .space-intro p { color:#304b4f;max-width:26em;line-height:1.7 }
-#app .space-count { align-self:flex-end; max-width:32%; margin:0 22px 22px 0; border-radius:12px;gap:6px; background:#13333be8; padding:20px 24px;color:white;min-width:200px }
-#app .space-count strong { font:600 clamp(1.8rem,3vw,2.7rem)/1.2 var(--serif); letter-spacing:0 }
-#app .space-count small,#app .space-count p,#app .space-count a { color:#f6f2db;font-size:.82rem;line-height:1.5;border-color:#f6f2db88 }
+#app .space-hero { min-inline-size:0; }
+#app .relationship-hero {
+  position:relative; isolation:isolate; display:grid; place-items:center; min-block-size:clamp(400px,39vw,500px);
+  border-radius:18px; overflow:hidden; overflow:clip; padding:clamp(30px,5vw,62px) clamp(16px,5vw,62px);
+  background:#744855; background-image:radial-gradient(ellipse at 50% 89%,#956271 0%,transparent 70%),linear-gradient(135deg,#6e4454,#422b40);
+  color:#fff9f1; text-align:center;
+}
+#app .relationship-image { position:absolute; inset:0; z-index:-3; inline-size:100%; block-size:100%; object-fit:cover }
+/* Only glyphs receive contrast treatment; the photo beneath remains unfiltered. */
+#app .relationship-inner {
+  position:relative; z-index:1; min-inline-size:0; inline-size:min(100%,650px);
+  display:grid; justify-items:center; gap:clamp(11px,1.7vw,23px);
+  padding:clamp(12px,2vw,24px) clamp(10px,2vw,24px); color:#fff;
+  text-shadow:0 1px 2px #171019d9,0 0 1px #171019b8;
+}
+#app .relationship-hero:has(.relationship-tools) {
+  grid-template-rows:minmax(0,1fr) auto; gap:clamp(10px,1.7vw,20px);
+  padding-block-end:clamp(10px,1.6vw,20px);
+}
+/* Reserve only authorized, populated lanes; never move text over the hero copy. */
+#app #relationshipHero[data-danmaku-tracks] {
+  padding-block-start:max(clamp(30px,5vw,62px),var(--danmaku-space,0px));
+}
+#app #relationshipHero[data-danmaku-tracks]:has(.relationship-tools) {
+  grid-template-rows:minmax(min-content,1fr) auto;
+}
+#app .relationship-hero:has(.relationship-tools) .relationship-inner { align-self:end }
+#app .relationship-tools {
+  display:flex; justify-self:end; align-self:end; justify-content:flex-end;
+  flex-wrap:wrap; gap:6px; max-inline-size:100%; z-index:1; margin-inline-end:calc(clamp(10px,1.6vw,20px) - clamp(16px,5vw,62px));
+}
+#app .relationship-tool {
+  display:inline-flex; align-items:center; justify-content:center; gap:5px;
+  min-inline-size:44px; min-block-size:44px; padding:7px 11px;
+  font:600 .875rem/1.3 "PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+  background:rgba(42,26,42,.81); color:#fffaf5; border:1px solid #fff9f4; border-radius:9px;
+  text-decoration:none; white-space:nowrap;
+}
+#app .relationship-tool[hidden] { display:none }
+#app .relationship-tool[aria-pressed=true] { background:#fff9f4; color:#4c3042; border-color:#fff9f4 }
+#app .relationship-tool:focus-visible { outline:2px solid #fffaf4; outline-offset:2px; box-shadow:0 0 0 4px #48283b }
+#app .relationship-tool svg { inline-size:1rem; block-size:1rem; flex:none; fill:none; stroke:currentColor; stroke-width:1.5; stroke-linecap:round; stroke-linejoin:round }
+@media(hover:hover) {
+  #app .relationship-tool:hover { background:#59364f }
+  #app .relationship-tool[aria-pressed=true]:hover { background:#f9e5ed }
+}
+#app .relationship-pair-line {
+  display:flex; align-items:center; justify-content:center; gap:6px;
+  min-inline-size:0; max-inline-size:100%;
+  font-size:clamp(.78rem,1.3vw,.95rem); line-height:1.55; white-space:nowrap; color:inherit;
+}
+#app .relationship-pair-line[hidden] { display:none }
+#app .relationship-pair-line > :not([aria-hidden=true]) { min-inline-size:0; overflow:hidden; text-overflow:ellipsis }
+#app .relationship-pair-line > [aria-hidden=true] { flex:none; color:#ffc0cf }
+#app .relationship-pair-line a { color:inherit; text-decoration:underline; text-underline-offset:3px }
+#app .relationship-pair-line a:focus-visible { outline-color:#fff7e9 }
+
+#app #relationshipHero #pairLink {
+  display:inline-flex; align-items:center; justify-content:center; gap:6px; max-inline-size:100%;
+  min-block-size:44px; padding:6px 9px; min-inline-size:44px;
+  color:#fff; text-shadow:inherit; background:none; border:1px solid transparent; border-radius:8px;
+  font:600 clamp(.8rem,1.3vw,.95rem)/1.5 "PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+}
+#app #relationshipHero #pairLink:focus-visible { outline-color:#fff7e9 }
+@media(hover:hover) {
+  #app #relationshipHero #pairLink:hover { background:#2c192e42; border-color:#ffeff491 }
+}
+/* Retention is an explicit choice, distinct from the send action. */
+#app #heroDanmakuDialog :is(.hero-danmaku-retention,.hero-danmaku-permanence) {
+  min-inline-size:0; margin:0; padding:5px 9px 8px;
+  border:1px solid #cbd9ce; border-radius:8px; background:#f0f4ec; color:var(--text);
+}
+#app #heroDanmakuDialog :is(label:has(#heroDanmakuPermanent),label:has(input[name=permanent]),label[for=heroDanmakuPermanent]) {
+  display:flex; align-items:center; gap:8px; min-inline-size:0; min-block-size:44px;
+  color:var(--deep); font-weight:650; line-height:1.35;
+}
+#app #heroDanmakuDialog input:is(#heroDanmakuPermanent,[name=permanent])[type=checkbox] {
+  inline-size:18px; block-size:18px; min-inline-size:18px; flex:none; margin:0;
+  padding:0; accent-color:var(--sea);
+}
+#app #heroDanmakuDialog :is(.hero-danmaku-retention,.hero-danmaku-permanence) :is(p,small),
+#app #heroDanmakuDialog :is(#heroDanmakuHelp,#heroDanmakuRetentionHelp,.hero-danmaku-retention-help) {
+  margin:0; color:var(--secondary); font-size:.81rem; line-height:1.52; overflow-wrap:anywhere;
+}
+@media(max-width:380px) {
+  #app #heroDanmakuDialog :is(.hero-danmaku-retention,.hero-danmaku-permanence) { padding-inline:7px }
+}
+
+#app .hero-danmaku-layer {
+  position:absolute; inset:0 0 auto; block-size:max(39%,var(--danmaku-space,0px));
+  z-index:0; pointer-events:none; overflow:hidden; overflow:clip;
+}
+#app .hero-danmaku-message {
+  position:absolute; left:100%; top:var(--lane,7px); inline-size:max-content;
+  padding:4px 10px; border-radius:999px; background:rgba(31,22,35,.79); color:#fff9f5;
+  border:1px solid #fffbf18a; white-space:nowrap;
+  font:600 clamp(.77rem,2.5vw,.88rem)/1.5 "PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+}
+#app .hero-danmaku-message.static { left:12px; max-inline-size:calc(100% - 24px); overflow:hidden; text-overflow:ellipsis }
+@media(prefers-reduced-motion:reduce) {
+  #app .hero-danmaku-message.static {
+    white-space:normal; overflow-wrap:anywhere; text-overflow:clip;
+    padding-block:3px; line-height:1.35;
+    max-block-size:calc(var(--danmaku-space,104px) - 11px);
+  }
+}
+
+/* The hero inscription is not selectable by drag; controls still receive events and focus. */
+#app .relationship-inner :is(#pairLink,#siteSubtitle,#relationshipTimer,#relationshipSince,#relationshipStatus,#welcomeText) {
+  -webkit-user-select:none; user-select:none;
+}
+#app .relationship-inner>*,#app .relationship-inner h1 { margin:0 }
+#app .relationship-inner h1 { color:inherit; max-inline-size:min(100%,24em); font-size:clamp(1.13rem,2.55vw,1.92rem); line-height:1.44; letter-spacing:0; text-wrap:balance; white-space:pre-line; overflow-wrap:anywhere }
+#app .relationship-timer { --number-size:clamp(1.7rem,4.6vw,4.25rem); inline-size:min(100%,552px); display:grid; grid-template-columns:minmax(0,1.42fr) repeat(3,minmax(0,1fr)); align-items:stretch; }
+#app .relationship-timer[hidden] { display:none }
+#app .relationship-timer div { display:grid; justify-items:center; gap:3px; padding:1px 4px; min-inline-size:0 }
+
+#app .relationship-timer strong { display:grid;align-content:center;min-block-size:calc(1.04 * var(--number-size)); font:600 var(--number-size)/1.04 "Cambria","Georgia","Noto Serif SC",serif; font-variant-numeric:tabular-nums lining-nums; letter-spacing:-.025em }
+#app .relationship-timer div:first-child { container-type:inline-size }
+#app .relationship-timer div:first-child strong {
+  font-size:min(var(--number-size),4.35rem);
+  font-size:min(var(--number-size),calc(1.52 * (100cqi - 2px) / var(--day-digits,1))); white-space:nowrap;
+}
+#app .relationship-timer span,#app .relationship-since,#app .relationship-welcome,#app .relationship-status { font-size:clamp(.77rem,1.22vw,.9rem); line-height:1.6; color:inherit }
+#app .relationship-welcome { max-inline-size:27em; text-wrap:balance; overflow-wrap:anywhere }
+#app .relationship-since { font-variant-numeric:tabular-nums; letter-spacing:0 }
+#app .relationship-basis:not([hidden]) { display:block; margin-block-start:3px; font-size:.77rem; line-height:1.45; text-wrap:balance }
+#app .relationship-status { text-wrap:balance }
+/* The A raster retains its original highlights and alpha over the photograph. */
+#app .relationship-hearts {
+  position:absolute; inset:0; z-index:-1; overflow:hidden; overflow:clip; pointer-events:none;
+  mask-image:radial-gradient(ellipse at 50% 61%,transparent 17%,#0004 39%,#000 67%);
+}
+#app .relationship-hearts > span:not(.relationship-bubble) { display:none }
+#app .relationship-bubble {
+  position:absolute; inset:0 auto auto 0; inline-size:var(--bubble-size,48px); block-size:var(--bubble-size,48px);
+  display:block; opacity:0; pointer-events:none; transform-origin:center; isolation:isolate;
+}
+#app .relationship-bubble[hidden] { display:none }
+#app .relationship-bubble[data-depth="far"] { z-index:0 }
+#app .relationship-bubble[data-depth="mid"] { z-index:1 }
+#app .relationship-bubble[data-depth="near"] { z-index:2 }
+#app .relationship-bubble-skin {
+  display:block; inline-size:100%; block-size:100%; object-fit:contain;
+  user-select:none; -webkit-user-drag:none; pointer-events:none;
+}
+#app .relationship-burst { position:absolute; inset:0; display:block; pointer-events:none }
+#app .relationship-wave {
+  display:block; position:absolute; inset:18%; opacity:0; border:1px solid;
+  border-color:#fffaf2dc #c9fcffba #ffc2d2b5 #d9beffb5;
+  border-radius:50%; transform-origin:center;
+}
+#app .relationship-spark {
+  display:block; position:absolute; inset:50% auto auto 50%; translate:-50% -50%;
+  inline-size:clamp(2px,calc(var(--bubble-size,48px) * .062),5px);
+  block-size:clamp(2px,calc(var(--bubble-size,48px) * .062),5px);
+  border-radius:50%; opacity:0; background:#fff9f0;
+  box-shadow:0 0 2px #faf0ff91; transform-origin:center;
+}
+#app .relationship-spark:nth-of-type(2n) { background:#cff6ffe0 }
+#app .relationship-spark:nth-of-type(3n) { background:#ffc6e2dc }
+#app .relationship-spark:nth-of-type(2n+1) { scale:.74 }
+@media(prefers-reduced-motion:reduce) {
+  #app .relationship-burst { display:none }
+}
+
+/* The local profile stays on the same paper and ink as the header and diary. */
+#app .profile-entry {
+  display:inline-flex; align-items:center; justify-content:center; gap:6px; min-block-size:44px;
+  min-inline-size:44px; color:var(--deep); white-space:nowrap;
+}
+#app .profile-entry[aria-current] { background:var(--tide); font-weight:700 }
+#app .profile-page {
+  inline-size:min(820px,calc(100% - 28px)); padding-block:clamp(16px,4vw,48px);
+  color:var(--text); min-inline-size:0;
+}
+#app .profile-page[hidden],#app #spaceHome[hidden] { display:none }
+#app .profile-page h1 { max-inline-size:none; margin:0 0 12px; font-size:clamp(1.55rem,5vw,2.3rem); text-wrap:balance }
+#app .profile-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:clamp(12px,3vw,24px) }
+#app .profile-block {
+  background:var(--sheet); border:1px solid var(--rule); border-radius:12px;
+  padding:clamp(12px,3vw,20px); display:grid; gap:12px; min-inline-size:0; overflow-wrap:anywhere;
+}
+#app .profile-block :is(h2,h3,p) { margin:0; min-inline-size:0 }
+#app .profile-block :is(h2,h3) { color:var(--deep); font-size:clamp(1.05rem,3.8vw,1.3rem) }
+#app .profile-block :is(input,select,textarea) { max-inline-size:100%; min-inline-size:0; min-block-size:44px }
+#app .profile-avatar {
+  inline-size:clamp(54px,10vw,78px); aspect-ratio:1; display:grid; place-items:center; color:var(--deep);
+  background:var(--tide); border:1px solid var(--rule); border-radius:50%; object-fit:cover;
+  font:700 1.2rem/1.1 "PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+}
+#app .profile-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px }
+#app .profile-status { color:var(--secondary); font-size:.875rem; line-height:1.55 }
+#app .profile-block:has(#profileGender) { align-content:start }
+#app #profileGender {
+  display:block; inline-size:100%; min-inline-size:0; max-inline-size:100%; min-block-size:44px;
+  padding:8px 34px 8px 10px; font:500 1rem/1.5 "PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+}
+#app .profile-block:has(#profileGender) label { gap:4px }
+#app .profile-status:empty { display:none }
+#app #profile [hidden],#app #profileGrid[hidden] { display:none }
+#app .profile-heading { display:flex; align-items:start; justify-content:space-between; flex-wrap:wrap; gap:8px 14px; margin-bottom:16px }
+#app .profile-heading p { margin:0; color:var(--secondary); line-break:strict; overflow-wrap:anywhere }
+#app .profile-account-block { grid-column:1/-1 }
+#app .profile-avatar { overflow:hidden }
+#app .profile-avatar img { width:100%; height:100%; min-width:0; object-fit:cover }
+#app #profileAvatarFile { max-width:100%; min-width:0; width:100%; color:var(--secondary); font-size:.875rem }
+#app #profileAvatarFile::file-selector-button {
+  min-height:44px; padding:7px 9px; margin-inline-end:8px; border:1px solid #74918b;
+  border-radius:8px; background:var(--sheet); color:var(--deep); cursor:pointer;
+}
+
+@media(max-width:580px) {
+  #app .profile-grid { grid-template-columns:minmax(0,1fr) }
+  #app .relationship-tools { gap:4px }
+  #app .relationship-tool { padding-inline:8px }
+}
+
 #app .space-button,#app a.space-button { border-radius:var(--radius);padding-inline:18px }
 #app .quiet,#app a.quiet { color:var(--deep);border-color:#74918b;background:#fffdf5d9 }
 #app .quiet:hover { background:var(--tide) }
@@ -154,19 +970,13 @@ body:has(#adminNav) { --pink:var(--sea);--cream:var(--base);--line:var(--rule) }
   #daily button { gap:8px;padding-inline:12px }
   #daily svg { width:32px }
   #daily b { font-size:.91rem }
-  #app .space-hero { background-position:58% center }
 }
 @media(max-width:760px) {
   #app h1 { font-size:clamp(1.7rem,8.8vw,2.3rem) }
   #login { justify-items:center;padding:18px }
-  #app .space-hero { display:block;background-size:auto 330px;background-position:66% bottom;background-repeat:no-repeat }
-  #app .space-hero::before { background:linear-gradient(180deg,#f7f1e2 calc(100% - 330px),transparent calc(100% - 190px)) }
-  #app .space-intro { width:100%;padding:26px 22px 0;margin-bottom:150px }
-  #app .space-count { flex-direction:row;align-items:center;justify-content:start;gap:6px 10px;flex-wrap:wrap;max-width:none;min-width:0;margin:0;border-radius:0;padding:14px 20px }
-  #app .space-count p { order:3;width:100% }
-  #app .space-count a { margin-left:auto }
-  #app .space-count strong { font-size:1.3rem }
-  #app .space-actions { margin-top:16px }
+  #app .relationship-hero { min-block-size:clamp(405px,116vw,480px); --heart-travel:470px; border-radius:14px }
+  #app .relationship-timer { --number-size:clamp(1.35rem,6.8vw,2.8rem); }
+  #app .relationship-inner h1 { max-inline-size:min(100%,19em) }
   #app #daily { grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 0;padding-block:14px }
   #daily button:nth-child(3) { border:0 }
   #daily button { padding:10px 6px }
@@ -176,18 +986,2155 @@ body:has(#adminNav) { --pink:var(--sea);--cream:var(--base);--line:var(--rule) }
   #app .space-content { padding-top:12px }
   #app .space-brand { font-size:1.05rem }
 }
-#app .album-shell { background:#ebede4;border-color:#d4dacd }
-#app .album-cover { background:repeating-linear-gradient(92deg,#fff1 0 1px,transparent 1px 5px),linear-gradient(125deg,#153039,#326269 54%,#173940);border-color:#2f5359 }
-#app .album-cover h3 { font-family:var(--serif) }
-#app .album-position,#app .album-close { color:var(--deep) }
+/* The cover is a clothbound board, not a floating card. Its back remains the first page. */
+/* One album batch gets one inline summary; failed files remain independently retryable. */
+#app #albumUploadFeedback {
+  display:grid; gap:8px; min-inline-size:0; margin-block:8px 14px;
+  padding:10px clamp(10px,2.3vw,16px); border:1px solid #ccdbce; border-radius:9px;
+  background:#eff4ed; color:var(--deep);
+}
+#app #albumUploadFeedback[hidden],#app #albumUploadFeedback [hidden] { display:none }
+#app #albumUploadFeedback :is(p,ul) { margin:0 }
+#app #albumUploadStatus {
+  line-height:1.5; overflow-wrap:anywhere; font-variant-numeric:tabular-nums;
+}
+#app #albumUploadStatus:empty { display:none }
+#app #albumUploadProgress {
+  display:block; inline-size:100%; block-size:8px; margin:0; padding:0;
+  border:0; border-radius:5px; background:#dfe8dc; accent-color:var(--sea); overflow:hidden;
+}
+#app #albumUploadProgress::-webkit-progress-bar { background:#dfe8dc; border-radius:5px }
+#app #albumUploadProgress::-webkit-progress-value { background:var(--sea); border-radius:5px }
+#app #albumUploadProgress::-moz-progress-bar { background:var(--sea); border-radius:5px }
+#app #albumUploadFailures {
+  max-block-size:min(230px,30dvh); padding-inline-start:1.5em; padding-inline-end:6px;
+  overflow:auto; overscroll-behavior:contain; scrollbar-width:thin; color:#703b30;
+  overflow-wrap:anywhere; font-size:.875rem; line-height:1.55;
+}
+#app #albumUploadFailures li + li { margin-block-start:4px }
+#app #albumUploadFeedback:has(#albumUploadFailures:not([hidden])) { border-color:#dfc5b4; background:#fbf1e9 }
+#app .album-upload-actions { display:flex; justify-content:flex-start; gap:8px }
+#app .album-upload-actions:not(:has(button:not([hidden]))) { display:none }
+#app #albumUploadRetry { min-block-size:44px; max-inline-size:100%; white-space:normal }
+
+#app .album-shell { background:transparent; border:0; padding-block:12px }
+/* Warm rose cover linen; the lining and all moving paper stay neutral. */
+#app .album-volume { --album-rose-binding:#8a5264; --album-rose-foot:#ba8692 }
+#app .album-volume[data-book-shape="closed"] .album-leaves { background:var(--album-rose-binding) }
+#app .album-turning:is(.cover-open,.cover-close) > .album-face.front { background:var(--album-rose-foot) }
+@media(min-width:641px) {
+  #app .album-volume::before { transition:background-color 160ms var(--ease) }
+  #app .album-volume:is([data-book-shape="closed"],[data-cover-stage])::before { background-color:var(--album-rose-foot) }
+}
+#app .album-cover {
+  --foil:#f5d9b3; --cover-emblem:#6e3e4e;
+  color:var(--cover-emblem); padding:20px 20px 20px 36px; gap:10px;
+  border-color:#b47e8c; border-radius:8px 12px 12px 8px;
+  background:
+    linear-gradient(90deg,var(--album-rose-binding) 0,#e7b6b94a 2.2%,#73465778 5%,#ffe4c657 6.2%,transparent 8.2%),
+    repeating-linear-gradient(0deg,#ffe9dc12 0 1px,transparent 1px 3px),
+    repeating-linear-gradient(89deg,#53304013 0 1px,transparent 1px 3px),
+    linear-gradient(130deg,#daa0ae 0%,#d8a3af 48%,#d5a0ad 71%,#ce92a4 100%);
+  box-shadow:inset 0 1px 1px #ffedce90,inset 0 -2px 2px #79445663;
+}
+#app .album-cover::before {
+  inset:14px 14px 14px calc(6% + 12px); border:1px solid #f1d5ad91; border-radius:3px;
+  background:
+    url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2026%2026%22%3E%3Cg%20transform%3D%22translate(0%200)%22%20fill%3D%22none%22%20stroke%3D%22%23f5d9b3%22%20stroke-width%3D%221.05%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M1%2023V10Q1%201%2010%201h13M4%2016Q5%206%2016%204M6.5%206.5q6%20.3%206.8%206.8-5.2-.7-6.8-6.8Z%20M4.4%2014.2q2-3.5%206.4-3.4-1.9%204.5-6.4%203.4Z%22%2F%3E%3Cpath%20d%3D%22M15%204.1q2.7-.9%204.7-.6%22%20opacity%3D%22.64%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") left top/25px 25px no-repeat,
+    url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2026%2026%22%3E%3Cg%20transform%3D%22translate(26%2026)%20rotate(180)%22%20fill%3D%22none%22%20stroke%3D%22%23f5d9b3%22%20stroke-width%3D%221.05%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M1%2023V10Q1%201%2010%201h13M4%2016Q5%206%2016%204M6.5%206.5q6%20.3%206.8%206.8-5.2-.7-6.8-6.8Z%20M4.4%2014.2q2-3.5%206.4-3.4-1.9%204.5-6.4%203.4Z%22%2F%3E%3Cpath%20d%3D%22M15%204.1q2.7-.9%204.7-.6%22%20opacity%3D%22.64%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") right bottom/25px 25px no-repeat;
+}
+#app .album-cover::after { content:""; position:absolute; left:4.5%; top:6%; bottom:6%; border-left:1px dashed #f5d9b3a3; pointer-events:none }
+#app .album-cover .album-stamp {
+  width:min(82%,calc(var(--album-leaf-height) * .45)); height:auto; margin:0 0 2px;
+  color:var(--cover-emblem); filter:drop-shadow(0 1px 0 #ffe6c477);
+}
+#app .album-cover .album-stamp [fill="#245055"] { fill:#9c6273 }
+#app .album-cover .album-stamp [fill="currentColor"] { fill:var(--foil) }
+#app .album-cover .album-stamp > path[fill="currentColor"] { stroke:var(--cover-emblem); stroke-width:.85 }
+#app .album-cover h3 { color:#472735; font:600 clamp(1.35rem,3vw,1.9rem)/1.35 var(--serif); text-shadow:0 1px 0 #ffe4c44d; letter-spacing:0 }
+#app .album-cover small { font:500 .78rem/1.5 "PingFang SC","Microsoft YaHei",sans-serif; color:#4d2938; font-variant-numeric:tabular-nums; letter-spacing:0 }
+#app .album-cover .album-open { position:absolute; inset:0; width:100%; height:100%; background:none; border:0; border-radius:inherit; transform:none; -webkit-tap-highlight-color:transparent }
+#app .album-cover .album-open:focus-visible { outline:2px solid #351925; outline-offset:-7px }
+#app .album-volume[data-book-shape="closed"][aria-busy=true] .album-open { cursor:progress }
+#app .album-cover-lining { background:repeating-linear-gradient(60deg,#66594d0a 0 1px,transparent 1px 5px),linear-gradient(90deg,#c7b7a5,#f0eddf 16%,#f4f0df) }
+/* Keep one vertical footprint through cover, spread and the traveling sheet. */
+#app .album-shell { overflow-anchor:none }
+@media(min-width:641px) {
+  #app .album-volume .album-leaves { min-block-size:var(--album-leaf-height) }
+}
+/* Preserve the full cover artwork in half of the compact spread width. */
+@media(max-width:640px) {
+  #app .album-volume .album-cover { padding-inline:clamp(10px,4vw,22px); gap:8px; }
+  #app .album-volume .album-cover h3 { font-size:clamp(1rem,4.7vw,1.4rem); }
+  #app .album-volume .album-cover small { font-size:.72rem; }
+  #app .album-volume .album-cover::before { inset:9px 9px 9px calc(6% + 6px); }
+}
+
+/* Keep the page count centered between two equally wide turn buttons. */
+#app .album-toolbar {
+  --album-turn-slot:clamp(84px,14%,104px);
+  grid-template-columns:var(--album-turn-slot) minmax(0,1fr) var(--album-turn-slot);
+  min-block-size:44px; gap:8px;
+}
+#app .album-toolbar > :is(#albumPrev,#albumNext) {
+  inline-size:100%; min-inline-size:44px; min-block-size:44px; padding-inline:6px; white-space:nowrap;
+}
+/* Album turns: use a translucent paper-neutral native surface and leave geometry intact. */
+#app .album-toolbar > :is(#albumPrev,#albumNext) {
+  color:var(--deep); background:rgb(255 255 255 / .12);
+  border-color:rgb(46 63 60 / .22); border-radius:999px; box-shadow:none;
+}
+#app .album-toolbar > :is(#albumPrev,#albumNext):enabled:hover {
+  background:rgb(255 255 255 / .28); border-color:rgb(46 63 60 / .38);
+}
+#app .album-toolbar > :is(#albumPrev,#albumNext):disabled {
+  opacity:1; color:#58635e; border-color:rgb(46 63 60 / .13);
+}
+#app .album-toolbar > :is(#albumPrev,#albumNext):focus-visible {
+  outline:2px solid var(--deep); outline-offset:2px;
+}
+#app .album-toolbar > :is(#albumPrev,#albumNext)[data-couple-album-glass][data-glass-ready] > canvas[aria-hidden="true"] {
+  opacity:.62; pointer-events:none;
+}
+#app .album-toolbar > :is(#albumPrev,#albumNext)[data-couple-album-glass][data-glass-ready]:disabled > canvas[aria-hidden="true"] {
+  opacity:.32;
+}
+@media(forced-colors:active) {
+  #app .album-toolbar > :is(#albumPrev,#albumNext) {
+    color:ButtonText; background:ButtonFace; border-color:ButtonText;
+  }
+  #app .album-toolbar > :is(#albumPrev,#albumNext):disabled { color:GrayText; border-color:GrayText }
+  #app .album-toolbar > :is(#albumPrev,#albumNext):focus-visible { outline-color:Highlight }
+  #app .album-toolbar > :is(#albumPrev,#albumNext) > canvas[aria-hidden="true"] { display:none }
+}
+/* Nudge only the cover action label; leave the arrow and button footprint in place. */
+#app #albumVolume:is([data-book-shape="closed"],[data-book-shape="opening"]) + .album-toolbar #albumNext #albumNextLabel {
+  position:relative; inset-inline-start:2px;
+}
+#app .album-position {
+  align-items:center; justify-items:center; min-inline-size:0; min-block-size:44px;
+  color:var(--deep);
+}
+#app .album-position #albumPageStatus {
+  min-inline-size:0; max-inline-size:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+@media(max-width:640px) {
+  #app .album-toolbar { --album-turn-slot:80px; gap:5px }
+}
+/* Unselect the printed photograph name, never its edit field or viewer caption. */
+#app .album-photo figcaption > .album-photo-name {
+  flex:1 1 auto; min-inline-size:0;
+  -webkit-user-select:none; user-select:none;
+}
+#app .album-photo figcaption > .album-photo-actions {
+  display:flex; flex:0 0 auto; align-items:center; gap:4px; overflow:visible;
+}
+#app .album-photo-actions .space-icon {
+  display:grid; flex:none; place-items:center; inline-size:44px; block-size:44px;
+  padding:0; font-size:1rem; line-height:1;
+}
+#app .album-photo-actions .space-icon:focus-visible { outline-offset:-3px }
+/* The printed × is ink on the paper; danger styling belongs in its confirmation. */
+#app #memories #albumVolume .album-photo-actions button[data-space-delete=photo] {
+  background:transparent; border-color:transparent; box-shadow:none; color:#655063;
+}
+#app #memories #albumVolume .album-photo-actions button[data-space-delete=photo]:is(:hover,:focus-visible) {
+  color:var(--deep);
+}
+#app #memories #albumVolume .album-photo-actions button[data-space-delete=photo]:focus-visible {
+  outline:2px solid var(--deep); outline-offset:-3px;
+}
+@media(forced-colors:active) {
+  #app #memories #albumVolume .album-photo-actions button[data-space-delete=photo]:focus-visible { outline-color:Highlight }
+}
+/* Local official album upload; a single solid tint lets the renderer paint. */
+/* Album upload uses the same clear official surface as the page-turn buttons.
+   Keep the original control equally legible before the optical layer is ready. */
+#app #memories > .space-heading > button#uploadPhoto {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  max-inline-size: 100%;
+  border: 1px solid rgb(52 49 45 / .22);
+  border-radius: 999px;
+  background: rgb(255 255 255 / .13);
+  color: #353631;
+  box-shadow: none;
+  white-space: nowrap;
+}
+
+#app #memories > .space-heading > button#uploadPhoto:not([data-glass-ready]):enabled:hover {
+  border-color: rgb(52 49 45 / .35);
+  background: rgb(255 255 255 / .26);
+}
+
+#app #memories > .space-heading > button#uploadPhoto:focus-visible {
+  outline: 2px solid #474843;
+  outline-offset: 2px;
+}
+
+#app #memories > .space-heading > button#uploadPhoto[aria-busy="true"] {
+  cursor: progress;
+}
+
+#app #memories > .space-heading > button#uploadPhoto[data-official-album-upload][data-glass-ready]:enabled:active {
+  transform: none;
+}
+
+#app #memories > .space-heading > button#uploadPhoto[data-official-album-upload] > canvas[aria-hidden="true"] {
+  pointer-events: none;
+  /* Reveal the actual background through the neutral optical layer, without
+     dimming or tinting the label (which is not part of this canvas). */
+  opacity: .64;
+}
+
+/* On dark paper the optical layer still shows a share of the dark underlay.
+   Give its painted form deeper ink; the unpainted control instead uses light ink. */
+[data-glass-theme="dark"] #app #memories > .space-heading > button#uploadPhoto[data-glass-ready] {
+  color: #21221f;
+}
+[data-glass-theme="dark"] #app #memories > .space-heading > button#uploadPhoto:not([data-glass-ready]) {
+  border-color: rgb(251 249 244 / .34);
+  background: rgb(255 255 255 / .09);
+  color: #fbf9f4;
+}
+
+[data-glass-theme="dark"] #app #memories > .space-heading > button#uploadPhoto:not([data-glass-ready]):enabled:hover {
+  border-color: rgb(251 249 244 / .53);
+  background: rgb(255 255 255 / .16);
+}
+
+[data-glass-theme="dark"] #app #memories > .space-heading > button#uploadPhoto:focus-visible {
+  outline-color: #fbf9f4;
+}
+
+@media (forced-colors: active) {
+  #app #memories > .space-heading > button#uploadPhoto,
+  [data-glass-theme="dark"] #app #memories > .space-heading > button#uploadPhoto:not([data-glass-ready]),
+  [data-glass-theme="dark"] #app #memories > .space-heading > button#uploadPhoto:not([data-glass-ready]):enabled:hover {
+    /* During an open picker or upload, the ready button cannot be swapped out.
+       Override the ready canvas's transparent host in high contrast only. */
+    border-color: ButtonText !important;
+    background: ButtonFace !important;
+    color: ButtonText;
+  }
+
+  #app #memories > .space-heading > button#uploadPhoto:disabled,
+  [data-glass-theme="dark"] #app #memories > .space-heading > button#uploadPhoto:not([data-glass-ready]):disabled {
+    border-color: GrayText !important;
+    color: GrayText;
+  }
+
+  #app #memories > .space-heading > button#uploadPhoto:focus-visible,
+  [data-glass-theme="dark"] #app #memories > .space-heading > button#uploadPhoto:focus-visible {
+    outline-color: Highlight;
+  }
+
+  #app #memories > .space-heading > button#uploadPhoto[data-official-album-upload] > canvas[aria-hidden="true"] {
+    display: none;
+  }
+}
+
+/* Official top-layer event surface; the original native dialog remains a fallback. */
+#app #timeline #addEvent[data-event-popover-trigger] {
+  position:relative; isolation:isolate; display:inline-flex; flex:none; align-items:center; justify-content:center;
+  min-block-size:44px; max-inline-size:100%; white-space:nowrap;
+  color:#203a40; background-color:#f4eee0; background-image:none;
+  border:1px solid #b2c2b7; border-radius:999px;
+}
+#app #timeline #addEvent[data-event-popover-trigger]:not([data-glass-ready]):enabled:hover { background-color:#ece9dc }
+#app #timeline #addEvent[data-event-popover-trigger][data-glass-anchor]:enabled:active { transform:none }
+#app #timeline #addEvent[data-event-popover-trigger] > span { display:inline-flex; align-items:center; gap:inherit }
+#app #timeline #addEvent[data-event-popover-trigger] svg { flex:none; inline-size:1em; block-size:1em }
+#eventPopover[data-glass-popup] {
+  --event-paper:#fffdf5; --event-ink:#203a40; --event-edge:#a5b7ac;
+  box-sizing:border-box; inline-size:min(360px,calc(100vw - 24px)); max-inline-size:calc(100vw - 24px);
+  padding:14px; border-radius:24px; color:var(--event-ink);
+  translate:var(--timeline-offset-x,0px) var(--timeline-offset-y,0px);
+  -webkit-backdrop-filter:none; backdrop-filter:none;
+}
+/* The official positioner applies the anchor overlap before resolving viewport collisions. */
+#app #timeline #addEvent[data-event-popover-trigger] .sr-only { position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; border:0 }
+#eventPopover[data-glass-popup][data-glass-off] {
+  background:var(--event-paper); border:1px solid var(--event-edge);
+  -webkit-backdrop-filter:none; backdrop-filter:none;
+}
+#eventPopover[data-glass-popup][data-glass-tone=dark]:not([data-glass-off]) { color:#fffaf4 }
+#eventPopover[data-glass-popup] > canvas[aria-hidden=true] { pointer-events:none }
+#eventPopover[data-glass-popup] [data-glass-list] {
+  display:grid; align-content:start; gap:9px; min-inline-size:0; min-block-size:0;
+}
+#eventPopover[data-glass-popup] [data-event-editor-slot] {
+  display:grid; min-inline-size:0; min-block-size:0; max-block-size:min(420px,max(95px,calc(var(--timeline-visible-height,100dvh) - 134px)));
+  overflow:auto; overscroll-behavior:contain; padding:3px;
+  scrollbar-width:thin; scroll-padding:3px;
+}
+@media (max-width: 600px), (max-height: 650px) {
+  #eventPopover[data-glass-popup] [data-event-editor-slot] {
+    max-block-size:max(95px,calc(var(--timeline-visible-height,100dvh) * .5 - 88px));
+  }
+}
+#eventPopover .timeline-glass-heading {
+  display:flex; align-items:center; justify-content:space-between; gap:8px; min-inline-size:0;
+}
+#eventPopover [data-event-popover-close] { display:inline-grid; flex:none; place-items:center }
+#eventPopover [data-event-popover-close] .site-icon { inline-size:16px; block-size:16px; fill:none; stroke:currentColor }
+#eventPopover :is(h2,[data-event-popover-title]) {
+  font:650 1.2rem/1.35 var(--serif,serif); margin:0; color:inherit;
+}
+#eventPopover #eventEditor { display:grid; gap:9px; min-inline-size:0; color:inherit }
+#eventPopover #eventEditor label { display:grid; gap:4px; min-inline-size:0; font-size:.84rem; font-weight:600 }
+#eventPopover #eventEditor :is(input,textarea) {
+  box-sizing:border-box; inline-size:100%; min-inline-size:0; padding:8px 10px;
+  color:var(--event-ink); background:#fffefa; border:1px solid var(--event-edge);
+  border-radius:10px; font-size:16px;
+}
+#eventPopover #eventEditor input { min-block-size:44px }
+#eventPopover #eventEditor textarea { min-block-size:60px; resize:vertical }
+#eventPopover #eventError { margin:0; color:#933d36; overflow-wrap:anywhere }
+#eventPopover[data-glass-tone=dark]:not([data-glass-off]) #eventError { color:#ffddd7 }
+#eventPopover #eventError:empty { display:none }
+#eventPopover #eventEditor button[type=submit] {
+  min-block-size:44px; padding-inline:14px; border:1px solid transparent; border-radius:999px;
+  background:#22545a; color:#fff; white-space:normal;
+}
+#eventPopover #eventEditor button[type=submit]:enabled:hover { background:#1b4349 }
+#eventPopover :is([data-event-popover-close],[data-glass-pick]) {
+  min-block-size:44px; min-inline-size:44px; padding-inline:9px;
+  border-radius:999px; color:inherit; background:transparent;
+}
+#eventPopover :is(button,input,textarea):focus-visible {
+  outline:2px solid #246268; outline-offset:1px;
+}
+@media(prefers-reduced-motion:reduce) {
+  #eventPopover[data-glass-popup] :is([data-event-editor-slot],button,input,textarea) { animation:none; transition:none }
+}
+@media(forced-colors:active) {
+  #app #memories #uploadPhoto[data-official-album-upload],#app #timeline #addEvent[data-event-popover-trigger],
+  #eventPopover[data-glass-popup],#eventPopover #eventEditor button[type=submit] {
+    color:ButtonText; background:ButtonFace; border-color:ButtonText;
+  }
+  #eventPopover :is(button,input,textarea):focus-visible { outline-color:Highlight }
+}
+
+#app #photoRenameDialog {
+  width:min(430px,calc(100% - 24px)); padding:clamp(16px,4vw,26px);
+  max-block-size:calc(100dvh - 24px); overflow:auto;
+}
+#app #photoRenameDialog .space-dialog-head { gap:8px }
+#app #photoRenameDialog .space-dialog-head .space-icon {
+  flex:none; inline-size:44px; block-size:44px; padding:0; font-size:1rem;
+}
+#app #photoRenameForm { min-inline-size:0; gap:12px }
+#app #photoRenameForm label { color:var(--deep); font-weight:600 }
+#app #photoRenameInput { min-block-size:44px; font-size:16px; font-weight:400 }
+#app #photoRenameError { margin:0; color:var(--clay); overflow-wrap:anywhere }
+#app #photoRenameError:empty { display:none }
+#app #photoRenameDialog .photo-rename-actions {
+  display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px;
+}
+#app #photoRenameDialog .photo-rename-actions > button { min-block-size:44px }
+@media(max-width:420px) {
+  #app #photoRenameDialog .photo-rename-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) }
+  #app #photoRenameDialog .photo-rename-actions > button { min-inline-size:0; padding-inline:8px }
+}
+#app .album-photo [data-load] { position:relative }
+#app .album-photo [data-load]::after { content:attr(data-load); position:absolute; inset:0; display:grid; place-items:center; background:#e5ece6; color:var(--secondary); font-size:.85rem }
+@media(hover:hover) {
+  #app .album-open:hover { background:linear-gradient(110deg,#fff4d300 64%,#fff4d30f) }
+}
+
 #app .space-dialog.closing { pointer-events:none }
 @media(max-width:380px) {
   #daily svg { width:26px }
   #daily b { font-size:.84rem }
   #daily small { font-size:.73rem }
   #dailyBody .two { grid-template-columns:minmax(0,1fr) }
-  #app .space-intro { padding-inline:16px }
 }
 @media(prefers-reduced-motion:reduce) {
-  *,*::before,*::after,*::backdrop { animation:none!important;transition:none!important;scroll-behavior:auto!important }
+  *,*::before,*::after,*::backdrop { transition:none!important;scroll-behavior:auto!important }
+  *:not(:where(#albumBook *)),
+  *:not(:where(#albumBook *))::before,
+  *:not(:where(#albumBook *))::after,
+  *::backdrop { animation:none!important }
 }
+
+/* Four diary views on the shared paper sheet. Accent follows the data, not the chrome. */
+#app #dailyDialog {
+  --tool-pad:clamp(12px,3.2vw,20px);
+  --journal-rose:#8b364d; --journal-blue:#265b85; --journal-violet:#674483;
+  --tool-paper:#f2f6f8;
+  padding:var(--tool-pad); font-family:"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+  line-break:strict; overflow-wrap:anywhere; scroll-padding-top:calc(64px + var(--tool-pad));
+}
+#app #dailyDialog .space-dialog-head {
+  position:sticky; top:calc(-1 * var(--tool-pad)); z-index:2;
+  padding-block:8px; margin:-8px 0 8px; background:var(--sheet);
+}
+#app #dailyDialog .space-dialog-head h2 { font-size:clamp(1.25rem,5.4vw,1.5rem); text-wrap:balance }
+#app #dailyDialog .space-icon { width:44px; height:44px; flex:none; font-size:1.35rem; line-height:1 }
+#dailyBody :is(.well,.inline,.two,.line,.stars,.space-event-form,.tool-map,.tool-compare) { min-width:0 }
+#dailyBody :is(h3,h4,b) { text-wrap:balance }
+#dailyBody :is(p,small,label) { line-height:1.6; text-wrap:pretty }
+#dailyBody small { font-size:.8125rem }
+#dailyBody .well { padding:var(--tool-pad); gap:8px }
+#dailyBody .inline > * { min-width:0; max-width:100% }
+#app #dailyBody .space-event-form { gap:12px }
+#app #dailyBody .space-event-form label { gap:4px; font-weight:500 }
+#app #dailyBody :is(input:not([type=hidden]),select) {
+  display:block; width:100%; min-width:0; max-width:100%; min-height:46px;
+  padding:10px; font:400 1rem/1.5 "PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+}
+#app #dailyBody :is(.link,summary) { min-height:44px }
+#app #dailyBody .link + .link { margin-inline-start:8px }
+#dailyBody .line small:empty, #dailyBody .line p:empty { display:none }
+#dailyBody .line small:not(:empty) { margin-top:4px }
+#dailyBody .line small + p { margin-top:4px; white-space:pre-wrap }
+#dailyBody .line:last-child { padding-bottom:0 }
+
+/* A monthly spread: solid dates are records; predictions are never styled as records. */
+#dailyBody .well.tool-calendar { background:#fdf0ef; color:#582c38; gap:12px; font-variant-numeric:tabular-nums }
+#dailyBody .tool-calendar .inline { display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:4px; text-align:center }
+#app #dailyBody .tool-calendar .inline button,
+#app #dailyBody .tool-calendar > button {
+  min-height:44px; padding:6px 8px; font-size:.875rem; background:none;
+  border:1px solid transparent; color:var(--journal-rose); border-radius:8px;
+}
+#dailyBody #cycleMonthTitle { font-size:clamp(.9rem,3.6vw,1.1rem); color:#602d41; line-height:1.4 }
+#dailyBody .tool-calendar small { color:#714654 }
+#dailyBody .tool-cal-grid { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:4px 2px; text-align:center }
+#dailyBody .tool-cal-grid > small { padding-bottom:4px; font-weight:500 }
+#dailyBody .tool-cal-day {
+  display:grid; place-items:center; min-width:0; min-height:clamp(32px,8.5vw,40px);
+  border-radius:8px; font-variant-numeric:tabular-nums; border:1px solid transparent;
+}
+#dailyBody .tool-cal-day.recorded { background:#b44762; color:white; font-weight:700 }
+#dailyBody .tool-cal-day.estimated:not(.recorded) {
+  background:#f4eef9; border:1px dashed #8c6aa6; color:var(--journal-violet); font-weight:600;
+}
+#dailyBody .tool-cal-day[aria-current=date] { outline:2px solid currentColor; outline-offset:-4px; font-weight:700 }
+#app #dailyBody .tool-cal-day > [data-action=cycleDay] {
+  display:grid; place-items:center; align-self:stretch; justify-self:stretch;
+  min-width:0; min-height:30px; margin:0; padding:0; border:0; border-radius:inherit;
+  background:none; color:inherit; font:inherit; font-variant-numeric:tabular-nums;
+}
+#app #dailyBody .tool-cal-day > [data-action=cycleDay][aria-pressed=true] {
+  text-decoration:underline 2px; text-underline-offset:3px; font-weight:700;
+}
+#app #dailyBody .tool-cal-day > [data-action=cycleDay]:focus-visible {
+  outline:2px solid var(--deep); outline-offset:1px; z-index:1;
+}
+#dailyBody #cycleSelection:not([hidden]) {
+  padding:8px 12px; background:#fffc; color:var(--journal-rose); border-radius:8px; font-size:.875rem;
+}
+@media(hover:hover) {
+  #app #dailyBody .tool-cal-day > [data-action=cycleDay]:hover { background:#55233315 }
+}
+#dailyBody .tool-period-readonly {
+  display:grid; gap:12px; min-inline-size:0; overflow-wrap:anywhere;
+}
+#dailyBody .tool-period-readonly :is(p,small,.line) { min-inline-size:0 }
+#dailyBody .tool-period-readonly > h3 { color:var(--journal-rose) }
+#dailyBody .tool-period-readonly .tool-cal-day:not(:has(button)) { cursor:default }
+#dailyBody .tool-period-readonly .line small { line-height:1.65 }
+#app #dailyBody .tool-period-readonly :is(.space-button,.link) { min-block-size:44px }
+#dailyBody .tool-calendar + .well.rose { background:none; padding:0 4px; gap:4px }
+#dailyBody .tool-calendar + .well.rose h3 { color:var(--journal-rose); font-size:1.125rem }
+#dailyBody .tool-calendar + .well.rose button { justify-self:start }
+
+/* A schematic atlas, not a scaled geographical boundary. */
+#dailyBody .tool-map {
+  display:grid; gap:12px; grid-template-columns:minmax(0,1fr); min-width:0;
+  padding:var(--tool-pad); border-radius:12px; background:#eff6fb; color:#214764;
+}
+#dailyBody .tool-provinces {
+  display:grid; grid-template-columns:repeat(9,minmax(0,1fr)); grid-template-rows:repeat(9,auto);
+  gap:clamp(3px,1vw,6px); align-content:center; font-variant-numeric:tabular-nums;
+}
+#app #dailyBody .tool-province {
+  min-width:0; min-height:26px; width:100%; aspect-ratio:1.13; padding:0; margin:0; display:grid;
+  place-items:center; border:1px solid transparent; border-radius:6px;
+  background:#dbe8f1; color:#4a6478; line-height:1.1; font-weight:500;
+  font-size:clamp(.8125rem,3.4vw,.9375rem); white-space:nowrap; opacity:1;
+}
+#app #dailyBody .tool-province:disabled { cursor:default }
+#app #dailyBody .tool-province.lit { background:#336d9c; color:white; font-weight:700; border-color:#28628f }
+#app #dailyBody .tool-province[aria-pressed=true] { background:#19446b; color:white; outline:2px solid #19446b; outline-offset:1px }
+#app #dailyBody .tool-province:focus-visible { outline:3px solid var(--clay); outline-offset:1px; z-index:1 }
+#dailyBody .tool-map-summary {
+  display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 12px;
+  color:#1c4768; font-weight:600; font-variant-numeric:tabular-nums;
+}
+#dailyBody .tool-map-summary span { line-height:1.5; text-wrap:balance }
+#dailyBody .tool-map-summary span + span { color:#3c6078; font-size:.875rem; font-weight:500 }
+#dailyBody .tool-map-summary span:last-child { padding-inline-start:12px; border-inline-start:1px solid #b2cadc }
+#dailyBody details:has(#travelPhoto) { min-width:0; border-block:1px solid var(--rule); padding-inline:4px }
+#dailyBody details:has(#travelPhoto) summary { color:var(--sea) }
+#dailyBody details:has(#travelPhoto) label { margin-block:8px 12px }
+#dailyBody details:has(#travelPhoto) p { font-size:.85rem }
+@media(max-width:500px) {
+  #dailyBody .tool-map-summary span:first-child { flex-basis:100% }
+}
+#dailyBody .tool-map-summary :is(b,strong) { color:#1e537c; font-size:1.25rem }
+#dailyBody .tool-map-note { color:#465f73; font-size:.85rem }
+#dailyBody .trail { overscroll-behavior-inline:contain }
+#dailyBody #placeSearchStatus { font-size:.875rem; color:var(--sea) }
+
+/* Paired scores keep column labels, numeric values and shared 0–10 bars. */
+#dailyBody .well.tool-compare { background:#f3f1f8; gap:8px; color:#393751 }
+#dailyBody .tool-compare h3 { text-align:center; color:#383653; font-size:1.125rem }
+#dailyBody .tool-scores { width:100%; table-layout:fixed; border-collapse:collapse; text-align:center; font-variant-numeric:tabular-nums }
+#dailyBody .tool-scores caption { margin-bottom:8px; color:#635d75; font-size:.8125rem }
+#dailyBody .tool-scores :is(td,th) { padding:8px 4px; vertical-align:middle; font-weight:500 }
+#dailyBody .tool-scores tr > th:first-child { width:23%; font-size:.875rem; color:#554e69 }
+#dailyBody .tool-scores tr > :nth-child(2) { --bar:#417cac; color:var(--journal-blue) }
+#dailyBody .tool-scores tr > :nth-child(3) { --bar:#bb607b; color:var(--journal-rose) }
+#dailyBody .tool-scores thead th { padding-bottom:0; overflow-wrap:anywhere; font-weight:600 }
+#dailyBody .tool-scores tbody tr:first-child { border-bottom:1px solid #ddd8e8 }
+#dailyBody .tool-scores tbody tr:first-child td { font-size:clamp(1.625rem,7vw,2rem); font-weight:700; line-height:1.3; padding:4px 4px 12px }
+#dailyBody .tool-scores tbody tr:not(:first-child) td { padding-inline:8px; font-weight:600 }
+#dailyBody .tool-scores td[style*="--score"]::after {
+  content:""; display:block; width:100%; height:5px; margin-top:4px; border-radius:3px;
+  background:linear-gradient(to right,var(--bar) var(--score),#deddea var(--score));
+}
+#dailyBody .stars { padding:var(--tool-pad); isolation:isolate; font-variant-numeric:tabular-nums }
+#dailyBody .stars svg { z-index:-1; opacity:.28; right:8px; top:4px; width:35% }
+#dailyBody .stars h3 { margin-top:4px; font-size:clamp(1.125rem,5vw,1.4rem); line-height:1.5 }
+#dailyBody .stars p { margin-top:8px }
+#dailyBody .stars + .stars { background:#4a384d; color:#ffd6d9 }
+#dailyBody .stars + .stars :is(p,h3) { color:#fff3f4 }
+
+/* Presence is an explicit first-party timeline, with time strings still selectable. */
+#dailyBody #history .line { padding:16px 0 8px }
+#dailyBody #history h3 { font-size:1.125rem }
+#dailyBody #history .live { color:#1d6855 }
+#dailyBody .tool-day-group { padding:16px 0 0; font-variant-numeric:tabular-nums }
+#dailyBody .tool-day-group h4 { margin:0 0 8px; color:#33556b; font-weight:600; font-size:.9rem }
+#dailyBody .tool-day-group p {
+  position:relative; padding:10px 12px 10px 36px; margin:0; background:var(--tool-paper);
+  color:#264656; border-radius:8px; line-height:1.6;
+}
+#dailyBody .tool-day-group p::before {
+  content:""; position:absolute; top:calc(10px + .8em - 7px); left:12px; width:14px; height:14px;
+  border:1.5px solid var(--sea); border-radius:50%;
+  background:linear-gradient(var(--sea),var(--sea)) 50% 28% / 1.5px 35% no-repeat,
+             linear-gradient(var(--sea),var(--sea)) 68% 54% / 32% 1.5px no-repeat;
+}
+#dailyBody .tool-day-group p + p { margin-top:4px }
+@media (hover:hover) {
+  #app #dailyBody .tool-calendar .inline button:hover,#app #dailyBody .tool-calendar > button:hover { background:#f5dce0 }
+  #app #dailyBody .tool-province.lit:hover { background:#20557c }
+}
+@media (max-width:420px) {
+  #app #dailyDialog { --tool-pad:12px }
+  #app #dailyBody .tool-calendar .inline button { padding-inline:4px }
+  #dailyBody .two:has(input[type=date]) { grid-template-columns:minmax(0,1fr) }
+  #dailyBody .tool-map { padding-inline:8px }
+}
+@media (max-width:360px) {
+  #app #dailyDialog { padding-inline:10px }
+  #dailyBody .tool-provinces { gap:3px }
+  #app #dailyBody .tool-province { border-radius:4px }
+}
+@media (forced-colors:active) {
+  #dailyBody .tool-cal-day.recorded, #app #dailyBody .tool-province.lit { border:2px solid Highlight }
+  #dailyBody .tool-cal-day[aria-current=date] { text-decoration:underline }
+}
+
+/* Shared by the reader and the admin area, independent of either page's theme reset. */
+dialog.site-confirm#siteConfirmDialog {
+  --confirm-paper:#fffdf6; --confirm-ink:#183e47; --confirm-muted:#53696d;
+  --confirm-line:#d7ddd7; --confirm-accent:#23575b; --confirm-accent-hover:#183e47;
+  --confirm-tint:#e4efe8; --confirm-focus:#995132;
+  box-sizing:border-box; width:min(440px,calc(100% - 28px)); max-height:calc(100dvh - 28px);
+  margin:auto; padding:clamp(14px,4vw,24px); overflow:auto; overscroll-behavior:contain;
+  border:1px solid var(--confirm-line); border-radius:14px; background:var(--confirm-paper);
+  color:var(--confirm-ink); box-shadow:0 16px 48px #112d3838; scrollbar-width:none;
+  font:400 .94rem/1.58 "PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+}
+dialog.site-confirm#siteConfirmDialog[open] { display:grid; gap:12px }
+dialog.site-confirm#siteConfirmDialog[hidden] { display:none }
+dialog.site-confirm#siteConfirmDialog[data-variant=danger] {
+  --confirm-accent:#963d34; --confirm-accent-hover:#77302b; --confirm-tint:#f5e8e2;
+}
+dialog.site-confirm#siteConfirmDialog::-webkit-scrollbar { display:none }
+dialog.site-confirm#siteConfirmDialog::backdrop { background:#112a34a8 }
+.site-confirm :is(.site-confirm-header,.site-confirm-heading) {
+  display:flex; align-items:center; gap:12px; min-width:0;
+}
+.site-confirm .site-confirm-icon:not(svg) {
+  display:grid; flex:none; place-items:center; inline-size:44px; block-size:44px;
+  background:var(--confirm-tint); color:var(--confirm-accent); border-radius:9px;
+}
+.site-confirm :is(svg.site-confirm-icon,.site-confirm-icon svg) {
+  display:block; flex:none; inline-size:24px; block-size:24px;
+  fill:none; stroke:currentColor; stroke-width:1.65; stroke-linecap:round; stroke-linejoin:round;
+}
+.site-confirm svg.site-confirm-icon { color:var(--confirm-accent) }
+.site-confirm #siteConfirmTitle {
+  min-width:0; margin:0; color:var(--confirm-ink); text-wrap:balance; overflow-wrap:anywhere;
+  font:700 clamp(1.16rem,5.2vw,1.42rem)/1.3 "Songti SC","STSong","SimSun",serif;
+}
+.site-confirm #siteConfirmCopy {
+  margin:0; color:var(--confirm-muted); overflow-wrap:anywhere; white-space:pre-line;
+}
+.site-confirm :is(#siteConfirmError,#siteConfirmStatus) {
+  margin:0; padding:7px 10px; border-inline-start:2px solid var(--confirm-accent);
+  background:var(--confirm-tint); color:var(--confirm-ink);
+  font-size:.85rem; line-height:1.5; overflow-wrap:anywhere;
+}
+.site-confirm #siteConfirmError { border-color:#963d34; background:#f5e8e2; color:#7a302b }
+.site-confirm :is(#siteConfirmError,#siteConfirmStatus):empty { display:none }
+.site-confirm .site-confirm-actions {
+  display:flex; flex-wrap:wrap; justify-content:flex-end; align-items:stretch; gap:8px;
+  padding-block-start:4px;
+}
+.site-confirm :is(#siteConfirmCancel,#siteConfirmAccept) {
+  box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  min-inline-size:88px; min-block-size:44px; padding:8px 13px; border:1px solid #79928a;
+  border-radius:8px; background:var(--confirm-paper); color:var(--confirm-ink);
+  font:650 .9rem/1.35 "PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+  white-space:normal; overflow-wrap:anywhere; text-align:center; cursor:pointer;
+}
+.site-confirm #siteConfirmAccept { border-color:var(--confirm-accent); background:var(--confirm-accent); color:#fff }
+.site-confirm #siteConfirmCancel:hover:not(:disabled) { background:#e6eee6 }
+.site-confirm #siteConfirmAccept:hover:not(:disabled) { border-color:var(--confirm-accent-hover); background:var(--confirm-accent-hover) }
+.site-confirm :is(#siteConfirmCancel,#siteConfirmAccept):focus-visible { outline:2px solid var(--confirm-focus); outline-offset:2px }
+.site-confirm :is(#siteConfirmCancel,#siteConfirmAccept):disabled { opacity:.6; cursor:default }
+@media(max-width:380px) {
+  .site-confirm .site-confirm-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .site-confirm :is(#siteConfirmCancel,#siteConfirmAccept) { min-inline-size:0 }
+}
+
+/* Begin full official Album GlassButton (two controls only). */
+/* The official GlassButton paints only the two existing album navigation slots. */
+#app .album-toolbar > .album-glass-mount {
+  position:relative; isolation:isolate; min-inline-size:0; min-block-size:44px;
+  inline-size:100%; container:album-turn-slot / inline-size;
+}
+#app .album-toolbar .album-glass-paper {
+  position:absolute; z-index:-1; inset:1px; border-radius:999px; pointer-events:none;
+  background:linear-gradient(135deg,#fffef9,#f3f1e9 48%,#e5e2d8);
+  opacity:.22;
+}
+#app .album-toolbar .album-glass-component {
+  position:relative; inline-size:100%; min-block-size:44px;
+}
+#app .album-toolbar .album-official-button[data-couple-album-full] {
+  position:relative; isolation:isolate; box-sizing:border-box;
+  display:inline-flex; align-items:center; justify-content:center; flex-wrap:nowrap;
+  inline-size:100%; min-inline-size:44px; block-size:44px; min-block-size:44px;
+  padding:0 4px; gap:8px; border:1px solid rgb(46 63 60 / .19); border-radius:999px;
+  color:var(--deep,#183e47); background:rgb(255 255 255 / .13); box-shadow:none;
+  font-size:15px; font-weight:600; line-height:1.12; white-space:nowrap;
+}
+#app .album-toolbar .album-official-button[data-couple-album-full] svg {
+  display:block; flex:none; inline-size:18px; block-size:18px;
+}
+#app .album-toolbar .album-official-button[data-couple-album-full] > canvas[aria-hidden="true"] { pointer-events:none }
+/* Do not stack the old site press transform over the official spring. */
+#app .album-toolbar .album-official-button[data-couple-album-full]:enabled:active { transform:none }
+#app .album-toolbar .album-official-button[data-couple-album-full]:focus-visible {
+  outline:2px solid var(--deep,#183e47); outline-offset:2px;
+}
+#app .album-toolbar .album-official-button[data-couple-album-full]:disabled {
+  opacity:1; color:#58635e; border-color:rgb(46 63 60 / .12); cursor:default;
+}
+#app .album-toolbar .album-official-button[data-couple-album-full]:not([data-glass-ready]):enabled:hover {
+  background:rgb(255 255 255 / .26); border-color:rgb(46 63 60 / .34);
+}
+@container album-turn-slot (inline-size < 94px) {
+  #app .album-toolbar .album-official-button[data-couple-album-full] { gap:4px; padding-inline:3px; font-size:13px }
+  #app .album-toolbar #albumNext.album-official-button[data-couple-album-full] { font-size:12px }
+}
+@media (forced-colors:active) {
+  #app .album-toolbar .album-glass-paper,
+  #app .album-toolbar .album-official-button[data-couple-album-full] > canvas[aria-hidden="true"] { display:none }
+  #app .album-toolbar .album-official-button[data-couple-album-full] {
+    color:ButtonText; background:ButtonFace; border-color:ButtonText;
+  }
+  #app .album-toolbar .album-official-button[data-couple-album-full]:disabled { color:GrayText; border-color:GrayText }
+  #app .album-toolbar .album-official-button[data-couple-album-full]:focus-visible { outline-color:Highlight }
+}
+/* End full official Album GlassButton. */
+
+/* Start official navigation GlassLens (native links retained). */
+/* Official GlassLens on the original five space-navigation links. */
+#app #spaceHeader nav.space-nav[data-space-nav-glass] {
+  --glass-nav-track:rgb(33 45 40 / .057);
+  --glass-nav-hover:rgb(40 63 55 / .075);
+  --glass-nav-edge:rgb(40 63 55 / .105);
+  --glass-nav-pill:color-mix(in srgb,var(--mood-base,#fcf8ef) 34%,#fff 66%);
+  --glass-nav-ring:color-mix(in srgb,var(--mood-ink,var(--deep)) 27%,transparent);
+  --glass-nav-text:var(--mood-ink,var(--deep));
+  position:relative; isolation:isolate; display:flex; flex-wrap:nowrap;
+  justify-self:center; justify-content:center; align-items:center;
+  inline-size:max-content; max-inline-size:100%; min-inline-size:0;
+  min-block-size:44px; padding-inline:4px; gap:4px; border-radius:999px;
+  background:var(--glass-nav-track); box-shadow:none;
+}
+#app #spaceHeader[data-mood-tone="dark"] nav.space-nav[data-space-nav-glass] {
+  --glass-nav-track:rgb(255 255 255 / .082);
+  --glass-nav-hover:rgb(255 255 255 / .024);
+  --glass-nav-edge:rgb(255 255 255 / .15);
+  --glass-nav-pill:color-mix(in srgb,var(--mood-base,#30324c) 91%,#fff 9%);
+  --glass-nav-ring:rgb(255 255 255 / .38);
+}
+#app #spaceHeader nav.space-nav[data-space-nav-glass] > a {
+  position:relative; isolation:isolate; z-index:1; flex:none;
+  box-sizing:border-box; display:inline-flex; flex-wrap:nowrap;
+  align-items:center; justify-content:center; min-block-size:44px; block-size:44px;
+  padding-block:0; border-radius:999px; background:none; box-shadow:none;
+  color:var(--glass-nav-text); font-weight:600;
+  transition:none;
+}
+#app #spaceHeader nav.space-nav[data-space-nav-glass] > a:hover:not([aria-current]) {
+  background:linear-gradient(160deg,rgb(255 255 255 / .032),transparent 58%),var(--glass-nav-hover);
+  box-shadow:inset 0 1px 0 rgb(255 255 255 / .34),inset 0 0 0 1px var(--glass-nav-edge);
+}
+#app #spaceHeader nav.space-nav[data-space-nav-glass] > a[aria-current] {
+  color:var(--glass-nav-text); background:transparent; box-shadow:none;
+}
+#app #spaceHeader nav.space-nav[data-space-nav-glass] > a[aria-current]::after { content:none }
+#app #spaceHeader nav.space-nav[data-space-nav-glass] > a[aria-current]::before,
+#app #spaceHeader nav.space-nav[data-space-nav-glass] > a > .space-nav-glass-marker {
+  position:absolute; z-index:-1; inset:2px 0; border-radius:999px;
+  background:var(--glass-nav-pill); pointer-events:none;
+}
+#app #spaceHeader nav.space-nav[data-space-nav-glass] > a[aria-current]::before {
+  content:""; box-shadow:inset 0 0 0 1px var(--glass-nav-ring),0 1px 3px rgb(18 30 34 / .11);
+}
+#app #spaceHeader nav.space-nav[data-space-nav-glass] > a > .space-nav-glass-marker { opacity:0 }
+#app #spaceHeader nav.space-nav[data-space-nav-glass]:is([data-glass-moving],[data-glass-resting]) > a[aria-current]::before { opacity:0 }
+#app #spaceHeader nav.space-nav[data-space-nav-glass][data-space-nav-dragging],
+#app #spaceHeader nav.space-nav[data-space-nav-glass][data-space-nav-dragging] > a { cursor:grabbing; user-select:none }
+#app #spaceHeader nav.space-nav[data-space-nav-glass] > a:focus-visible {
+  z-index:31; outline:2px solid var(--glass-nav-text); outline-offset:-1px;
+}
+#app #spaceHeader nav.space-nav[data-space-nav-glass] > canvas[data-space-nav-lens] {
+  position:absolute; pointer-events:none;
+}
+@media(max-width:360px) {
+  #app #spaceHeader nav.space-nav[data-space-nav-glass] > a {
+    padding-inline:3px; gap:3px; font-size:.77rem;
+  }
+}
+@media(prefers-reduced-motion:reduce),(forced-colors:active) {
+  #app #spaceHeader nav.space-nav[data-space-nav-glass] > canvas[data-space-nav-lens] { display:none }
+  #app #spaceHeader nav.space-nav[data-space-nav-glass]:is([data-glass-moving],[data-glass-resting]) > a[aria-current]::before { opacity:1 }
+}
+@media(forced-colors:active) {
+  #app #spaceHeader nav.space-nav[data-space-nav-glass] {
+    background:Canvas; color:LinkText; box-shadow:none; outline:none;
+  }
+  #app #spaceHeader nav.space-nav[data-space-nav-glass] > a { color:LinkText }
+  #app #spaceHeader nav.space-nav[data-space-nav-glass] > a[aria-current] {
+    color:HighlightText; background:Highlight; outline:0; forced-color-adjust:none;
+  }
+  #app #spaceHeader nav.space-nav[data-space-nav-glass] > a[aria-current]::before { content:none }
+  #app #spaceHeader nav.space-nav[data-space-nav-glass] > a:focus-visible {
+    outline:2px solid Highlight; outline-offset:1px;
+  }
+  #app #spaceHeader nav.space-nav[data-space-nav-glass] > a[aria-current]:focus-visible {
+    outline-color:CanvasText;
+  }
+}
+/* End official navigation GlassLens. */
+
+
+/* Start official login action and center wave. */
+/* Login only: original geometry and art, official action button, local verification reveal. */
+#login #loginActionSlot {
+  --login-action-rose:#9d4c62;
+  --login-action-hover:#903e55;
+  --login-action-edge:rgb(255 236 238 / .34);
+  --login-action-ink:#fff;
+  position:relative; inline-size:100%; min-inline-size:0; min-block-size:48px;
+  margin-block-start:20px;
+}
+#login #loginActionSlot .login-official-action-root { display:grid; inline-size:100%; min-inline-size:0 }
+#login #loginActionSlot #loginBtn {
+  box-sizing:border-box; position:relative; isolation:isolate; display:inline-flex;
+  align-items:center; justify-content:flex-start; flex-wrap:nowrap;
+  inline-size:100%; min-inline-size:0; block-size:48px; min-block-size:48px;
+  margin:0; padding:0 60px 0 24px; border:0; border-radius:999px;
+  color:var(--login-action-ink); background:var(--login-action-rose);
+  font-size:15px; font-weight:600; line-height:1.2; white-space:nowrap;
+}
+/* Upstream lg geometry: a 24px leading inset, with the droplet flush to the 48px box. */
+#login #loginActionSlot #loginBtn[data-official-login-action][data-state] { padding-inline-start:24px; transition:none }
+/* The official label keeps that inset while it changes state. */
+#login #loginActionSlot #loginBtn[data-official-login-action]:enabled:active { transform:none }
+#login #loginActionSlot #loginBtn:focus-visible {
+  outline:2px solid #fff; outline-offset:3px;
+}
+#login:not(:has(#loginBackground > *)) #loginActionSlot #loginBtn:focus-visible { outline-color:#54283a }
+#login #loginActionSlot #loginBtn[data-official-login-action] > canvas[aria-hidden="true"] { pointer-events:none }
+#login #loginActionSlot #loginBtn[data-official-login-action]::after { content:none }
+#login #loginActionSlot #loginBtn[data-official-login-action] > span:first-of-type {
+  position:relative; box-sizing:content-box; display:inline-flex; overflow:hidden;
+  margin:-16px; padding:16px; min-inline-size:0;
+  transition:width .25s cubic-bezier(.2,.75,.24,1);
+}
+#login #loginActionSlot #loginBtn[data-official-login-action] > span:first-of-type > span:first-child {
+  position:absolute; visibility:hidden; pointer-events:none;
+}
+#login #loginActionSlot #loginBtn[data-official-login-action] > span:nth-of-type(2) { flex:none; transition:width .25s cubic-bezier(.2,.75,.24,1) }
+#login #loginActionSlot #loginBtn [data-glass-fallback] {
+  position:absolute; pointer-events:none; inset-block:8px; inline-size:1px;
+  background:currentColor; opacity:.22;
+}
+#login #loginActionSlot #loginBtn[data-glass-ready] [data-glass-fallback] { visibility:hidden }
+#login #loginActionSlot #loginBtn :is([data-glass-drop],[data-login-fallback-arrow]) {
+  position:absolute; inset-block-start:0; inset-inline-end:0; display:grid; place-items:center;
+  inline-size:48px; block-size:48px; border-radius:50%; pointer-events:none;
+}
+#login #loginActionSlot #loginBtn [data-glass-drop] { transition:translate .25s cubic-bezier(.2,.75,.24,1) }
+#login #loginActionSlot #loginBtn [data-glass-drop] > span { display:flex; align-items:center; justify-content:center }
+#login #loginActionSlot #loginBtn [data-glass-drop] svg { flex:none; inline-size:18px; block-size:18px }
+#login #loginActionSlot #loginBtn:not([data-official-login-action]) {
+  border:0; background:transparent;
+  box-shadow:none;
+}
+#login #loginActionSlot #loginBtn:not([data-official-login-action])::before {
+  content:""; position:absolute; z-index:-1; inset:0 60px 0 0; pointer-events:none;
+  background:var(--login-action-rose); border-radius:inherit;
+  box-shadow:inset 0 0 0 1px var(--login-action-edge);
+}
+#login #loginActionSlot #loginBtn:not([data-official-login-action]) [data-login-fallback-arrow] {
+  background:var(--login-action-rose);
+  box-shadow:inset 0 0 0 1px var(--login-action-edge);
+  font-size:18px; font-weight:400; line-height:1;
+}
+#login #loginActionSlot #loginBtn:not([data-official-login-action]):enabled:hover:is(:focus-visible,:hover)::before,
+#login #loginActionSlot #loginBtn:not([data-official-login-action]):enabled:hover [data-login-fallback-arrow] {
+  background:var(--login-action-hover);
+}
+#login #loginActionSlot #loginBtn[data-official-login-action]:not([data-glass-ready]) { box-shadow:inset 0 0 0 1px var(--login-action-edge) }
+#login #loginActionSlot #loginBtn[data-official-login-action]:not([data-glass-ready]):not([aria-disabled="true"]):hover { background:var(--login-action-hover) }
+#login #loginActionSlot #loginBtn:disabled { opacity:1; cursor:wait }
+#login #loginActionSlot #loginBtn:is(:disabled,[data-state="pending"]) { color:var(--login-action-ink) }
+#login #loginActionSlot #loginBtn:not([data-official-login-action])[aria-busy="true"]::after { content:none }
+#login #loginActionSlot #loginBtn .sr-only {
+  position:absolute; inline-size:1px; block-size:1px; padding:0; margin:-1px; border:0;
+  overflow:hidden; clip:rect(0,0,0,0); clip-path:inset(50%); white-space:nowrap;
+}
+
+/* The actual authenticated page is revealed through a mask, not copied into a bitmap. */
+#login[data-login-turn] {
+  position:fixed; inset:0; z-index:2000; overflow:hidden; pointer-events:none;
+  -webkit-mask-image:radial-gradient(circle at var(--login-wave-x,50%) var(--login-wave-y,50%),
+    transparent max(0px,calc(var(--login-wave-radius,-24px) - 2px)),
+    #000 max(0px,calc(var(--login-wave-radius,-24px) + 2px)));
+  mask-image:radial-gradient(circle at var(--login-wave-x,50%) var(--login-wave-y,50%),
+    transparent max(0px,calc(var(--login-wave-radius,-24px) - 2px)),
+    #000 max(0px,calc(var(--login-wave-radius,-24px) + 2px)));
+}
+#login[data-login-turn] > .box {
+  transform:translateY(var(--login-gather-y,0px)) scale(calc(1 - .075 * var(--login-gather,0)));
+  transform-origin:50% 78%;
+}
+#loginSweep[hidden] { display:none }
+#loginSweep {
+  position:fixed; inset:0; z-index:2001; background-color:transparent; pointer-events:none;
+  opacity:var(--login-wave-alpha,0);
+  --login-rim:var(--login-wave-radius,-24px);
+  background-image:radial-gradient(circle at var(--login-wave-x,50%) var(--login-wave-y,50%),
+    transparent max(0px,calc(var(--login-rim) - 13px)),
+    rgb(176 86 109 / .30) max(0px,calc(var(--login-rim) - 5px)),
+    rgb(251 183 183 / .59) max(0px,calc(var(--login-rim) - 2px)),
+    rgb(255 248 226 / .86) max(0px,var(--login-rim)),
+    rgb(255 226 205 / .31) max(0px,calc(var(--login-rim) + 3px)),
+    transparent max(0px,calc(var(--login-rim) + 10px)));
+}
+@media(prefers-reduced-motion:reduce),(forced-colors:active) {
+  #login[data-login-turn] { -webkit-mask-image:none; mask-image:none }
+  #login[data-login-turn] > .box { transform:none }
+  #loginSweep { display:none }
+  #login #loginActionSlot #loginBtn,
+  #login #loginActionSlot #loginBtn::before,
+  #login #loginActionSlot #loginBtn::after { animation:none; transition:none }
+}
+@media(forced-colors:active) {
+  #login #loginActionSlot #loginBtn:not([data-official-login-action])::before,
+  #login #loginActionSlot #loginBtn:not([data-official-login-action]) [data-login-fallback-arrow] {
+    background:ButtonFace; box-shadow:none; outline:1px solid ButtonText; outline-offset:-1px;
+  }
+  #login #loginActionSlot #loginBtn { color:ButtonText }
+  #login #loginActionSlot #loginBtn:focus-visible { outline-color:Highlight }
+}
+/* End official login action and center wave. */
+
+/* Self-hosted login verification; source: frontend-react/src/login-altcha-style.css. */
+/* Invisible verification intentionally does not reserve a second panel or status row. */
+#login :is(#loginAltchaStatus, [data-login-altcha-mount]) {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  pointer-events: none;
+}
+#login [data-login-altcha-mount][hidden] {
+  display: none;
+}
+
+/* Real label and disabled state are provided by the action, not CSS-generated text. */
+#login #loginActionSlot:is([data-login-verifying], [aria-busy="true"]) #loginBtn {
+  cursor: wait;
+}
+#loginNeedsScript { min-height: 100svh; display: grid; place-content: center; padding: 24px; text-align: center }
+
+/* Floating official login input errors; untouched native fields. */
+/* One original live message, plus its optional official visual layer. */
+#login[data-login-input-errors] {
+  --login-error-fg: #572037;
+  --login-error-bg: rgb(255 242 246 / .97);
+  --login-error-rim: #dfa4b3;
+  --login-error-shadow: 0 4px 12px rgb(60 22 38 / .20);
+}
+
+#login[data-login-input-errors] > .box > :is(#loginError, [data-official-login-error-host]) {
+  position: absolute;
+  z-index: 5;
+  inset-inline-start: var(--login-error-x, 50%);
+  inset-block-start: var(--login-error-y, calc(100% - 13px));
+  translate: -50% 0;
+  box-sizing: border-box;
+  margin: 0;
+  max-inline-size: calc(100% - 28px);
+  pointer-events: none;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+#login[data-login-input-errors] > .box > #loginError,
+#login[data-login-input-errors] [data-official-login-error-host] .login-official-error-pill {
+  box-sizing: border-box;
+  inline-size: max-content;
+  max-inline-size: min(280px, 100%);
+  padding: 5px 11px;
+  border: 1px solid var(--login-error-rim);
+  border-radius: 999px;
+  background: var(--login-error-bg);
+  color: var(--login-error-fg);
+  box-shadow: var(--login-error-shadow);
+  font-size: .8125rem;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+#login[data-login-input-errors] > .box > #loginError {
+  display: block;
+  max-inline-size: min(var(--login-error-max-width, 280px), calc(100% - 28px));
+}
+
+#login[data-login-input-errors] > .box > #loginError:is(:empty, [data-login-error-enhanced]) {
+  inline-size: 1px;
+  block-size: 1px;
+  max-inline-size: 1px;
+  max-block-size: 1px;
+  padding: 0;
+  border: 0;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+#login[data-login-input-errors] > .box > [data-official-login-error-host] {
+  inline-size: min(var(--login-error-max-width, 280px), calc(100% - 28px));
+  block-size: 0;
+}
+
+#login[data-login-input-errors] [data-official-login-error-host] .login-official-error-pill {
+  display: block;
+  margin-inline: auto;
+  text-align: center;
+  pointer-events: none;
+}
+
+#login[data-login-input-errors] [data-official-login-error-host] > div { position:relative; block-size:0 }
+#login[data-login-input-errors] [data-official-login-error-host] .sr-only {
+  position:absolute; inline-size:1px; block-size:1px; clip-path:inset(50%);
+  overflow:hidden; padding:0; border:0; white-space:nowrap;
+}
+#login[data-login-input-errors] [data-official-login-error-host] > div > div[aria-hidden] {
+  position:absolute; inset:0 0 auto; display:grid; justify-items:center; pointer-events:none;
+}
+#login[data-login-input-errors] [data-official-login-error-host] .login-official-error-pill { grid-area:1/1 }
+
+#login[data-login-input-errors] > .box > [data-official-login-error-host][hidden] {
+  display: none;
+}
+
+#login[data-login-input-errors] :is(#username, #password)[aria-invalid="true"] {
+  border-color: #c05c76;
+}
+
+#login[data-login-input-errors]:has(#loginBackground > *) :is(#username, #password)[aria-invalid="true"] {
+  border-color: #ffadbe;
+}
+
+@supports (inset-block-start: anchor(bottom)) {
+  #login[data-login-input-errors] #password { anchor-name: --login-error-password }
+  #login[data-login-input-errors] #loginBtn { anchor-name: --login-error-submit }
+
+  #login[data-login-input-errors] #loginError[data-login-error-anchor="password"] { position-anchor: --login-error-password }
+  #login[data-login-input-errors] #loginError[data-login-error-anchor="loginBtn"] { position-anchor: --login-error-submit }
+  #login[data-login-input-errors] > .box > #loginError[data-login-error-anchor] {
+    inset-inline-start: var(--login-error-x, anchor(center, 50%));
+    inset-block-start: var(--login-error-y, calc(anchor(bottom, calc(100% - 19px)) + 6px));
+  }
+}
+
+/* On a narrow portrait, the answer and action can be only a few pixels apart.
+   The native fallback uses the space below the action rather than covering it. */
+@supports (inset-block-start: anchor(bottom)) {
+  @media (max-width: 380px), (max-height: 440px) {
+    #login[data-login-input-errors] #loginError[data-login-error-anchor="loginMathAnswer"] { position-anchor: --login-error-submit }
+  }
+}
+
+@media (forced-colors: active) {
+  #login[data-login-input-errors] {
+    --login-error-fg: CanvasText;
+    --login-error-bg: Canvas;
+    --login-error-rim: CanvasText;
+    --login-error-shadow: none;
+  }
+  #login[data-login-input-errors] :is(#username, #password)[aria-invalid="true"] {
+    border-color: Mark;
+  }
+}
+
+/* Start shared Liquid Glass system. */
+/* Shared, opt-in glass paint only. Layout, roles, DOM and data stay with each feature. */
+:where([data-glass-page]) {
+  --ui-glass-surface:rgb(255 254 249 / .62);
+  --ui-glass-edge:rgb(36 66 60 / .21);
+  --ui-glass-ink:#1c3a41;
+  --ui-glass-focus:#276168;
+  --ui-glass-pill:999px;
+  --ui-glass-selected:#dceae3;
+  --ui-glass-hover:rgb(255 254 249 / .82);
+  --ui-glass-sheet:#fffdf6;
+  --ui-glass-deep-edge:rgb(36 66 60 / .32);
+  --ui-glass-muted:#536661;
+  --ui-glass-danger:#863b3b;
+  --ui-glass-danger-bg:#f8e7e2;
+  --ui-glass-rim:inset 0 1px 0 rgb(255 255 255 / .56);
+}
+:where([data-glass-page]):where([data-glass-theme=dark],[data-mood-tone=dark]),
+:where([data-glass-theme=dark],[data-mood-tone=dark]) :where([data-glass-page]) {
+  --ui-glass-surface:rgb(255 255 255 / .074);
+  --ui-glass-edge:rgb(255 252 239 / .29);
+  --ui-glass-ink:#f8f5ef;
+  --ui-glass-focus:#fff1bc;
+  --ui-glass-selected:#455368;
+  --ui-glass-hover:rgb(255 255 255 / .12);
+  --ui-glass-sheet:#293740;
+  --ui-glass-deep-edge:rgb(255 252 239 / .40);
+  --ui-glass-muted:#d7e0dd;
+  --ui-glass-danger:#ffece7;
+  --ui-glass-danger-bg:#673f46;
+  --ui-glass-rim:inset 0 1px 0 rgb(255 255 255 / .13);
+}
+
+/* Shared site optics: native controls, fixed local colors, never a live backdrop. */
+:where([data-glass-page],[data-glass-page] dialog,[data-glass-page] .identity-panel) {
+  --couple-rim:rgb(255 255 255 / .64);--couple-shade:rgb(42 76 67 / .06);--couple-edge:rgb(49 78 74 / .26);
+  --couple-focus:#306365;--couple-sheet:#fffcf4;--couple-tint:rgb(255 253 246 / .44);--couple-raised:#fffdf6;
+  --couple-card:linear-gradient(155deg,rgb(255 255 255 / .46),transparent 62%);--couple-ink:#203a40;
+  --couple-capsule:linear-gradient(163deg,var(--couple-rim) 0%,transparent 38%,var(--couple-shade) 100%);
+  --couple-selected:#dcebe3;--couple-danger:#893b43;--couple-danger-surface:#f9e9e6;
+}
+:where([data-glass-page]) :where([data-mood-tone=dark]) {
+  --couple-rim:rgb(255 255 255 / .087);--couple-shade:rgb(0 0 0 / .075);--couple-edge:rgb(255 250 244 / .28);
+  --couple-focus:#fff2ca;--couple-sheet:#2e3a46;--couple-tint:rgb(255 255 255 / .055);--couple-raised:#303d48;
+  --couple-card:linear-gradient(155deg,rgb(255 255 255 / .075),transparent 62%);--couple-ink:#fff8f1;
+  --couple-selected:#49566b;--couple-danger:#ffe5e5;--couple-danger-surface:#67464f;
+}
+@media not (forced-colors:active) {
+:is([data-glass-page=space] :is(#app #accountIdentity #profileEntry),
+[data-glass-page=space] :is(#app #spaceSession > #adminLink),
+[data-glass-page=space] :is(#memories button#albumUploadRetry),
+[data-glass-page=space] :is(#albumVolume button[data-space-rename="photo"]),
+[data-glass-page=space] :is(#photoViewer button#prevPhoto, #photoViewer button#nextPhoto),
+[data-glass-page=space] :is(#photoRenameDialog #photoRenameCancel),
+[data-glass-page=space] :is(#heroDanmakuDialog button[data-close-dialog], #dailyDialog button[data-close-dialog], #photoViewer button[data-close-dialog], #eventDialog button[data-close-dialog], #playDialog button[data-close-dialog]),
+[data-glass-page=space] :is(#siteConfirmDialog #siteConfirmCancel),
+[data-glass-page=admin] :is(header.bar > button#menuToggle),
+[data-glass-page=admin] :is(header.bar > a[href="/"]),
+[data-glass-page=admin] :is(#loadError > button#loadRetry),
+[data-glass-page=admin] :is(#overview .quick > a:is([href="#site"],[href="#users"],[href="#photos"],[href="#content"])),
+[data-glass-page=admin] :is(#database #dbRefresh),
+[data-glass-page=admin] :is(#dbSearch > button.btn:not([id]):not([type])),
+[data-glass-page=admin] :is(#dbSearch > #dbClear),
+[data-glass-page=admin] :is(#database button:is(#dbPrev,#dbNext)),
+[data-glass-page=admin] :is(#usersTable button[data-toggle][data-active]),
+[data-glass-page=admin] :is(#usersTable button[data-reset]),
+[data-glass-page=admin] :is(#siteConfirmDialog > * button#siteConfirmCancel),
+[data-glass-page=space] :is(#profile :is(.profile-heading a.space-button,#profileRetry),#dailyBody button.space-button:not(.danger,.tool-province),#playStage button:is(.space-button,[data-play-choice]),#photoViewer [data-close-dialog],#heroDanmakuDialog #heroDanmakuClose)) { border-color:var(--couple-edge);border-radius:var(--ui-glass-pill,999px);background-color:var(--couple-tint);background-image:var(--couple-capsule);color:var(--couple-ink); }
+:is([data-glass-page=admin] :is(#adminNav > nav.tabs > button[data-tab][aria-controls]),
+[data-glass-page=admin] :is(#dbTables > button[aria-pressed]),
+[data-glass-page=space] :is(#app #accountMoodShare)) { border-color:var(--couple-edge);border-radius:var(--ui-glass-pill,999px);background-color:var(--couple-tint);background-image:var(--couple-capsule); }
+:is([data-glass-page=admin] :is(#adminNav > nav.tabs > button[data-tab][aria-controls]),
+[data-glass-page=admin] :is(#dbTables > button[aria-pressed]),
+[data-glass-page=space] :is(#app #accountMoodShare)):is([aria-current=page],[aria-pressed=true],[aria-selected=true]) { background-color:var(--couple-selected);color:var(--couple-ink); }
+:is([data-glass-page=space] :is(#app #accountMoodForm #accountMoodSave),
+[data-glass-page=space] :is(#overview button#pairLink),
+[data-glass-page=space] :is(#heroDanmakuDialog button#heroDanmakuSend),
+[data-glass-page=space] :is(#memories button#uploadPhoto),
+[data-glass-page=space] :is(#photoRenameDialog #photoRenameSave),
+[data-glass-page=space] :is(#timeline button#addEvent),
+[data-glass-page=space] :is(#eventEditor > button[type="submit"]),
+[data-glass-page=admin] :is(#relationshipForm > .row > button#saveRelationship[type="submit"]),
+[data-glass-page=admin] :is(#site button#saveHeroImage),
+[data-glass-page=admin] :is(#site button#saveSite),
+[data-glass-page=admin] :is(#site button#uploadLogo),
+[data-glass-page=admin] :is(#site button#uploadBackground),
+[data-glass-page=admin] :is(#users button#createUser),
+[data-glass-page=admin] :is(#content button#addEvent),
+[data-glass-page=space] :is(#profile button:is(#profileSaveAvatar,#profileSaveDisplay,#profileSaveGender,#profileSaveAccount),#dailyBody button[type=submit]),
+[data-glass-page=space] :is(#siteConfirmDialog #siteConfirmAccept),
+[data-glass-page=admin] :is(#siteConfirmDialog > * button#siteConfirmAccept)) { border-radius:var(--ui-glass-pill,999px);background-image:linear-gradient(174deg,rgb(255 255 255 / .19),transparent 52%,rgb(0 0 0 / .08)); }
+:is([data-glass-page=space] :is(#app #accountIdentity > #accountIdentityToggle),
+[data-glass-page=space] :is(#app #spaceHeader #partnerIdentity),
+[data-glass-page=space] :is(#app #spaceSession > #logout),
+[data-glass-page=space] :is(#overview button#heroDanmaku),
+[data-glass-page=space] :is(#overview button#heroImageUpload),
+[data-glass-page=space] :is(#login #password + button)) { border-color:var(--couple-edge);box-shadow:inset 0 1px 0 color-mix(in srgb,var(--couple-rim) 53%,transparent); }
+:is([data-glass-page=space] :is(#app #accountIdentity #profileEntry),
+[data-glass-page=space] :is(#app #spaceSession > #adminLink),
+[data-glass-page=space] :is(#memories button#albumUploadRetry),
+[data-glass-page=space] :is(#albumVolume button[data-space-rename="photo"]),
+[data-glass-page=space] :is(#photoViewer button#prevPhoto, #photoViewer button#nextPhoto),
+[data-glass-page=space] :is(#photoRenameDialog #photoRenameCancel),
+[data-glass-page=space] :is(#heroDanmakuDialog button[data-close-dialog], #dailyDialog button[data-close-dialog], #photoViewer button[data-close-dialog], #eventDialog button[data-close-dialog], #playDialog button[data-close-dialog]),
+[data-glass-page=space] :is(#siteConfirmDialog #siteConfirmCancel),
+[data-glass-page=admin] :is(header.bar > button#menuToggle),
+[data-glass-page=admin] :is(header.bar > a[href="/"]),
+[data-glass-page=admin] :is(#loadError > button#loadRetry),
+[data-glass-page=admin] :is(#overview .quick > a:is([href="#site"],[href="#users"],[href="#photos"],[href="#content"])),
+[data-glass-page=admin] :is(#database #dbRefresh),
+[data-glass-page=admin] :is(#dbSearch > button.btn:not([id]):not([type])),
+[data-glass-page=admin] :is(#dbSearch > #dbClear),
+[data-glass-page=admin] :is(#database button:is(#dbPrev,#dbNext)),
+[data-glass-page=admin] :is(#usersTable button[data-toggle][data-active]),
+[data-glass-page=admin] :is(#usersTable button[data-reset]),
+[data-glass-page=admin] :is(#siteConfirmDialog > * button#siteConfirmCancel),
+[data-glass-page=space] :is(#profile :is(.profile-heading a.space-button,#profileRetry),#dailyBody button.space-button:not(.danger,.tool-province),#playStage button:is(.space-button,[data-play-choice]),#photoViewer [data-close-dialog],#heroDanmakuDialog #heroDanmakuClose),
+[data-glass-page=admin] :is(#adminNav > nav.tabs > button[data-tab][aria-controls]),
+[data-glass-page=admin] :is(#dbTables > button[aria-pressed]),
+[data-glass-page=space] :is(#app #accountMoodShare),
+[data-glass-page=space] :is(#app #accountIdentity > #accountIdentityToggle),
+[data-glass-page=space] :is(#app #spaceHeader #partnerIdentity),
+[data-glass-page=space] :is(#app #spaceSession > #logout),
+[data-glass-page=space] :is(#overview button#heroDanmaku),
+[data-glass-page=space] :is(#overview button#heroImageUpload),
+[data-glass-page=space] :is(#login #password + button)):not(:disabled,[aria-disabled=true]):hover { border-color:color-mix(in srgb,var(--couple-edge) 88%,var(--couple-ink)); }
+:is([data-glass-page=space] :is(#app #accountIdentity > .identity-panel),
+[data-glass-page=space] :is(#daily > button[data-tool="period"]),
+[data-glass-page=space] :is(#daily > button[data-tool="place"]),
+[data-glass-page=space] :is(#daily > button[data-tool="sign"]),
+[data-glass-page=space] :is(#daily > button[data-tool="presence"]),
+[data-glass-page=space] :is(#play .space-games > button[data-play="match"]),
+[data-glass-page=space] :is(#play .space-games > button[data-play="date"]),
+[data-glass-page=space] :is(#play .space-games > button[data-play="talk"]),
+[data-glass-page=space] :is(#profileGrid > .profile-block),
+[data-glass-page=admin] :is(main.layout .card:not(.photo)),
+[data-glass-page=space] :is(#app dialog.space-dialog:not(.space-viewer)),
+[data-glass-page=space] :is(#siteConfirmDialog),
+[data-glass-page=admin] :is(dialog#siteConfirmDialog)) { border-color:var(--couple-edge);background-image:var(--couple-card); }
+[data-glass-page=admin] #overview .cards [data-admin-official-stat-card].official-admin-stat-card { background-image:none!important; background-color:#fffcf5; }
+[data-glass-page=space] #play .space-games > button[data-official-play-card] { background-image:none!important; }
+[data-glass-page=space] #play .space-games > button[data-official-play-card] [data-play-glass-content] { display:contents; font:inherit; color:inherit; }
+[data-glass-page=space] #play .space-games > button[data-official-play-card]:focus-visible { outline:2px solid var(--couple-focus);outline-offset:3px; }
+[data-glass-page=space] #play .space-games > button[data-official-play-card] [data-play-glass-content] > svg.site-icon { position:absolute; inset-block-start:15px; inset-inline-end:14px; }
+:is([data-glass-page=space] :is(#app dialog.space-dialog:not(.space-viewer)),
+[data-glass-page=space] :is(#siteConfirmDialog),
+[data-glass-page=admin] :is(dialog#siteConfirmDialog)) { background-color:var(--couple-raised); }
+:is([data-glass-page=admin] :is(#dbSearch > #dbQuery),
+[data-glass-page=admin] :is(#dbSearch > select#dbField),
+[data-glass-page=admin] :is(#dbSearch > #dbValue),
+[data-glass-page=admin] :is(#database select#dbSize),
+[data-glass-page=admin] :is(#relationshipForm input#relationshipInput[type="datetime-local"]),
+[data-glass-page=admin] :is(#relationshipForm input#relationshipZone[list="heroZones"]),
+[data-glass-page=admin] :is(#site input:is(#sTitle,#sWelcome,#sSubtitle)),
+[data-glass-page=admin] :is(#users input:is(#newUser,#newName)),
+[data-glass-page=admin] :is(#users input#newPass[type="password"]),
+[data-glass-page=admin] :is(#content input:is(#eventTitle,#eventNote)),
+[data-glass-page=admin] :is(#content input#eventDate[type="date"]),
+[data-glass-page=space] :is(#accountMoodCustom,#profile form :is(input,textarea,select),#heroDanmakuText,#photoRenameInput,#eventEditor :is(input,textarea,select),#dailyBody :is(input:not([type=checkbox],[type=radio],[type=file]),select,textarea),#eventOrder,#photoPeriod)) { border-color:var(--couple-edge);background-color:var(--couple-sheet);background-image:linear-gradient(180deg,var(--couple-shade),transparent 60%);caret-color:currentColor; }
+:is([data-glass-page=space] :is(#login :is(#username,#password))) { box-shadow:inset 0 1px 0 rgb(255 255 255 / .2); }
+:is([data-glass-page=space] :is(#heroDanmakuPermanent,#dailyBody input[type=checkbox])) { accent-color:#347261; }
+:is([data-glass-page=admin] :is(#site input#heroImageFile[type="file"]),
+[data-glass-page=admin] :is(#site input#logoFile[type="file"]),
+[data-glass-page=admin] :is(#site input#backgroundFile[type="file"]),
+[data-glass-page=space] :is(#profileAvatarFile))::file-selector-button { border-color:var(--couple-edge);border-radius:999px;background-color:var(--couple-tint);background-image:var(--couple-capsule);color:var(--couple-ink); }
+:is([data-glass-page=admin] :is(#database details > summary),
+[data-glass-page=space] :is(#dailyBody details > summary)) { border-radius:.65rem; }
+:is([data-glass-page=admin] :is(#database details > summary),
+[data-glass-page=space] :is(#dailyBody details > summary)):hover { background-image:var(--couple-card); }
+:is([data-glass-page=space] :is(#events .space-badge,#accountMoodExpiry),
+[data-glass-page=admin] :is(#usersTable .badge)) { border-radius:999px;background-image:var(--couple-capsule); }
+:is([data-glass-page=space] :is(#heroDanmakuDialog button#heroDanmakuRemovePermanent),
+[data-glass-page=space] :is(#albumVolume button[data-space-delete="photo"]),
+[data-glass-page=space] :is(#events button[data-space-delete="event"]),
+[data-glass-page=admin] :is(#relationshipForm > .row > button#clearRelationship),
+[data-glass-page=admin] :is(#site button#clearHeroImage),
+[data-glass-page=admin] :is(#usersTable button[data-delete]),
+[data-glass-page=admin] :is(#photoGrid button[data-photo]),
+[data-glass-page=admin] :is(#eventsTable button[data-event]),
+[data-glass-page=space] :is(#profileRemoveAvatar,#dailyBody button.danger)) { border-color:color-mix(in srgb,var(--couple-danger) 35%,transparent);border-radius:999px;background-color:var(--couple-danger-surface);color:var(--couple-danger); }
+:is([data-glass-page=space] :is(#toast[role="status"]),
+[data-glass-page=admin] :is(#toast[role=status])) { border-radius:.8rem;box-shadow:inset 0 1px 0 rgb(255 255 255 / .24),0 10px 28px rgb(24 40 40 / .18); }
+:is([data-glass-page=space] :is(#app #accountIdentity #profileEntry),
+[data-glass-page=space] :is(#app #spaceSession > #adminLink),
+[data-glass-page=space] :is(#memories button#albumUploadRetry),
+[data-glass-page=space] :is(#albumVolume button[data-space-rename="photo"]),
+[data-glass-page=space] :is(#photoViewer button#prevPhoto, #photoViewer button#nextPhoto),
+[data-glass-page=space] :is(#photoRenameDialog #photoRenameCancel),
+[data-glass-page=space] :is(#heroDanmakuDialog button[data-close-dialog], #dailyDialog button[data-close-dialog], #photoViewer button[data-close-dialog], #eventDialog button[data-close-dialog], #playDialog button[data-close-dialog]),
+[data-glass-page=space] :is(#siteConfirmDialog #siteConfirmCancel),
+[data-glass-page=admin] :is(header.bar > button#menuToggle),
+[data-glass-page=admin] :is(header.bar > a[href="/"]),
+[data-glass-page=admin] :is(#loadError > button#loadRetry),
+[data-glass-page=admin] :is(#overview .quick > a:is([href="#site"],[href="#users"],[href="#photos"],[href="#content"])),
+[data-glass-page=admin] :is(#database #dbRefresh),
+[data-glass-page=admin] :is(#dbSearch > button.btn:not([id]):not([type])),
+[data-glass-page=admin] :is(#dbSearch > #dbClear),
+[data-glass-page=admin] :is(#database button:is(#dbPrev,#dbNext)),
+[data-glass-page=admin] :is(#usersTable button[data-toggle][data-active]),
+[data-glass-page=admin] :is(#usersTable button[data-reset]),
+[data-glass-page=admin] :is(#siteConfirmDialog > * button#siteConfirmCancel),
+[data-glass-page=space] :is(#profile :is(.profile-heading a.space-button,#profileRetry),#dailyBody button.space-button:not(.danger,.tool-province),#playStage button:is(.space-button,[data-play-choice]),#photoViewer [data-close-dialog],#heroDanmakuDialog #heroDanmakuClose),
+[data-glass-page=admin] :is(#adminNav > nav.tabs > button[data-tab][aria-controls]),
+[data-glass-page=admin] :is(#dbTables > button[aria-pressed]),
+[data-glass-page=space] :is(#app #accountMoodShare),
+[data-glass-page=space] :is(#app #accountMoodForm #accountMoodSave),
+[data-glass-page=space] :is(#overview button#pairLink),
+[data-glass-page=space] :is(#heroDanmakuDialog button#heroDanmakuSend),
+[data-glass-page=space] :is(#memories button#uploadPhoto),
+[data-glass-page=space] :is(#photoRenameDialog #photoRenameSave),
+[data-glass-page=space] :is(#timeline button#addEvent),
+[data-glass-page=space] :is(#eventEditor > button[type="submit"]),
+[data-glass-page=admin] :is(#relationshipForm > .row > button#saveRelationship[type="submit"]),
+[data-glass-page=admin] :is(#site button#saveHeroImage),
+[data-glass-page=admin] :is(#site button#saveSite),
+[data-glass-page=admin] :is(#site button#uploadLogo),
+[data-glass-page=admin] :is(#site button#uploadBackground),
+[data-glass-page=admin] :is(#users button#createUser),
+[data-glass-page=admin] :is(#content button#addEvent),
+[data-glass-page=space] :is(#profile button:is(#profileSaveAvatar,#profileSaveDisplay,#profileSaveGender,#profileSaveAccount),#dailyBody button[type=submit]),
+[data-glass-page=space] :is(#siteConfirmDialog #siteConfirmAccept),
+[data-glass-page=admin] :is(#siteConfirmDialog > * button#siteConfirmAccept),
+[data-glass-page=admin] :is(#dbSearch > #dbQuery),
+[data-glass-page=admin] :is(#dbSearch > select#dbField),
+[data-glass-page=admin] :is(#dbSearch > #dbValue),
+[data-glass-page=admin] :is(#database select#dbSize),
+[data-glass-page=admin] :is(#relationshipForm input#relationshipInput[type="datetime-local"]),
+[data-glass-page=admin] :is(#relationshipForm input#relationshipZone[list="heroZones"]),
+[data-glass-page=admin] :is(#site input:is(#sTitle,#sWelcome,#sSubtitle)),
+[data-glass-page=admin] :is(#users input:is(#newUser,#newName)),
+[data-glass-page=admin] :is(#users input#newPass[type="password"]),
+[data-glass-page=admin] :is(#content input:is(#eventTitle,#eventNote)),
+[data-glass-page=admin] :is(#content input#eventDate[type="date"]),
+[data-glass-page=space] :is(#accountMoodCustom,#profile form :is(input,textarea,select),#heroDanmakuText,#photoRenameInput,#eventEditor :is(input,textarea,select),#dailyBody :is(input:not([type=checkbox],[type=radio],[type=file]),select,textarea),#eventOrder,#photoPeriod),
+[data-glass-page=space] :is(#heroDanmakuPermanent,#dailyBody input[type=checkbox]),
+[data-glass-page=admin] :is(#database details > summary),
+[data-glass-page=space] :is(#dailyBody details > summary),
+[data-glass-page=space] :is(#heroDanmakuDialog button#heroDanmakuRemovePermanent),
+[data-glass-page=space] :is(#albumVolume button[data-space-delete="photo"]),
+[data-glass-page=space] :is(#events button[data-space-delete="event"]),
+[data-glass-page=admin] :is(#relationshipForm > .row > button#clearRelationship),
+[data-glass-page=admin] :is(#site button#clearHeroImage),
+[data-glass-page=admin] :is(#usersTable button[data-delete]),
+[data-glass-page=admin] :is(#photoGrid button[data-photo]),
+[data-glass-page=admin] :is(#eventsTable button[data-event]),
+[data-glass-page=space] :is(#profileRemoveAvatar,#dailyBody button.danger)):focus-visible { outline:2px solid var(--couple-focus);outline-offset:2px; }
+}
+/* End shared Liquid Glass system. */
+
+
+/* Account disclosure: official optics, original native form. */
+/* Optics never live inside the account form's scroll container. */
+#app #spaceHeader:has(#accountIdentity[data-account-glass-enhanced]) {
+  --account-glass-paper: rgb(255 253 246 / .88);
+  --account-glass-edge: color-mix(in srgb, var(--mood-ink, var(--deep)) 24%, #fffdf6);
+}
+#app #spaceHeader[data-mood-tone="dark"]:has(#accountIdentity[data-account-glass-enhanced]) {
+  /* Dark selects the optical rim; the form still reads on warm paper. */
+  --account-glass-paper: rgb(251 247 238 / .92);
+  --account-glass-edge: color-mix(in srgb, var(--mood-base, #5b587f) 36%, #fff9ed);
+}
+#app #accountIdentity[data-account-glass-enhanced] > #accountIdentityToggle {
+  position: relative;
+  isolation: isolate;
+}
+#app #accountIdentity[data-account-glass-enhanced] > #accountIdentityToggle > [data-account-glass-origin] {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  display: block;
+  isolation: isolate;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  pointer-events: none !important;
+  user-select: none;
+}
+
+#app #spaceHeader > [data-account-glass-clip] {
+  position: absolute;
+  z-index: 4;
+  box-sizing: border-box;
+  left: var(--account-glass-clip-x, 0px);
+  top: var(--account-glass-clip-y, 0px);
+  width: var(--account-glass-clip-w, 0px);
+  height: var(--account-glass-clip-h, 0px);
+  border-radius: var(--account-glass-clip-radius, 12px);
+  opacity: var(--account-glass-clip-alpha, 0);
+  overflow: hidden;
+  overflow: clip;
+  contain: paint;
+  isolation: isolate;
+  pointer-events: none !important;
+  user-select: none;
+}
+#app #spaceHeader > [data-account-glass-clip] > [data-account-glass-surface] {
+  position: absolute;
+  z-index: 0;
+  inset: 0;
+  display: block;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  color: inherit;
+  pointer-events: none !important;
+  user-select: none;
+}
+#app #spaceHeader > [data-account-glass-clip] > [data-account-glass-surface][data-glass-off] {
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+#app #spaceHeader > [data-account-glass-clip] [data-glass-card-shadow] {
+  /* Keep the original panel's one shadow, not a second canvas halo. */
+  visibility: hidden;
+}
+#app #spaceHeader > [data-account-glass-clip] canvas,
+#app #accountIdentity[data-account-glass-enhanced] [data-account-glass-origin] > canvas[aria-hidden="true"] {
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  #app #spaceHeader:has(#accountIdentity[data-account-glass-enhanced][data-account-glass-visible]) > [data-account-glass-clip] {
+    background-color: var(--account-glass-paper);
+  }
+  #app #spaceHeader:has(> [data-account-glass-clip]:not([hidden])) #accountIdentity[data-account-glass-enhanced][data-account-glass-visible] > .identity-panel {
+    background-color: transparent;
+    border-color: var(--account-glass-edge);
+  }
+}
+#app #spaceHeader > [data-account-glass-clip][hidden] {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  #app #spaceHeader > [data-account-glass-clip],
+  #app #accountIdentity[data-account-glass-enhanced] > #accountIdentityToggle > [data-account-glass-origin] {
+    display: none;
+  }
+}
+
+/* Keep a fully open short-screen menu inside the viewport in every motion mode. */
+@media (max-width: 740px) and (max-height: 420px) {
+  #app #spaceHeader #accountIdentity > .identity-panel {
+    max-block-size: max(72px, calc(100dvh - 134px));
+  }
+}
+
+/* Local sender feedback only. */
+/* Personal click feedback only; leave the receiver and failure detail unchanged. */
+@media (forced-colors: none) {
+  #app #spaceHeader #pairPokeFloat > #pairPokeFloatText {
+    color: #832447;
+    text-shadow:
+      0 .75px 1px rgb(255 241 247 / .80),
+      0 -.45px .95px rgb(255 248 251 / .68),
+      0 0 2.6px rgb(255 237 246 / .42);
+  }
+
+  #app #spaceHeader[data-mood-tone="dark"] #pairPokeFloat > #pairPokeFloatText {
+    color: #ffd0df;
+    text-shadow:
+      0 .85px 1px rgb(48 18 35 / .94),
+      0 -.45px .9px rgb(48 18 35 / .78),
+      0 0 2.75px rgb(48 18 35 / .48);
+  }
+}
+
+/* Photo and timeline dismiss affordances; keep original confirmations. */
+/* Keep the two destructive actions in their original slots and confirmation flow. */
+#app :is(#memories #albumVolume .album-photo-actions > button[data-space-delete="photo"],
+         #timeline #events .space-event > button[data-space-delete="event"]) {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  flex: none;
+  box-sizing: border-box;
+  inline-size: 44px;
+  min-inline-size: 44px;
+  block-size: 44px;
+  min-block-size: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: none;
+  color: #40545a;
+  font-size: 20px;
+  font-weight: 400;
+  line-height: 1;
+  touch-action: manipulation;
+  transition: opacity 150ms ease-out;
+}
+
+/* A small optical face, not a smaller hit area. No scene/album-image sampling. */
+#app :is(#memories #albumVolume .album-photo-actions > button[data-space-delete="photo"],
+         #timeline #events .space-event > button[data-space-delete="event"])::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 8px;
+  border: 1px solid rgb(58 78 83 / .29);
+  border-radius: 50%;
+  background: rgb(255 254 249 / .62);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / .85), 0 1px 3px rgb(34 54 58 / .11);
+  pointer-events: none;
+}
+
+#app :is(#memories #albumVolume .album-photo-actions > button[data-space-delete="photo"],
+         #timeline #events .space-event > button[data-space-delete="event"]) > svg.site-icon {
+  inline-size: 14px;
+  block-size: 14px;
+  pointer-events: none;
+}
+
+#app :is(#memories #albumVolume .album-photo-actions > button[data-space-delete="photo"],
+         #timeline #events .space-event > button[data-space-delete="event"]):is(:hover, :focus-visible, :active) {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: #20454c;
+}
+
+#app :is(#memories #albumVolume .album-photo-actions > button[data-space-delete="photo"],
+         #timeline #events .space-event > button[data-space-delete="event"]):is(:hover, :focus-visible, :active)::before {
+  border-color: rgb(38 67 73 / .48);
+  background: rgb(255 254 249 / .85);
+}
+
+#app :is(#memories #albumVolume .album-photo-actions > button[data-space-delete="photo"],
+         #timeline #events .space-event > button[data-space-delete="event"]):enabled:active {
+  transform: none;
+}
+
+#app :is(#memories #albumVolume .album-photo-actions > button[data-space-delete="photo"],
+         #timeline #events .space-event > button[data-space-delete="event"]):focus-visible {
+  outline: 2px solid #235a60;
+  outline-offset: -4px;
+}
+
+#app #memories #albumVolume { --album-dismiss-at-rest: 1 }
+
+/* Opacity leaves the original button in tab order. Touch/hybrid always expose it. */
+@media (hover: hover) and (pointer: fine) {
+  #app #memories #albumVolume { --album-dismiss-at-rest: 0 }
+  #app #memories #albumVolume .album-photo:not(:hover, :focus-within) .album-photo-actions > button[data-space-delete="photo"],
+  #app #timeline #events .space-event:not(:hover, :focus-within) > button[data-space-delete="event"] {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+@media (any-pointer: coarse), (forced-colors: active) {
+  #app #memories #albumVolume { --album-dismiss-at-rest: 1 }
+  #app #memories #albumVolume .album-photo:not(:hover, :focus-within) .album-photo-actions > button[data-space-delete="photo"],
+  #app #timeline #events .space-event:not(:hover, :focus-within) > button[data-space-delete="event"] {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #app :is(#memories #albumVolume .album-photo-actions > button[data-space-delete="photo"],
+           #timeline #events .space-event > button[data-space-delete="event"]) { transition: none }
+}
+
+@media (forced-colors: active) {
+  #app :is(#memories #albumVolume .album-photo-actions > button[data-space-delete="photo"],
+           #timeline #events .space-event > button[data-space-delete="event"]) {
+    color: ButtonText;
+  }
+  #app :is(#memories #albumVolume .album-photo-actions > button[data-space-delete="photo"],
+           #timeline #events .space-event > button[data-space-delete="event"]):is(:hover, :focus-visible, :active)::before,
+  #app :is(#memories #albumVolume .album-photo-actions > button[data-space-delete="photo"],
+           #timeline #events .space-event > button[data-space-delete="event"])::before {
+    background: ButtonFace;
+    border-color: ButtonText;
+    box-shadow: none;
+  }
+  #app :is(#memories #albumVolume .album-photo-actions > button[data-space-delete="photo"],
+           #timeline #events .space-event > button[data-space-delete="event"]):focus-visible {
+    outline-color: Highlight;
+  }
+}
+
+/* Start generated pair heartbeat surface. Source: frontend-react/src/pair-link.css. */
+/* A matched glass pair around the existing account controls, not around the photos. */
+#app #spaceHeader:has(#spacePairBond:not([hidden]) > [data-pair-heartbeat]) {
+  --pair-glass-fill: color-mix(in srgb, var(--mood-base, var(--base)) 78%, rgb(243 177 198 / .48));
+  --pair-glass-raised: color-mix(in srgb, var(--mood-base, var(--base)) 83%, #edb0c4);
+  --pair-glass-rim: rgb(146 66 90 / .22);
+  --pair-glass-shine: rgb(255 253 250 / .46);
+  --pair-thread: #a95570;
+}
+#app #spaceHeader[data-mood-tone="dark"]:has(#spacePairBond:not([hidden]) > [data-pair-heartbeat]) {
+  --pair-glass-fill: color-mix(in srgb, var(--mood-base, #5b587f) 90%, #e8a7be);
+  --pair-glass-raised: color-mix(in srgb, var(--mood-base, #5b587f) 88%, #e8a7be);
+  --pair-glass-rim: rgb(255 212 230 / .25);
+  --pair-glass-shine: rgb(255 232 242 / .23);
+  --pair-thread: #f2b9ce;
+}
+#app #spaceHeader:has(#spacePairBond:not([hidden]) > [data-pair-heartbeat]) :is(#accountIdentityToggle, #partnerIdentity) {
+  border-radius: 999px;
+  background-color: var(--pair-glass-fill);
+  box-shadow: inset 0 0 0 1px var(--pair-glass-rim), inset 0 1px 0 var(--pair-glass-shine);
+}
+#app #spaceHeader:has(#spacePairBond:not([hidden]) > [data-pair-heartbeat]) :is(#accountIdentityToggle, #partnerIdentity):is(:hover, :focus-visible, :active),
+#app #spaceHeader:has(#spacePairBond:not([hidden]) > [data-pair-heartbeat]) #accountIdentity[open] > #accountIdentityToggle {
+  background-color: var(--pair-glass-raised);
+}
+
+#app #spaceHeader [data-pair-heartbeat] {
+  color: var(--pair-thread);
+  pointer-events: none;
+  user-select: none;
+}
+#app #spaceHeader #spacePairBond > svg[data-pair-heartbeat] {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  overflow: visible;
+  pointer-events: none;
+}
+#app #spaceHeader :is([data-pair-heartbeat-track], [data-pair-heartbeat-closure]) {
+  fill: none;
+  stroke: currentColor;
+  stroke-opacity: .82;
+  stroke-width: 1.2px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+#app #spaceHeader [data-pair-heartbeat] :is([data-pair-heartbeat-endpoint], [data-pair-heartbeat-dot]) {
+  fill: currentColor;
+  fill-opacity: .89;
+  stroke: none;
+}
+
+@media (forced-colors: active) {
+  #app #spaceHeader:has(#spacePairBond:not([hidden]) > [data-pair-heartbeat]) :is(#accountIdentityToggle, #partnerIdentity),
+  #app #spaceHeader:has(#spacePairBond:not([hidden]) > [data-pair-heartbeat]) :is(#accountIdentityToggle, #partnerIdentity):is(:hover, :focus-visible, :active),
+  #app #spaceHeader:has(#spacePairBond:not([hidden]) > [data-pair-heartbeat]) #accountIdentity[open] > #accountIdentityToggle {
+    background-color: ButtonFace;
+    box-shadow: none;
+  }
+  #app #spaceHeader [data-pair-heartbeat] { color: CanvasText }
+  #app #spaceHeader :is([data-pair-heartbeat-track], [data-pair-heartbeat-closure]) { stroke-opacity: 1 }
+  #app #spaceHeader [data-pair-heartbeat] :is([data-pair-heartbeat-endpoint], [data-pair-heartbeat-dot]) { fill-opacity: 1 }
+}
+
+/* The account optical treatment is a tint over real header artwork, not an opaque chip. */
+@media (forced-colors: none) {
+  #app #spaceHeader {
+    --pair-optics-pigment: color-mix(in srgb, var(--mood-base, var(--base)) 68%, #e8a5ba);
+    --pair-optics-idle: color-mix(in srgb, var(--pair-optics-pigment) 24%, transparent);
+    --pair-optics-raised: color-mix(in srgb, var(--pair-optics-pigment) 36%, transparent);
+    --pair-optics-origin-alpha: .30;
+  }
+  #app #spaceHeader[data-mood-tone="dark"] {
+    --pair-optics-pigment: color-mix(in srgb, var(--mood-base, #5b587f) 94%, #e8a5ba);
+    --pair-optics-idle: color-mix(in srgb, var(--pair-optics-pigment) 27%, transparent);
+    --pair-optics-raised: color-mix(in srgb, var(--pair-optics-pigment) 42%, transparent);
+    --pair-optics-origin-alpha: .25;
+  }
+
+  #app #spaceHeader #accountIdentityToggle:is(:hover, :focus-visible, :active),
+  #app #spaceHeader #accountIdentity[open] > #accountIdentityToggle {
+    background-color: var(--pair-optics-raised);
+  }
+  #app #spaceHeader:has(#spacePairBond:not([hidden]) > [data-pair-heartbeat]) :is(#accountIdentityToggle, #partnerIdentity) {
+    background-color: var(--pair-optics-idle);
+  }
+  #app #spaceHeader:has(#spacePairBond:not([hidden]) > [data-pair-heartbeat]) :is(#accountIdentityToggle, #partnerIdentity):is(:hover, :focus-visible, :active),
+  #app #spaceHeader:has(#spacePairBond:not([hidden]) > [data-pair-heartbeat]) #accountIdentity[open] > #accountIdentityToggle {
+    background-color: var(--pair-optics-raised);
+  }
+  #app #spaceHeader #accountIdentityToggle > [data-account-glass-origin] > canvas {
+    opacity: var(--pair-optics-origin-alpha);
+  }
+}
+
+/* Size the two glass pills to their contents; spend the remaining row on the link. */
+#app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  column-gap: 5px;
+}
+#app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) > :is(.space-account, #partnerIdentity) {
+  flex: 0 1 auto;
+  min-inline-size: 44px;
+  max-inline-size: min(174px, 47%);
+}
+#app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) > #spacePairBond {
+  flex: 1 1000 144px;
+  min-inline-size: 26px;
+  max-inline-size: 144px;
+}
+#app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) #accountIdentityToggle .identity-label {
+  display: grid;
+  grid-template-columns: minmax(0, max-content);
+  align-content: center;
+  row-gap: 2px;
+}
+#app #spaceHeader #spacePairBond > svg[data-pair-heartbeat] {
+  inline-size: 100%;
+  block-size: 20px;
+}
+@media (max-width: 450px) {
+  #app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) {
+    column-gap: 3px;
+  }
+}
+@media (min-width: 361px) and (max-width: 450px) {
+  #app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) :is(#accountIdentityToggle, #partnerIdentity) {
+    column-gap: 3px;
+    padding-inline: 3px;
+  }
+}
+@media (max-width: 360px) {
+  #app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) {
+    column-gap: 0;
+  }
+  #app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) > #spacePairBond {
+    min-inline-size: 24px;
+    flex: 0 0 clamp(24px, calc(10vw - 8px), 28px);
+  }
+  #app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) > :is(.space-account, #partnerIdentity) {
+    flex: 1 1 0;
+  }
+  #app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) :is(#accountIdentityToggle, #partnerIdentity) {
+    column-gap: 1px;
+    padding-inline: 1px;
+  }
+  #app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) #accountIdentityToggle {
+    padding-inline-start: 0;
+  }
+}
+
+/* On a single-row desktop header, keep a readable link even for very long account names. */
+@media (min-width: 1101px) {
+  #app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) {
+    --pair-wide-link-floor: clamp(26px, calc(100% - 268px), 106px);
+  }
+  #app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) > :is(.space-account, #partnerIdentity) {
+    max-inline-size: min(128px, calc((100% - 10px - var(--pair-wide-link-floor)) / 2));
+  }
+  #app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) > #spacePairBond {
+    min-inline-size: var(--pair-wide-link-floor);
+  }
+  #app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) :is(#accountIdentityToggle, #partnerIdentity) {
+    column-gap: 4px;
+    padding-inline: 2px;
+  }
+}
+
+/* Give the joining edge room around the text without enclosing either photograph. */
+#app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) {
+  --pair-inner-inset: 12px;
+  --pair-inner-corner: 6px;
+}
+#app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) #accountIdentityToggle {
+  padding-inline-end: var(--pair-inner-inset);
+  border-start-start-radius: 24px;
+  border-end-start-radius: 24px;
+  border-start-end-radius: var(--pair-inner-corner);
+  border-end-end-radius: var(--pair-inner-corner);
+}
+#app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) #partnerIdentity {
+  padding-inline-start: var(--pair-inner-inset);
+  border-start-start-radius: var(--pair-inner-corner);
+  border-end-start-radius: var(--pair-inner-corner);
+  border-start-end-radius: 24px;
+  border-end-end-radius: 24px;
+}
+@media (min-width: 1101px) {
+  #app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) {
+    --pair-wide-link-floor: clamp(26px, calc(100% - 276px), 103px);
+  }
+  #app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) > .space-account {
+    max-inline-size: min(130px, calc((100% - 10px - var(--pair-wide-link-floor)) / 2 - 3px));
+  }
+  #app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) > #partnerIdentity {
+    max-inline-size: min(136px, calc((100% - 10px - var(--pair-wide-link-floor)) / 2 + 3px));
+  }
+}
+@media (max-width: 1100px) {
+  #app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) {
+    --pair-inner-inset: 10px;
+  }
+}
+@media (max-width: 740px) {
+  #app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) {
+    --pair-inner-inset: clamp(6px, calc(2vw - 2px), 8px);
+    --pair-inner-corner: 5px;
+  }
+}
+@media (max-width: 360px) {
+  #app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) > #spacePairBond {
+    flex-basis: clamp(14px, calc(25vw - 66px), 24px);
+    min-inline-size: 14px;
+  }
+  #app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) > .space-account {
+    flex-basis: 5px;
+  }
+}
+
+@media (min-width: 340px) and (max-width: 360px) {
+  #app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) > :is(.space-account, #partnerIdentity) {
+    flex: 0 1 auto;
+  }
+  #app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) > #spacePairBond {
+    flex: 1 1000 144px;
+    min-inline-size: 24px;
+  }
+}
+@media (min-width: 451px) and (max-width: 1000px) {
+  #app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) > :is(.space-account, #partnerIdentity) {
+    max-inline-size: min(182px, 47%);
+  }
+}
+
+/* Keep the permitted presence phrase intact; names and moods still ellipsize. */
+#app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) > #partnerIdentity:has(#accountPeerOnline:not([hidden])) {
+  grid-template-columns: minmax(min-content, 1fr) auto;
+  min-inline-size: min-content;
+}
+#app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) #partnerIdentity:has(#accountPeerOnline:not([hidden])) .peer-copy {
+  min-inline-size: min-content;
+}
+#app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) #partnerIdentity #accountPeerOnline:not([hidden]) {
+  min-inline-size: max-content;
+  justify-self: end;
+}
+#app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) #partnerIdentity #accountPeerOnline:not([hidden]) > :is(svg, #accountPeerOnlineText) {
+  flex-shrink: 0;
+}
+#app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) #partnerIdentity:has(#accountPeerOnline:not([hidden])) :is(.peer-name, .peer-mood) {
+  contain: inline-size;
+}
+#app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]):has(> #partnerIdentity #accountPeerOnline:not([hidden])) > .space-account:has(#accountOnline:not([hidden])),
+#app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]):has(> #partnerIdentity #accountPeerOnline:not([hidden])) #accountIdentityToggle:has(#accountOnline:not([hidden])) {
+  min-inline-size: min-content;
+}
+#app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]):has(> #partnerIdentity #accountPeerOnline:not([hidden])) #accountIdentityToggle:has(#accountOnline:not([hidden])) .identity-label {
+  min-inline-size: min-content;
+  grid-template-columns: minmax(min-content, max-content);
+}
+#app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]):has(> #partnerIdentity #accountPeerOnline:not([hidden])) #accountIdentityToggle #accountOnline:not([hidden]) {
+  min-inline-size: max-content;
+}
+#app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]):has(> #partnerIdentity #accountPeerOnline:not([hidden])) #accountIdentityToggle #accountOnline:not([hidden]) > :is(svg, #accountOnlineText) {
+  flex-shrink: 0;
+}
+#app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]):has(> #partnerIdentity #accountPeerOnline:not([hidden])) #accountIdentityToggle:has(#accountOnline:not([hidden])) .identity-name {
+  contain: inline-size;
+}
+#app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) #partnerIdentity #accountPeerOnline:not([hidden]) > #accountPeerOnlineText,
+#app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]):has(> #partnerIdentity #accountPeerOnline:not([hidden])) #accountIdentityToggle #accountOnline:not([hidden]) > #accountOnlineText {
+  padding-inline-end: var(--pair-status-rounding-room, 2px);
+  overflow: visible;
+  text-overflow: clip;
+}
+@media (max-width: 339px) {
+  #app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) {
+    --pair-status-rounding-room: .5px;
+  }
+}
+/* End generated pair heartbeat surface. */
+
+/* Start generated album display surfaces. Source: frontend-react/src/album-view-modes.css. */
+/* Shared alternative album views. The original #albumBook is not a style target. */
+#app #memories [data-album-mode-picker] {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  inline-size: min(100%, 390px);
+  margin: 10px auto 16px;
+  padding: 3px;
+  border: 1px solid #dce4da;
+  border-radius: 18px;
+  background: #f8f7ef;
+}
+#app #memories [data-album-mode-picker] > [data-album-mode] {
+  min-inline-size: 0;
+  min-block-size: 44px;
+  padding: 4px 7px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background: transparent;
+  color: #32545a;
+  font-size: .875rem;
+  font-weight: 650;
+  line-height: 1.25;
+}
+#app #memories [data-album-mode-picker] > [data-album-mode]:hover {
+  background: #ebf0e9;
+}
+#app #memories [data-album-mode-picker] > [data-album-mode][aria-pressed="true"] {
+  border-color: #c6d7ce;
+  background: #e4efe7;
+  color: #163e44;
+}
+#app #memories [data-album-gallery] {
+  box-sizing: border-box;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  min-inline-size: 0;
+  margin-block-start: 4px;
+}
+#app #memories :is([data-album-gallery], .album-mode-empty, [data-album-gallery-position], [data-album-gallery-controls], [data-album-gallery-stage])[hidden] {
+  display: none;
+}
+#app #memories [data-album-gallery-stage] {
+  position: relative;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+  border-radius: 14px;
+}
+#app #memories [data-album-gallery-stage]:empty {
+  display: none;
+}
+#app #memories [data-album-gallery-position] {
+  margin: 0;
+  min-block-size: 1.45em;
+  color: #315a60;
+  font-size: .875rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.45;
+  text-align: center;
+}
+#app #memories .album-mode-empty {
+  margin: 16px 0;
+  color: #53696d;
+  text-align: center;
+}
+#app #memories [data-album-gallery-controls] {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+}
+#app #memories [data-album-gallery-controls] > button {
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  padding: 4px 9px;
+  flex: 0 0 auto;
+  font-size: .8125rem;
+}
+#app #memories :is([data-album-mode-picker], [data-album-gallery-controls]) > button:focus-visible,
+#app #memories [data-album-gallery-stage]:focus-visible {
+  outline: 2px solid #285e64;
+  outline-offset: 2px;
+}
+@media (max-width: 380px) {
+  #app #memories [data-album-mode-picker] { gap: 2px }
+  #app #memories [data-album-mode-picker] > [data-album-mode] { padding-inline: 3px; font-size: .8125rem }
+  #app #memories [data-album-gallery-controls] { gap: 4px }
+  #app #memories [data-album-gallery-controls] > button { padding-inline: 6px }
+}
+
+/* Four physical layers at most: the tilt belongs to the cards and never the entire page. */
+#app #memories .album-swipe-scene {
+  --album-swipe-card-width: min(61%, 245px);
+  --album-swipe-step-x: clamp(14px, 5.7vw, 34px);
+  --album-swipe-step-up: clamp(10px, 4.4vw, 26px);
+  position: relative;
+  box-sizing: border-box;
+  inline-size: min(100%, 440px);
+  min-block-size: 310px;
+  aspect-ratio: 1 / 1.06;
+  overflow: hidden;
+  overflow: clip;
+  isolation: isolate;
+}
+#app #memories .album-swipe-scene[hidden] { display: none }
+#app #memories .album-swipe-stack {
+  position: absolute;
+  inset: 0;
+  perspective: 920px;
+  perspective-origin: 45% 44%;
+  transform-style: preserve-3d;
+}
+#app #memories .album-swipe-card {
+  --album-swipe-slot: 0;
+  --album-swipe-pose: translate3d(
+    calc(var(--album-swipe-slot) * var(--album-swipe-step-x) + var(--album-swipe-drag-x, 0px)),
+    calc(var(--album-swipe-slot) * var(--album-swipe-step-up) * -1 + var(--album-swipe-drag-y, 0px)),
+    calc(var(--album-swipe-slot) * -65px)
+  ) skewY(6deg) rotate(var(--album-swipe-drag-angle, 0deg));
+  position: absolute;
+  inset-block-start: calc(var(--album-swipe-step-up) * 3 + 19px);
+  inset-inline-start: max(14px, calc((100% - var(--album-swipe-card-width) - 3 * var(--album-swipe-step-x)) / 2));
+  display: block;
+  box-sizing: border-box;
+  inline-size: var(--album-swipe-card-width);
+  aspect-ratio: 4 / 5;
+  min-inline-size: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 5px solid #fffdf5;
+  border-radius: 18px;
+  background: #eee4dd;
+  box-shadow: 0 9px 20px rgb(42 48 42 / .16), 0 2px 6px rgb(42 48 42 / .13);
+  transform: var(--album-swipe-pose);
+  transition: transform 300ms cubic-bezier(.18, .75, .28, 1), opacity 165ms ease-out;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: pan-y pinch-zoom;
+}
+#app #memories .album-swipe-card:enabled:active { transform: var(--album-swipe-pose) }
+#app #memories .album-swipe-card:not([data-swipe-front]),
+#app #memories .album-swipe-card[data-swipe-leaving] { pointer-events: none }
+#app #memories .album-swipe-card[data-swipe-front] { cursor: grab }
+#app #memories .album-swipe-card[data-swipe-front][aria-disabled="true"] { cursor: default }
+#app #memories .album-swipe-card[data-swipe-dragging] { cursor: grabbing; transition: none }
+#app #memories .album-swipe-card:focus-visible {
+  outline: 2px solid #28626a;
+  outline-offset: 3px;
+}
+#app #memories .album-swipe-photo {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+#app #memories .album-swipe-caption {
+  position: absolute;
+  inset-inline-start: 8px;
+  inset-block-end: 8px;
+  box-sizing: border-box;
+  max-inline-size: calc(100% - 16px);
+  padding: 4px 7px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: rgb(31 47 46 / .86);
+  color: #fffdf6;
+  font-size: .8125rem;
+  font-weight: 650;
+  line-height: 1.25;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* The ink renderer supplies its own pixels; its surface is the only clip. */
+#app #memories .album-ink-card {
+  --album-ink-matte: #f4e8df;
+  position: relative;
+  z-index: 0;
+  isolation: isolate;
+  box-sizing: border-box;
+  inline-size: min(100%, 760px);
+  min-inline-size: 0;
+  margin: 0;
+}
+#app #memories .album-ink-card [data-album-ink-halo] {
+  position: absolute;
+  z-index: 0;
+  inset: 3% 0 0;
+  border-radius: 19px;
+  background: var(--ink-halo-color, transparent);
+  opacity: var(--ink-halo-alpha, 0);
+  pointer-events: none;
+}
+#app #memories .album-ink-card [data-album-ink-press] {
+  position: relative;
+  z-index: 1;
+  display: block;
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: clamp(230px, 53vw, 500px);
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #e0cfc5;
+  border-radius: 19px;
+  background: var(--album-ink-matte);
+  box-shadow: 0 8px 25px rgb(60 51 46 / .13);
+  touch-action: pan-y pinch-zoom;
+}
+#app #memories .album-ink-card [data-album-ink-press]:enabled:active { transform: none }
+#app #memories .album-ink-card [data-album-ink-image] {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+#app #memories .album-ink-card [data-album-ink-canvas] {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  pointer-events: none;
+}
+#app #memories .album-ink-card :is([data-album-ink-image], [data-album-ink-canvas], [data-album-ink-state])[hidden] {
+  display: none;
+}
+#app #memories .album-ink-card [data-album-ink-state] {
+  position: absolute;
+  z-index: 2;
+  inset-inline: 11px;
+  inset-block-end: 8px;
+  margin: 0;
+  color: #31494b;
+  font-size: .875rem;
+  text-align: center;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #app #memories .album-swipe-card { transition: none }
+}
+@media (forced-colors: active) {
+  #app #memories [data-album-mode-picker] { border-color: CanvasText; background: Canvas }
+  #app #memories [data-album-mode-picker] > [data-album-mode] { color: ButtonText; background: ButtonFace }
+  #app #memories [data-album-mode-picker] > [data-album-mode][aria-pressed="true"] {
+    border-color: Highlight;
+    color: HighlightText;
+    background: Highlight;
+  }
+  #app #memories :is(.album-swipe-card, [data-album-ink-press]) {
+    border-color: ButtonText;
+    box-shadow: none;
+  }
+  #app #memories .album-swipe-caption { color: CanvasText; background: Canvas }
+  #app #memories :is([data-album-mode-picker], [data-album-gallery-controls]) > button:focus-visible,
+  #app #memories :is([data-album-gallery-stage], .album-swipe-card):focus-visible { outline-color: Highlight }
+}
+
+/* The mode controller owns only the alternative gallery; leave the book's own state alone. */
+#app #memories:is([data-album-view="swipe"], [data-album-view="ink"]) > :is(#albumBook, #albumEmpty) {
+  display: none;
+}
+#app #memories :is([data-album-gallery], [data-album-gallery-stage]) {
+  grid-template-columns: minmax(0, 1fr);
+}
+#app #memories .album-mode-fallback-image {
+  display: block;
+  inline-size: min(100%, 760px);
+  max-block-size: min(60vh, 500px);
+  object-fit: contain;
+}
+#app #memories[data-album-view="ink"] [data-album-gallery] {
+  --album-ink-view-height: clamp(230px, 53vw, 500px);
+}
+#app #memories .album-ink-card [data-album-ink-press] {
+  block-size: var(--album-ink-view-height, clamp(230px, 53vw, 500px));
+}
+/* These are the two existing shared controls, positioned over the ink frame only. */
+@media (min-width: 361px) {
+  #app #memories[data-album-view="ink"] [data-album-gallery]:has([data-album-ink]) {
+    position: relative;
+  }
+  #app #memories[data-album-view="ink"] [data-album-gallery]:has([data-album-ink]) [data-album-gallery-controls] > [data-album-gallery-step] {
+    position: absolute;
+    z-index: 3;
+    inset-block-start: calc(var(--album-ink-view-height) / 2);
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    inline-size: 44px;
+    block-size: 44px;
+    padding: 0;
+    border: 1px solid #e0ded2;
+    border-radius: 50%;
+    background: #fffdf7;
+    color: #244a50;
+    box-shadow: 0 3px 10px rgb(44 47 41 / .13);
+    translate: 0 -50%;
+  }
+  #app #memories[data-album-view="ink"] [data-album-gallery]:has([data-album-ink]) [data-album-gallery-step="previous"] {
+    inset-inline-start: calc((100% - min(100%, 760px)) / 2 + 12px);
+  }
+  #app #memories[data-album-view="ink"] [data-album-gallery]:has([data-album-ink]) [data-album-gallery-step="next"] {
+    inset-inline-end: calc((100% - min(100%, 760px)) / 2 + 12px);
+  }
+  #app #memories[data-album-view="ink"] [data-album-gallery]:has([data-album-ink]) [data-album-gallery-step] > svg {
+    inline-size: 18px;
+    block-size: 18px;
+    pointer-events: none;
+  }
+  #app #memories[data-album-view="ink"] [data-album-gallery]:has([data-album-ink]) [data-album-gallery-step] > .album-mode-step-label {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  #app #memories[data-album-view="ink"] [data-album-gallery]:has([data-album-ink]) [data-album-gallery-step]:disabled {
+    opacity: .6;
+  }
+}
+@media (min-width: 361px) and (forced-colors: active) {
+  #app #memories[data-album-view="ink"] [data-album-gallery]:has([data-album-ink]) [data-album-gallery-controls] > [data-album-gallery-step] {
+    background: ButtonFace;
+    color: ButtonText;
+    border-color: ButtonText;
+    box-shadow: none;
+  }
+}
+/* End generated album display surfaces. */

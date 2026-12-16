@@ -1,0 +1,49 @@
+/* The official GlassButton paints only the two existing album navigation slots. */
+#app .album-toolbar > .album-glass-mount {
+  position:relative; isolation:isolate; min-inline-size:0; min-block-size:44px;
+  inline-size:100%; container:album-turn-slot / inline-size;
+}
+#app .album-toolbar .album-glass-paper {
+  position:absolute; z-index:-1; inset:1px; border-radius:999px; pointer-events:none;
+  background:linear-gradient(135deg,#fffef9,#f3f1e9 48%,#e5e2d8);
+  opacity:.22;
+}
+#app .album-toolbar .album-glass-component {
+  position:relative; inline-size:100%; min-block-size:44px;
+}
+#app .album-toolbar .album-official-button[data-couple-album-full] {
+  position:relative; isolation:isolate; box-sizing:border-box;
+  display:inline-flex; align-items:center; justify-content:center; flex-wrap:nowrap;
+  inline-size:100%; min-inline-size:44px; block-size:44px; min-block-size:44px;
+  padding:0 4px; gap:8px; border:1px solid rgb(46 63 60 / .19); border-radius:999px;
+  color:var(--deep,#183e47); background:rgb(255 255 255 / .13); box-shadow:none;
+  font-size:15px; font-weight:600; line-height:1.12; white-space:nowrap;
+}
+#app .album-toolbar .album-official-button[data-couple-album-full] svg {
+  display:block; flex:none; inline-size:18px; block-size:18px;
+}
+#app .album-toolbar .album-official-button[data-couple-album-full] > canvas[aria-hidden="true"] { pointer-events:none }
+/* Do not stack the old site press transform over the official spring. */
+#app .album-toolbar .album-official-button[data-couple-album-full]:enabled:active { transform:none }
+#app .album-toolbar .album-official-button[data-couple-album-full]:focus-visible {
+  outline:2px solid var(--deep,#183e47); outline-offset:2px;
+}
+#app .album-toolbar .album-official-button[data-couple-album-full]:disabled {
+  opacity:1; color:#58635e; border-color:rgb(46 63 60 / .12); cursor:default;
+}
+#app .album-toolbar .album-official-button[data-couple-album-full]:not([data-glass-ready]):enabled:hover {
+  background:rgb(255 255 255 / .26); border-color:rgb(46 63 60 / .34);
+}
+@container album-turn-slot (inline-size < 94px) {
+  #app .album-toolbar .album-official-button[data-couple-album-full] { gap:4px; padding-inline:3px; font-size:13px }
+  #app .album-toolbar #albumNext.album-official-button[data-couple-album-full] { font-size:12px }
+}
+@media (forced-colors:active) {
+  #app .album-toolbar .album-glass-paper,
+  #app .album-toolbar .album-official-button[data-couple-album-full] > canvas[aria-hidden="true"] { display:none }
+  #app .album-toolbar .album-official-button[data-couple-album-full] {
+    color:ButtonText; background:ButtonFace; border-color:ButtonText;
+  }
+  #app .album-toolbar .album-official-button[data-couple-album-full]:disabled { color:GrayText; border-color:GrayText }
+  #app .album-toolbar .album-official-button[data-couple-album-full]:focus-visible { outline-color:Highlight }
+}

@@ -1,0 +1,343 @@
+/* Shared alternative album views. The original #albumBook is not a style target. */
+#app #memories [data-album-mode-picker] {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  inline-size: min(100%, 390px);
+  margin: 10px auto 16px;
+  padding: 3px;
+  border: 1px solid #dce4da;
+  border-radius: 18px;
+  background: #f8f7ef;
+}
+#app #memories [data-album-mode-picker] > [data-album-mode] {
+  min-inline-size: 0;
+  min-block-size: 44px;
+  padding: 4px 7px;
+  border: 1px solid transparent;
+  border-radius: 14px;
+  background: transparent;
+  color: #32545a;
+  font-size: .875rem;
+  font-weight: 650;
+  line-height: 1.25;
+}
+#app #memories [data-album-mode-picker] > [data-album-mode]:hover {
+  background: #ebf0e9;
+}
+#app #memories [data-album-mode-picker] > [data-album-mode][aria-pressed="true"] {
+  border-color: #c6d7ce;
+  background: #e4efe7;
+  color: #163e44;
+}
+#app #memories [data-album-gallery] {
+  box-sizing: border-box;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  min-inline-size: 0;
+  margin-block-start: 4px;
+}
+#app #memories :is([data-album-gallery], .album-mode-empty, [data-album-gallery-position], [data-album-gallery-controls], [data-album-gallery-stage])[hidden] {
+  display: none;
+}
+#app #memories [data-album-gallery-stage] {
+  position: relative;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+  border-radius: 14px;
+}
+#app #memories [data-album-gallery-stage]:empty {
+  display: none;
+}
+#app #memories [data-album-gallery-position] {
+  margin: 0;
+  min-block-size: 1.45em;
+  color: #315a60;
+  font-size: .875rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.45;
+  text-align: center;
+}
+#app #memories .album-mode-empty {
+  margin: 16px 0;
+  color: #53696d;
+  text-align: center;
+}
+#app #memories [data-album-gallery-controls] {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+}
+#app #memories [data-album-gallery-controls] > button {
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  padding: 4px 9px;
+  flex: 0 0 auto;
+  font-size: .8125rem;
+}
+#app #memories :is([data-album-mode-picker], [data-album-gallery-controls]) > button:focus-visible,
+#app #memories [data-album-gallery-stage]:focus-visible {
+  outline: 2px solid #285e64;
+  outline-offset: 2px;
+}
+@media (max-width: 380px) {
+  #app #memories [data-album-mode-picker] { gap: 2px }
+  #app #memories [data-album-mode-picker] > [data-album-mode] { padding-inline: 3px; font-size: .8125rem }
+  #app #memories [data-album-gallery-controls] { gap: 4px }
+  #app #memories [data-album-gallery-controls] > button { padding-inline: 6px }
+}
+
+/* Four physical layers at most: the tilt belongs to the cards and never the entire page. */
+#app #memories .album-swipe-scene {
+  --album-swipe-card-width: min(61%, 245px);
+  --album-swipe-step-x: clamp(14px, 5.7vw, 34px);
+  --album-swipe-step-up: clamp(10px, 4.4vw, 26px);
+  position: relative;
+  box-sizing: border-box;
+  inline-size: min(100%, 440px);
+  min-block-size: 310px;
+  aspect-ratio: 1 / 1.06;
+  overflow: hidden;
+  overflow: clip;
+  isolation: isolate;
+}
+#app #memories .album-swipe-scene[hidden] { display: none }
+#app #memories .album-swipe-stack {
+  position: absolute;
+  inset: 0;
+  perspective: 920px;
+  perspective-origin: 45% 44%;
+  transform-style: preserve-3d;
+}
+#app #memories .album-swipe-card {
+  --album-swipe-slot: 0;
+  --album-swipe-pose: translate3d(
+    calc(var(--album-swipe-slot) * var(--album-swipe-step-x) + var(--album-swipe-drag-x, 0px)),
+    calc(var(--album-swipe-slot) * var(--album-swipe-step-up) * -1 + var(--album-swipe-drag-y, 0px)),
+    calc(var(--album-swipe-slot) * -65px)
+  ) skewY(6deg) rotate(var(--album-swipe-drag-angle, 0deg));
+  position: absolute;
+  inset-block-start: calc(var(--album-swipe-step-up) * 3 + 19px);
+  inset-inline-start: max(14px, calc((100% - var(--album-swipe-card-width) - 3 * var(--album-swipe-step-x)) / 2));
+  display: block;
+  box-sizing: border-box;
+  inline-size: var(--album-swipe-card-width);
+  aspect-ratio: 4 / 5;
+  min-inline-size: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 5px solid #fffdf5;
+  border-radius: 18px;
+  background: #eee4dd;
+  box-shadow: 0 9px 20px rgb(42 48 42 / .16), 0 2px 6px rgb(42 48 42 / .13);
+  transform: var(--album-swipe-pose);
+  transition: transform 300ms cubic-bezier(.18, .75, .28, 1), opacity 165ms ease-out;
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: pan-y pinch-zoom;
+}
+#app #memories .album-swipe-card:enabled:active { transform: var(--album-swipe-pose) }
+#app #memories .album-swipe-card:not([data-swipe-front]),
+#app #memories .album-swipe-card[data-swipe-leaving] { pointer-events: none }
+#app #memories .album-swipe-card[data-swipe-front] { cursor: grab }
+#app #memories .album-swipe-card[data-swipe-front][aria-disabled="true"] { cursor: default }
+#app #memories .album-swipe-card[data-swipe-dragging] { cursor: grabbing; transition: none }
+#app #memories .album-swipe-card:focus-visible {
+  outline: 2px solid #28626a;
+  outline-offset: 3px;
+}
+#app #memories .album-swipe-photo {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+#app #memories .album-swipe-caption {
+  position: absolute;
+  inset-inline-start: 8px;
+  inset-block-end: 8px;
+  box-sizing: border-box;
+  max-inline-size: calc(100% - 16px);
+  padding: 4px 7px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: rgb(31 47 46 / .86);
+  color: #fffdf6;
+  font-size: .8125rem;
+  font-weight: 650;
+  line-height: 1.25;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* The ink renderer supplies its own pixels; its surface is the only clip. */
+#app #memories .album-ink-card {
+  --album-ink-matte: #f4e8df;
+  position: relative;
+  z-index: 0;
+  isolation: isolate;
+  box-sizing: border-box;
+  inline-size: min(100%, 760px);
+  min-inline-size: 0;
+  margin: 0;
+}
+#app #memories .album-ink-card [data-album-ink-halo] {
+  position: absolute;
+  z-index: 0;
+  inset: 3% 0 0;
+  border-radius: 19px;
+  background: var(--ink-halo-color, transparent);
+  opacity: var(--ink-halo-alpha, 0);
+  pointer-events: none;
+}
+#app #memories .album-ink-card [data-album-ink-press] {
+  position: relative;
+  z-index: 1;
+  display: block;
+  box-sizing: border-box;
+  inline-size: 100%;
+  block-size: clamp(230px, 53vw, 500px);
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #e0cfc5;
+  border-radius: 19px;
+  background: var(--album-ink-matte);
+  box-shadow: 0 8px 25px rgb(60 51 46 / .13);
+  touch-action: pan-y pinch-zoom;
+}
+#app #memories .album-ink-card [data-album-ink-press]:enabled:active { transform: none }
+#app #memories .album-ink-card [data-album-ink-image] {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+#app #memories .album-ink-card [data-album-ink-canvas] {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  pointer-events: none;
+}
+#app #memories .album-ink-card :is([data-album-ink-image], [data-album-ink-canvas], [data-album-ink-state])[hidden] {
+  display: none;
+}
+#app #memories .album-ink-card [data-album-ink-state] {
+  position: absolute;
+  z-index: 2;
+  inset-inline: 11px;
+  inset-block-end: 8px;
+  margin: 0;
+  color: #31494b;
+  font-size: .875rem;
+  text-align: center;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #app #memories .album-swipe-card { transition: none }
+}
+@media (forced-colors: active) {
+  #app #memories [data-album-mode-picker] { border-color: CanvasText; background: Canvas }
+  #app #memories [data-album-mode-picker] > [data-album-mode] { color: ButtonText; background: ButtonFace }
+  #app #memories [data-album-mode-picker] > [data-album-mode][aria-pressed="true"] {
+    border-color: Highlight;
+    color: HighlightText;
+    background: Highlight;
+  }
+  #app #memories :is(.album-swipe-card, [data-album-ink-press]) {
+    border-color: ButtonText;
+    box-shadow: none;
+  }
+  #app #memories .album-swipe-caption { color: CanvasText; background: Canvas }
+  #app #memories :is([data-album-mode-picker], [data-album-gallery-controls]) > button:focus-visible,
+  #app #memories :is([data-album-gallery-stage], .album-swipe-card):focus-visible { outline-color: Highlight }
+}
+
+/* The mode controller owns only the alternative gallery; leave the book's own state alone. */
+#app #memories:is([data-album-view="swipe"], [data-album-view="ink"]) > :is(#albumBook, #albumEmpty) {
+  display: none;
+}
+#app #memories :is([data-album-gallery], [data-album-gallery-stage]) {
+  grid-template-columns: minmax(0, 1fr);
+}
+#app #memories .album-mode-fallback-image {
+  display: block;
+  inline-size: min(100%, 760px);
+  max-block-size: min(60vh, 500px);
+  object-fit: contain;
+}
+#app #memories[data-album-view="ink"] [data-album-gallery] {
+  --album-ink-view-height: clamp(230px, 53vw, 500px);
+}
+#app #memories .album-ink-card [data-album-ink-press] {
+  block-size: var(--album-ink-view-height, clamp(230px, 53vw, 500px));
+}
+/* These are the two existing shared controls, positioned over the ink frame only. */
+@media (min-width: 361px) {
+  #app #memories[data-album-view="ink"] [data-album-gallery]:has([data-album-ink]) {
+    position: relative;
+  }
+  #app #memories[data-album-view="ink"] [data-album-gallery]:has([data-album-ink]) [data-album-gallery-controls] > [data-album-gallery-step] {
+    position: absolute;
+    z-index: 3;
+    inset-block-start: calc(var(--album-ink-view-height) / 2);
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    inline-size: 44px;
+    block-size: 44px;
+    padding: 0;
+    border: 1px solid #e0ded2;
+    border-radius: 50%;
+    background: #fffdf7;
+    color: #244a50;
+    box-shadow: 0 3px 10px rgb(44 47 41 / .13);
+    translate: 0 -50%;
+  }
+  #app #memories[data-album-view="ink"] [data-album-gallery]:has([data-album-ink]) [data-album-gallery-step="previous"] {
+    inset-inline-start: calc((100% - min(100%, 760px)) / 2 + 12px);
+  }
+  #app #memories[data-album-view="ink"] [data-album-gallery]:has([data-album-ink]) [data-album-gallery-step="next"] {
+    inset-inline-end: calc((100% - min(100%, 760px)) / 2 + 12px);
+  }
+  #app #memories[data-album-view="ink"] [data-album-gallery]:has([data-album-ink]) [data-album-gallery-step] > svg {
+    inline-size: 18px;
+    block-size: 18px;
+    pointer-events: none;
+  }
+  #app #memories[data-album-view="ink"] [data-album-gallery]:has([data-album-ink]) [data-album-gallery-step] > .album-mode-step-label {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  #app #memories[data-album-view="ink"] [data-album-gallery]:has([data-album-ink]) [data-album-gallery-step]:disabled {
+    opacity: .6;
+  }
+}
+@media (min-width: 361px) and (forced-colors: active) {
+  #app #memories[data-album-view="ink"] [data-album-gallery]:has([data-album-ink]) [data-album-gallery-controls] > [data-album-gallery-step] {
+    background: ButtonFace;
+    color: ButtonText;
+    border-color: ButtonText;
+    box-shadow: none;
+  }
+}

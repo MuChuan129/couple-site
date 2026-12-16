@@ -1,0 +1,124 @@
+/* One original live message, plus its optional official visual layer. */
+#login[data-login-input-errors] {
+  --login-error-fg: #572037;
+  --login-error-bg: rgb(255 242 246 / .97);
+  --login-error-rim: #dfa4b3;
+  --login-error-shadow: 0 4px 12px rgb(60 22 38 / .20);
+}
+
+#login[data-login-input-errors] > .box > :is(#loginError, [data-official-login-error-host]) {
+  position: absolute;
+  z-index: 5;
+  inset-inline-start: var(--login-error-x, 50%);
+  inset-block-start: var(--login-error-y, calc(100% - 13px));
+  translate: -50% 0;
+  box-sizing: border-box;
+  margin: 0;
+  max-inline-size: calc(100% - 28px);
+  pointer-events: none;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+#login[data-login-input-errors] > .box > #loginError,
+#login[data-login-input-errors] [data-official-login-error-host] .login-official-error-pill {
+  box-sizing: border-box;
+  inline-size: max-content;
+  max-inline-size: min(280px, 100%);
+  padding: 5px 11px;
+  border: 1px solid var(--login-error-rim);
+  border-radius: 999px;
+  background: var(--login-error-bg);
+  color: var(--login-error-fg);
+  box-shadow: var(--login-error-shadow);
+  font-size: .8125rem;
+  font-weight: 600;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+#login[data-login-input-errors] > .box > #loginError {
+  display: block;
+  max-inline-size: min(var(--login-error-max-width, 280px), calc(100% - 28px));
+}
+
+#login[data-login-input-errors] > .box > #loginError:is(:empty, [data-login-error-enhanced]) {
+  inline-size: 1px;
+  block-size: 1px;
+  max-inline-size: 1px;
+  max-block-size: 1px;
+  padding: 0;
+  border: 0;
+  clip-path: inset(50%);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+#login[data-login-input-errors] > .box > [data-official-login-error-host] {
+  inline-size: min(var(--login-error-max-width, 280px), calc(100% - 28px));
+  block-size: 0;
+}
+
+#login[data-login-input-errors] [data-official-login-error-host] .login-official-error-pill {
+  display: block;
+  margin-inline: auto;
+  text-align: center;
+  pointer-events: none;
+}
+
+#login[data-login-input-errors] [data-official-login-error-host] > div { position:relative; block-size:0 }
+#login[data-login-input-errors] [data-official-login-error-host] .sr-only {
+  position:absolute; inline-size:1px; block-size:1px; clip-path:inset(50%);
+  overflow:hidden; padding:0; border:0; white-space:nowrap;
+}
+#login[data-login-input-errors] [data-official-login-error-host] > div > div[aria-hidden] {
+  position:absolute; inset:0 0 auto; display:grid; justify-items:center; pointer-events:none;
+}
+#login[data-login-input-errors] [data-official-login-error-host] .login-official-error-pill { grid-area:1/1 }
+
+#login[data-login-input-errors] > .box > [data-official-login-error-host][hidden] {
+  display: none;
+}
+
+#login[data-login-input-errors] :is(#password, #loginMathAnswer)[aria-invalid="true"] {
+  border-color: #c05c76;
+}
+
+#login[data-login-input-errors]:has(#loginBackground > *) :is(#password, #loginMathAnswer)[aria-invalid="true"] {
+  border-color: #ffadbe;
+}
+
+@supports (inset-block-start: anchor(bottom)) {
+  #login[data-login-input-errors] #password { anchor-name: --login-error-password }
+  #login[data-login-input-errors] #loginMathAnswer { anchor-name: --login-error-answer }
+  #login[data-login-input-errors] #loginBtn { anchor-name: --login-error-submit }
+
+  #login[data-login-input-errors] #loginError[data-login-error-anchor="password"] { position-anchor: --login-error-password }
+  #login[data-login-input-errors] #loginError[data-login-error-anchor="loginMathAnswer"] { position-anchor: --login-error-answer }
+  #login[data-login-input-errors] #loginError[data-login-error-anchor="loginBtn"] { position-anchor: --login-error-submit }
+  #login[data-login-input-errors] > .box > #loginError[data-login-error-anchor] {
+    inset-inline-start: var(--login-error-x, anchor(center, 50%));
+    inset-block-start: var(--login-error-y, calc(anchor(bottom, calc(100% - 19px)) + 6px));
+  }
+}
+
+/* On a narrow portrait, the answer and action can be only a few pixels apart.
+   The native fallback uses the space below the action rather than covering it. */
+@supports (inset-block-start: anchor(bottom)) {
+  @media (max-width: 380px), (max-height: 440px) {
+    #login[data-login-input-errors] #loginError[data-login-error-anchor="loginMathAnswer"] { position-anchor: --login-error-submit }
+  }
+}
+
+@media (forced-colors: active) {
+  #login[data-login-input-errors] {
+    --login-error-fg: CanvasText;
+    --login-error-bg: Canvas;
+    --login-error-rim: CanvasText;
+    --login-error-shadow: none;
+  }
+  #login[data-login-input-errors] :is(#password, #loginMathAnswer)[aria-invalid="true"] {
+    border-color: Mark;
+  }
+}

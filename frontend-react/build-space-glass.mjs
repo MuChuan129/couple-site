@@ -1,0 +1,142 @@
+import { build } from 'vite';
+import { fileURLToPath } from 'node:url';
+import { asyncAlbumWebGL, restrictClearMaterial, notices } from './build-album-glass-full.mjs';
+
+import { restrictTimelineGlass } from './timeline-popup-privacy.mjs';
+
+const locate=part=>fileURLToPath(new URL(part,import.meta.url));
+const restrictNavLens={
+  name:'nav-lens-public-track-only',
+  enforce:'pre',
+  transform(code,id) {
+    if(!id.replaceAll('\\','/').endsWith('/src/vendor/liquid-glass/glass-lens.tsx'))return;
+    const once=(from,to)=>{
+      if(code.split(from).length!==2)throw Error('Upstream GlassLens source changed: '+from.slice(0,90));
+      code=code.replace(from,()=>to);
+    };
+    const range=(from,to,replacement)=>{
+      if(code.split(from).length!==2||code.split(to).length!==2)throw Error('Upstream lens boundary changed');
+      const start=code.indexOf(from),end=code.indexOf(to,start);
+      if(end<start)throw Error('Lens boundary ordering changed');
+      code=code.slice(0,start)+replacement+code.slice(end);
+    };
+    once("import { drawAround } from './dom-snapshot'",
+      "import { paintPublicNav, mirrorOnlyNavPaper, navigationPaper } from '../../nav-track-optics'\nimport { bindNavigationDrag } from '../../nav-mouse-drag'");
+    range('const svgCache = new WeakMap', 'export type GlassLensProps', '');
+    once("      root.style.touchAction = vertical ? 'pan-x' : 'pan-y'",
+      '      // Existing link gestures are deliberately left entirely to the browser.');
+    once("      const s = engine.resolveColor(surfaceColorOf(root.parentElement))",
+      "      const s = engine.resolveColor(navigationPaper(root))");
+    range("              paintOptions(back, front, root, selectedColor, through,", "            refract: lerp(6, 37, pc)",
+      "              paintPublicNav(back, front, root, selectedColor, through)\n            },\n");
+    range("              drawAround(around, document.body,", "          screenX: box.left + mx.x,",
+      "              mirrorOnlyNavPaper(around, root, { width: root.offsetWidth + 2*padX, height: root.offsetHeight + padTop + padBottom }, reach)\n            },\n          },\n");
+    once("      [...root.querySelectorAll<HTMLElement>('[role=\"radio\"], [role=\"tab\"]')].map((el) => {",
+      "      [...root.querySelectorAll<HTMLAnchorElement>(':scope > a[href^=\"#\"]')].map((el) => {");
+    once('    let active = false', '    let active = false\n    let contextMissing = false');
+    once('        if (!active || !target) return null\n        // Glass that appears',
+      '        if (!target || contextMissing) return null\n        // Glass that appears');
+    once('        const pc = clamp(press.x)',
+      '        const pc = active ? clamp(press.x) : 0.24');
+    once("        if (!active || 'glassMoving' in root.dataset) return\n        root.dataset.glassMoving = ''\n        root.dataset.glassTraveling = ''",
+      "        if (!target || contextMissing) return\n        if (!active) {\n          root.dataset.glassResting = ''\n          return\n        }\n        if ('glassMoving' in root.dataset) return\n        delete root.dataset.glassResting\n        root.dataset.glassMoving = ''\n        root.dataset.glassTraveling = ''");
+    once('      lost: () => {\n        clearTimeout(holdTimer)',
+      '      lost: () => {\n        contextMissing = true\n        delete root.dataset.glassResting\n        clearTimeout(holdTimer)');
+    once('      if (same) return',
+      '      if (same) {\n        if (!slide && !active) { view.dirty = true; engine.wake() }\n        return\n      }');
+    once('        target = next\n        if (active && !pressed) stop()\n        return',
+      '        target = next\n        if (active && !pressed) stop()\n        if (!active && target) place(target)\n        if (!target) delete root.dataset.glassResting\n        view.dirty = true\n        engine.wake()\n        return');
+    once('    const mo = new MutationObserver(() => syncOrientation())',
+      '    const mo = new MutationObserver(() => { syncOrientation(); if (!active) sync(false) })');
+    once("    mo.observe(root, { attributes: true, attributeFilter: ['aria-orientation', 'data-orientation'] })",
+      "    mo.observe(root, { attributes: true, attributeFilter: ['aria-orientation', 'data-orientation'] })\n" +
+      "    const header = root.closest('#spaceHeader')\n" +
+      "    if (header) mo.observe(header, { attributes: true, attributeFilter: ['data-mood-theme', 'data-mood-tone'] })");
+    once('      view.visible = entry.isIntersecting',
+      '      view.visible = entry.isIntersecting\n      if (view.visible) { view.dirty = true; engine.wake() }');
+    range("    // Press, drag, release.", "    const mo = new MutationObserver", [
+      '    const unbindNavigationDrag = bindNavigationDrag(root, {',
+      '      available: () => !!target && !contextMissing && view.visible && !reduced.matches,',
+      '      follow: (point, origin) => {',
+      '        if (!target || contextMissing) return',
+      '        if (!pressed) {',
+      '          const list = options()',
+      '          const item = nearest(origin.x, origin.y, list)',
+      '          if (item) place(clampGoal(origin.x, origin.y, list, item, target.r))',
+      '          pressed = active = true',
+      '          apart = leaving = false',
+      '          bud.x = 1; bud.v = 0',
+      '        }',
+      '        dragX = point.x',
+      '        engine.wake()',
+      '      },',
+      '      release: (destination) => {',
+      '        if (!pressed) return',
+      '        const item = destination ? options().find(option => option.el === destination) : null',
+      '        if (item && target) target = { x:item.x, y:item.y, w:item.w, h:item.h, r:target.r }',
+      '        pressed = false; apart = leaving = false',
+      '        dragX = dragY = null',
+      '        engine.wake()',
+      '      },',
+      '    })',
+      '    syncOrientation()',
+      '',
+    ].join('\n'));
+    range("      root.removeEventListener('pointerdown', onDown)", "      syncRef.current = null",
+      '      unbindNavigationDrag()\n      fade?.cancel()\n      delete root.dataset.glassResting\n');
+    once('        ref={canvasRef}\n        aria-hidden','        ref={canvasRef}\n        data-space-nav-lens=""\n        aria-hidden');
+    const live=code.split('\n').filter(line=>!line.trim().startsWith('//')).join('\n');
+    if(/dom-snapshot|document\.body|drawAround\(|paintOptions\(|new Image\(|\.click\(|root\.addEventListener|\.touchAction\s*=/.test(live)){
+      throw Error('Unsafe ambient page sampling or link-event override was left in the navigation lens');
+    }
+    return {code,map:null};
+  },
+  generateBundle(){
+    const modules=Array.from(this.getModuleIds());
+    if(!modules.some(id=>id.endsWith('/glass-lens.tsx')) ||
+       !modules.some(id=>id.endsWith('/nav-track-optics.js')) ||
+       modules.some(id=>/(?:dom-snapshot\.ts|glass-counter\.tsx|glass-tabs\.tsx)$/.test(id))){
+      throw Error('Unexpected navigation optics graph');
+    }
+  },
+};
+
+const restrictLoginAction={
+  name:'login-action-auth-and-privacy',
+  enforce:'pre',
+  transform(code,id){
+    if(!id.replaceAll('\\','/').endsWith('/src/vendor/liquid-glass/glass-action-button.tsx'))return;
+    const privacyImport="import { sweepFrom, sweepPage, type SWEEP, type SweepFrom } from './glass-sweep'";
+    const a=code.indexOf('    const turn = sweep === true');
+    const end=code.indexOf("\n  }\n\n  const swap",a);
+    if(code.split(privacyImport).length!==2||a<0||end<a)throw Error('Official ActionButton sweep contracts changed');
+    code=code.slice(0,a)+'    return void work.then(land, fail)'+code.slice(end);
+    code=code.replace(privacyImport,'').replace("import { flushSync } from 'react-dom'",'');
+    const live=code.split('\n').filter(line=>!line.trim().startsWith('//')).join('\n');
+    if(/sweepFrom\(|sweepPage\(|document\.body|glass-sweep|startViewTransition/.test(live))throw Error('Ambient snapshot allowed in login action');
+    return {code,map:null};
+  },
+  generateBundle(){
+    const graph=Array.from(this.getModuleIds());
+    if(!graph.some(id=>id.endsWith('/glass-action-button.tsx'))||!graph.some(id=>id.endsWith('/glass-wave-model.ts'))||
+       !graph.some(id=>id.endsWith('/glass-card.tsx'))||!graph.some(id=>id.endsWith('/glass-input.tsx'))||
+       graph.some(id=>/(?:glass-sweep|glass-gather|glass-wave-renderer|dom-snapshot)\.ts$/.test(id))) {
+      throw Error('Unsafe module included in the login build');
+    }
+  },
+};
+await build({
+  root:locate('./'),configFile:false,publicDir:false,envDir:false,
+  plugins:[asyncAlbumWebGL,restrictClearMaterial,restrictNavLens,restrictLoginAction,restrictTimelineGlass],
+  define:{'process.env.NODE_ENV':JSON.stringify('production')},
+  esbuild:{jsx:'automatic',legalComments:'eof'},
+  build:{
+    outDir:locate('./dist-space-glass/'),emptyOutDir:false,minify:'esbuild',
+    target:'es2022',sourcemap:false,
+    rollupOptions:{output:{banner:'/*!\n'+notices+'\n*/'}},
+    lib:{
+      entry:locate('./src/space-glass-ui.jsx'),name:'CoupleSpaceGlass',formats:['iife'],
+      fileName:()=> 'space-glass.js',
+    },
+  },
+});

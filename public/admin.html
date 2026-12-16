@@ -388,10 +388,175 @@ th,td{padding:12px}
 #backgroundStatus{margin:12px 0 0}
 #backgroundPreview video{height:152px}
     </style>
-<link rel="stylesheet" href="/space.css">
+<link rel="stylesheet" href="/space.css?v=glass-system-313310342ea1">
+<style id="admin-workbench-style">
+/* 后台独立外观：沿用原站的青墨色，减少装饰，不改变控制器或前台。 */
+body#admin-workbench {
+    --admin-control:6px; --admin-panel:8px; --admin-dialog:10px;
+    --admin-canvas:#f5f5f2; --admin-paper:#fff; --admin-subtle:#f4f6f5;
+    --admin-line:#d6ddda; --admin-control-line:#8b9c96;
+    --admin-text:#222e2e; --admin-secondary:#50605e;
+    --admin-action:#285e56; --admin-action-hover:#1e4d46; --admin-selection:#e3ede9;
+    --admin-danger:#852e3a; --admin-danger-bg:#fdf1f2; --admin-danger-line:#e5bdc2;
+    --admin-rail:#223134; --admin-rail-ink:#e3eaea; --admin-rail-muted:#b2c1c0;
+    --admin-rail-active:#36504d; --admin-rail-hover:#303f41; --admin-rail-marker:#9fccc1;
+    --ink:var(--admin-text); --muted:var(--admin-secondary); --cream:var(--admin-canvas);
+    --line:var(--admin-line); --pink:var(--admin-action); --shadow:none;
+    margin:0; color:var(--admin-text); background:var(--admin-canvas);
+    font-family:"Microsoft YaHei UI","Microsoft YaHei","PingFang SC","Noto Sans CJK SC",system-ui,sans-serif;
+    line-height:1.55;
+}
+#admin-workbench :is(.workspace,.sidebar,dialog.site-confirm,#toast) {
+    --ui-glass-pill:var(--admin-control);
+    --couple-capsule:none; --couple-card:none;
+    --couple-edge:var(--admin-line); --couple-tint:var(--admin-paper);
+    --couple-ink:var(--admin-text); --couple-focus:var(--admin-action);
+    --couple-shade:transparent; --couple-selected:var(--admin-selection);
+    --couple-sheet:var(--admin-paper); --couple-raised:var(--admin-paper);
+    --couple-danger:var(--admin-danger); --couple-danger-surface:var(--admin-danger-bg);
+}
+#admin-workbench #adminNav {
+    background:var(--admin-rail); color:var(--admin-rail-ink);
+    border-inline-end:1px solid #344548; padding-top:24px;
+}
+#admin-workbench #adminNav .brand { gap:10px; padding-block-end:24px }
+#admin-workbench #adminNav .brandmark {
+    width:34px; height:34px; border-radius:var(--admin-control);
+    background:#dce9e4; color:#264a44; box-shadow:none;
+}
+#admin-workbench #adminNav :is(.brand small,.nav-label,.index,.sidebar-foot) {
+    color:var(--admin-rail-muted); letter-spacing:0;
+}
+#admin-workbench #adminNav .nav-label { margin-block-end:8px }
+#admin-workbench #adminNav .tabs { gap:4px }
+#admin-workbench #adminNav .tab {
+    position:relative; min-height:40px; border:1px solid transparent;
+    border-radius:var(--admin-control); color:var(--admin-rail-ink);
+    background:transparent; font-weight:500; box-shadow:none; transform:none;
+}
+#admin-workbench #adminNav .tab:hover { background:var(--admin-rail-hover); border-color:transparent }
+#admin-workbench #adminNav .tab[aria-current=page] {
+    background:var(--admin-rail-active); color:#fff; border-color:transparent; font-weight:650;
+}
+#admin-workbench #adminNav .tab[aria-current=page]::before {
+    content:""; position:absolute; inset-inline-start:0; inset-block:8px;
+    width:2px; border-radius:2px; background:var(--admin-rail-marker);
+    pointer-events:none;
+}
+#admin-workbench #adminNav .tab:focus-visible { outline-color:var(--admin-rail-marker) }
+#admin-workbench .bar { height:60px; background:var(--admin-paper); box-shadow:none }
+#admin-workbench .bar a { color:var(--admin-action); background:none; border-radius:var(--admin-control) }
+#admin-workbench .bar a:hover { text-decoration:underline; text-underline-offset:3px }
+#admin-workbench main.layout { padding-block-start:28px }
+#admin-workbench .title { margin-block-end:20px }
+#admin-workbench .kicker { color:var(--admin-secondary); font-weight:500; letter-spacing:0; margin-block-end:4px }
+#admin-workbench .title h1 { color:var(--admin-text); font-size:clamp(24px,2.6vw,30px);font-weight:650;letter-spacing:0;margin-block-end:4px }
+#admin-workbench .cards { gap:12px }
+#admin-workbench main.layout .card {
+    background-color:var(--admin-paper); border:1px solid var(--admin-line);
+    border-radius:var(--admin-panel); box-shadow:none;
+    padding:clamp(12px,1.5vw,20px)
+}
+#admin-workbench #overview .cards .card { min-height:96px; border:1px solid var(--admin-line); }
+#admin-workbench #overview .cards .official-admin-stat-card {
+    border-radius:inherit; background-color:var(--admin-paper);
+    outline:1px solid var(--admin-line); outline-offset:-1px;
+}
+#admin-workbench #overview .official-admin-stat-card > span[aria-hidden] { box-shadow:none !important }
+#admin-workbench #overview .official-admin-stat-card > canvas[aria-hidden] { opacity:.88; pointer-events:none }
+#admin-workbench .stat { color:var(--admin-text); font-size:28px; line-height:1.18; font-weight:650; margin-block-end:4px }
+#admin-workbench .card h2 { color:var(--admin-text); font-size:17px; font-weight:650; margin-block-end:12px }
+#admin-workbench .card > .section { padding-block-start:16px; margin-block-start:16px }
+#admin-workbench .row,#admin-workbench .dbrow { gap:8px }
+#admin-workbench .quick { gap:8px; margin-block-start:12px }
+#admin-workbench #overview .quick a {
+    border:1px solid var(--admin-line); border-radius:var(--admin-control); padding:6px 10px;
+    color:var(--admin-action); background:var(--admin-paper); font-weight:600;
+}
+#admin-workbench #overview .quick a:hover { background:var(--admin-selection); border-color:var(--admin-control-line) }
+#admin-workbench :is(button,input,select,textarea,.quick a,summary,.badge) {
+    background-image:none !important; border-radius:var(--admin-control); box-shadow:none; text-shadow:none;
+}
+#admin-workbench :is(button,input,select,textarea,.quick a) {
+    transition-property:background-color,border-color,color; transition-duration:110ms;
+}
+#admin-workbench :is(.btn,.menu-toggle,input,select) { min-height:38px }
+#admin-workbench .btn {
+    padding:7px 12px; border:1px solid var(--admin-action); border-radius:var(--admin-control);
+    background:var(--admin-action); color:#fff; font-weight:600; filter:none;
+}
+#admin-workbench .btn:hover:not(:disabled) { background:var(--admin-action-hover); filter:none }
+#admin-workbench :is(.btn.gray,.menu-toggle) {
+    background:var(--admin-paper); border:1px solid var(--admin-control-line); color:var(--admin-text);
+}
+#admin-workbench :is(.btn.gray,.menu-toggle):hover:not(:disabled) { background:var(--admin-subtle) }
+#admin-workbench :is(.btn.red,#clearRelationship,#clearHeroImage) {
+    color:var(--admin-danger); background:var(--admin-danger-bg); border-color:var(--admin-danger-line);
+    border-radius:var(--admin-control);
+}
+#admin-workbench :is(.btn.red,#clearRelationship,#clearHeroImage):hover:not(:disabled) { background:#f6dde0 }
+#admin-workbench :is(#site,#users,#content,#database) :is(input,select,textarea) {
+    background:var(--admin-paper); color:var(--admin-text); border-color:var(--admin-control-line);
+    border-radius:var(--admin-control); padding:7px 10px;
+}
+#admin-workbench input[type=file]::file-selector-button {
+    border:1px solid var(--admin-control-line); border-radius:var(--admin-control);
+    color:var(--admin-text); background:var(--admin-subtle); padding:4px 8px;
+}
+#admin-workbench :is(button,input,select):disabled {
+    opacity:1; color:#687672; background:#eef1ef; border-color:#d3dad6; cursor:default;
+}
+#admin-workbench #dbTables { gap:8px }
+#admin-workbench #dbTables button { border-radius:var(--admin-control); padding:8px 10px; }
+#admin-workbench #dbTables button:hover:not(:disabled) { background:var(--admin-subtle) }
+#admin-workbench #dbTables button[aria-pressed=true] {
+    background:var(--admin-selection); color:var(--admin-action-hover); border-color:var(--admin-action)
+}
+#admin-workbench #dbTables strong { color:var(--admin-text); font-size:20px; margin-block-start:2px; font-variant-numeric:tabular-nums }
+#admin-workbench .tablewrap { border:1px solid var(--admin-line); border-radius:var(--admin-panel) }
+#admin-workbench :is(th,td) { padding:8px 10px }
+#admin-workbench th { background:var(--admin-subtle); color:var(--admin-secondary) }
+#admin-workbench tbody tr:last-child td { border-block-end:0 }
+#admin-workbench .badge,#admin-workbench #usersTable .badge {
+    background:#eaf1ed; color:#305447; padding:3px 6px; border-radius:4px;
+}
+#admin-workbench :is(.badge.off,#usersTable .badge.off) { background:#edf0ef; color:#50605e }
+#admin-workbench :is(.photo,.logo-preview,#backgroundPreview video,#loadError) { border-radius:var(--admin-panel); box-shadow:none }
+#admin-workbench #toast { background:var(--admin-rail); color:#fff; border-radius:var(--admin-panel); box-shadow:none }
+#admin-workbench dialog.site-confirm#siteConfirmDialog {
+    --confirm-focus:var(--admin-action);
+    border:1px solid var(--admin-line); border-radius:var(--admin-dialog);
+    background:var(--admin-paper); box-shadow:0 8px 22px rgb(22 34 35 / .15);
+}
+#admin-workbench dialog.site-confirm#siteConfirmDialog::backdrop { background:rgb(22 31 33 / .46) }
+#admin-workbench #siteConfirmDialog :is(#siteConfirmCancel,#siteConfirmAccept,.site-confirm-icon) { border-radius:var(--admin-control) }
+#admin-workbench #siteConfirmDialog #siteConfirmCancel { background:var(--admin-paper);color:var(--admin-text);border-color:var(--admin-control-line) }
+#admin-workbench #siteConfirmDialog #siteConfirmAccept { background:var(--confirm-accent); color:#fff }
+#admin-workbench :focus-visible { outline:2px solid var(--admin-action); outline-offset:2px }
+#admin-workbench .tablewrap:focus-visible { outline-offset:-2px }
+@media(max-width:850px) {
+    #admin-workbench #adminNav .tab,
+    #admin-workbench :is(.btn,.menu-toggle,input,select) { min-height:44px }
+    #admin-workbench main.layout { padding-block-start:20px }
+    #admin-workbench .bar a { display:inline-flex;align-items:center;min-height:44px }
+    #admin-workbench #overview .quick a { min-height:44px }
+}
+@media(max-width:520px) {
+    #admin-workbench #overview .cards .card { min-height:72px }
+}
+@media(prefers-reduced-motion:reduce) {
+    #admin-workbench :is(button,input,select,textarea,.quick a) { transition:none }
+}
+@media(forced-colors:active) {
+    #admin-workbench :focus-visible,#admin-workbench #adminNav .tab:focus-visible { outline:2px solid Highlight }
+    #admin-workbench #adminNav .tab[aria-current=page] { background:Highlight; color:HighlightText; border-color:Highlight; forced-color-adjust:none }
+    #admin-workbench #adminNav .tab[aria-current=page] .index { color:HighlightText }
+    #admin-workbench #adminNav .tab[aria-current=page]::before { background:HighlightText }
+}
+</style>
 </head>
 
-<body>
+<body id="admin-workbench" data-glass-page="admin">
 <aside class="sidebar" id="adminNav"><div class="brand"><span class="brandmark" aria-hidden="true">&#23567;</span><div><small>PRIVATE SPACE</small><strong>&#23567;&#23567;&#30340;&#25105;&#20204;</strong></div></div><div class="nav-label">&#31649;&#29702;&#23548;&#33322;</div><nav class="tabs" aria-label="&#21518;&#21488;&#23548;&#33322;"><button type="button" class="tab active" data-tab="overview" aria-controls="overview" aria-current="page"><span class="index" aria-hidden="true">01</span>概览</button><button type="button" class="tab" data-tab="site" aria-controls="site"><span class="index" aria-hidden="true">02</span>站点外观</button><button type="button" class="tab" data-tab="users" aria-controls="users"><span class="index" aria-hidden="true">03</span>账号管理</button><button type="button" class="tab" data-tab="photos" aria-controls="photos"><span class="index" aria-hidden="true">04</span>照片管理</button><button type="button" class="tab" data-tab="content" aria-controls="content"><span class="index" aria-hidden="true">05</span>纪念日</button><button type="button" class="tab" data-tab="database" aria-controls="database"><span class="index" aria-hidden="true">06</span>数据库</button></nav><span class="sidebar-foot">&#31169;&#23494;&#31449;&#28857;</span></aside>
 <div class="workspace">
 <header class="bar"><button id="menuToggle" class="menu-toggle" type="button" aria-controls="adminNav" aria-expanded="false">&#33756;&#21333;</button><span class="crumb">&#31649;&#29702;&#25511;&#21046;&#21488; / <b id="currentSection">概览</b></span><span id="loadStatus" role="status">&#21152;&#36733;&#20013;</span><a href="/">&#36820;&#22238;&#21069;&#21488; &#8599;</a></header>
@@ -441,14 +606,38 @@ th,td{padding:12px}
         </section>
         <section class="panel" id="site">
             <div class="card">
-                <h2>修改前端首页文案</h2>
+                <div class="section" id="siteHero">
+                    <h2>首页相处时钟</h2>
+                    <p class="muted">首页按实际经过的时间计时，不会更改纪念日或登录背景。</p>
+                    <form id="relationshipForm">
+                        <div class="formgrid">
+                            <div class="field"><label for="relationshipInput">在一起的时间</label><input type="datetime-local" id="relationshipInput" step="1" required aria-describedby="relationshipHelp"></div>
+                            <div class="field"><label for="relationshipZone">时间所属时区</label><input type="text" id="relationshipZone" list="heroZones" placeholder="例如 Asia/Shanghai" autocomplete="off" spellcheck="false" required maxlength="100"></div>
+                        </div>
+                        <datalist id="heroZones">
+                            <option value="Asia/Shanghai">中国标准时间</option><option value="Asia/Hong_Kong">香港时间</option><option value="Asia/Taipei">台北时间</option><option value="Asia/Singapore">新加坡时间</option><option value="Asia/Tokyo">日本时间</option><option value="America/New_York">纽约时间</option><option value="America/Los_Angeles">洛杉矶时间</option><option value="Europe/London">伦敦时间</option><option value="UTC">协调世界时</option>
+                        </datalist>
+                        <p class="muted" id="relationshipHelp">优先用这里保存的准确时间。未设置时，若有唯一的「相恋时间」纪念日，按其日期在 UTC+08:00 的当天零点起算。</p>
+                        <div class="row"><button class="btn" type="submit" id="saveRelationship">保存起始时间</button><button class="btn gray" type="button" id="clearRelationship" hidden>清除手动设置</button><span class="muted" id="relationshipFeedback" role="status"></span></div>
+                    </form>
+                </div>
+                <div class="section">
+                    <h2>首页背景照片</h2>
+                    <p class="muted">背景只对登录成员可见，与登录页背景分开。横图更适合电脑，手机会居中裁切。支持 JPG、PNG、WebP 或 GIF，最大 6 MiB。</p>
+                    <img class="logo-preview" id="heroImagePreview" alt="当前首页背景预览" hidden>
+                    <div class="row"><input type="file" id="heroImageFile" aria-label="选择首页背景图片" accept="image/jpeg,image/png,image/webp,image/gif"><button class="btn" type="button" id="saveHeroImage">上传背景</button><button class="btn gray" type="button" id="clearHeroImage" hidden>移除背景</button></div>
+                    <p class="muted" id="heroImageFeedback" role="status"></p>
+                </div>
+                <div class="section">
+                <h2>首页文案</h2>
                 <div class="formgrid">
                     <div class="field"><label for="sTitle">网站名称</label><input id="sTitle" maxlength="60"></div>
                     <div class="field"><label for="sWelcome">欢迎语</label><input id="sWelcome" maxlength="120"></div>
-                    <div class="field" style="grid-column:1/-1"><label>首页小句</label><input id="sSubtitle"
+                    <div class="field" style="grid-column:1/-1"><label for="sSubtitle">首页时钟标题</label><input id="sSubtitle"
                             maxlength="180"></div>
                 </div>
                 <p><button class="btn" id="saveSite">保存首页信息</button></p>
+                </div>
                 <div class="section">
                     <h2>登录页顶部图片</h2>
                     <div class="muted">上传后会替换登录页上方的帆船图标。支持 JPG、PNG、WebP 或 GIF，最大 6 MB。</div>
@@ -472,7 +661,7 @@ th,td{padding:12px}
                     <div class="field"><label for="newUser">账号（3–32 位英文、数字、_ 或 -）</label><input id="newUser" autocomplete="off"
                             placeholder="例如：partner"></div>
                     <div class="field"><label for="newName">显示名称</label><input id="newName" placeholder="例如：亲爱的"></div>
-                    <div class="field"><label for="newPass">初始暗号（至少 10 位）</label><input id="newPass" type="password"
+                    <div class="field"><label for="newPass">初始暗号（至少 6 位）</label><input id="newPass" type="password" minlength="6"
                             autocomplete="new-password"></div><button class="btn" id="createUser">创建账号</button>
                 </div>
                 <div class="notice">账号可随时停用、恢复、重设暗号或删除。停用或删除会让该账号立即退出。</div>
@@ -528,6 +717,7 @@ th,td{padding:12px}
     </main>
 </div>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script src="/motion.js"></script>
     <script>
         const $ = s => document.querySelector(s); let timer; function toast(s) { $('#toast').textContent = s; $('#toast').style.display = 'block'; clearTimeout(timer); timer = setTimeout(() => $('#toast').style.display = 'none', 2500) } function esc(s) { return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])) }
         async function api(url, opts = {}) { const r = await fetch(url, { credentials: 'same-origin', ...opts, headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) } }); let d = {}; try { d = await r.json() } catch { } if (!r.ok) throw Object.assign(Error(d.error || '请求失败'), { status: r.status }); return d }
@@ -569,8 +759,110 @@ th,td{padding:12px}
             mount.append(media);
             media.src = '/api/login-background?v=' + Date.now() + '-' + (++backgroundRevision);
         }
-        let state; async function load(refreshBackground = false) { state = await api('/api/admin/overview'); $('#nusers').textContent = state.users.length; $('#nphotos').textContent = state.photos.length; $('#nevents').textContent = state.anniversaries.length; $('#sTitle').value = state.settings?.title || '小小的我们'; $('#sWelcome').value = state.settings?.welcome || '今天也要记得，喜欢你这件事。'; $('#sSubtitle').value = state.settings?.subtitle || ''; if (state.settings?.logoExt) { $('#logoPreview').src = '/api/site-logo?v=' + Date.now(); $('#logoPreview').hidden = false } renderBackgroundPreview(state.settings, refreshBackground); $('#usersTable').innerHTML = state.users.map(u => `<tr><td>${esc(u.username)}</td><td>${esc(u.displayName)}</td><td>${u.role === 'admin' ? '管理员' : '普通用户'}</td><td><span class="badge ${u.active ? '' : 'off'}">${u.active ? '启用' : '停用'}</span></td><td>${u.role === 'admin' ? '—' : `<button class="btn gray" data-toggle="${u.id}" data-active="${u.active}">${u.active ? '停用' : '启用'}</button> <button class="btn gray" data-reset="${u.id}">重设暗号</button> <button class="btn red" data-delete="${u.id}">删除</button>`}</td></tr>`).join(''); $('#eventsTable').innerHTML = state.anniversaries.map(e => `<tr><td>${esc(e.title)}</td><td>${esc(e.date)}</td><td>${esc(e.note)}</td><td><button class="btn red" data-event="${e.id}">删除</button></td></tr>`).join('') || '<tr><td colspan="4" class="muted">还没有纪念日</td></tr>'; $('#photoGrid').innerHTML = state.photos.map(p => `<div class="photo"><img loading="lazy" src="/api/photos/${p.id}" alt="${esc(p.name)}"><button class="btn red" data-photo="${p.id}">删除</button></div>`).join('') || '<div class="muted">还没有照片</div>' }
-        const sections = [["overview","概览","查看站点中的账号、照片和纪念日。"],["site","站点外观","维护前台文案、登录主图与登录背景。"],["users","账号管理","管理登录账号、账号状态与口令。"],["photos","照片管理","查看已上传照片，按需移除。"],["content","纪念日","新增纪念日或维护现有记录。"],["database","数据库","只读浏览表、字段、筛选结果与分页。"]];
+        let relationshipFormLoaded=false, heroImageKey='';
+        const originZone=Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+        function timeInZone(iso, zone) {
+            if(!iso||!Number.isFinite(Date.parse(iso)))return '';
+            const options={timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',calendar:'iso8601',numberingSystem:'latn'};
+            const parts=Object.fromEntries(new Intl.DateTimeFormat('en-CA',options).formatToParts(new Date(iso)).map(({type,value})=>[type,value]));
+            return parts.year+'-'+parts.month+'-'+parts.day+'T'+parts.hour+':'+parts.minute+':'+parts.second;
+        }
+        function renderHeroAdmin(settings={}, {clock=false, image=false}={}) {
+            const configured=Boolean(settings.relationshipStart);
+            if(clock || !relationshipFormLoaded) {
+                const zone=settings.relationshipTimezone || originZone;
+                $('#relationshipZone').value=zone;
+                try {$('#relationshipInput').value=timeInZone(settings.relationshipStart,zone);}
+                catch {$('#relationshipInput').value='';}
+                if(![...$('#heroZones').options].some(option=>option.value===zone))$('#heroZones').append(new Option(zone,zone));
+                $('#clearRelationship').hidden=!configured;
+                $('#relationshipFeedback').textContent=configured?'已设置专用起点':'未设置专用起点';
+                relationshipFormLoaded=true;
+            }
+            const path=settings.heroImageUrl==='/api/hero-image' ? '/api/hero-image' : '';
+            if(path!==heroImageKey || image || !$('#heroImageFeedback').textContent){
+                heroImageKey=path;
+                const preview=$('#heroImagePreview'), status=$('#heroImageFeedback');
+                preview.hidden=true;
+                $('#clearHeroImage').hidden=!path;
+                if(path) {
+                    status.textContent='正在加载预览…';
+                    preview.onload=()=>{if(heroImageKey!==path)return;preview.hidden=false;status.textContent='已设置首页背景';};
+                    preview.onerror=()=>{if(heroImageKey!==path)return;preview.hidden=true;status.textContent='背景无法预览，可重新上传';};
+                    preview.src=path+'?v='+Date.now();
+                } else {
+                    preview.removeAttribute('src');
+                    status.textContent='未设置图片，首页使用纯色背景。';
+                }
+            }
+        }
+        async function runHeroAction(button,feedback,action,propagate=false) {
+            if(button.disabled){if(propagate)throw Error('正在处理之前的操作。');return;}
+            const scope=button.closest('form') || button.closest('.row');
+            const controls=[...scope.querySelectorAll('button,input')], disabled=controls.map(control=>control.disabled);
+            button.setAttribute('aria-busy','true');
+            controls.forEach(control=>{control.disabled=true;});
+            try {await action();}
+            catch(e){feedback.textContent=e.message||'没有保存成功，请重试。';if(propagate)throw e;}
+            finally {
+                button.removeAttribute('aria-busy');
+                controls.forEach((control,i)=>{control.disabled=disabled[i];});
+                if (button.hidden&&!propagate) controls.find(control=>control.matches('button:not([hidden])'))?.focus();
+            }
+        }
+        async function saveHeroClock(clear,propagate=false) {
+            const button=$(clear?'#clearRelationship':'#saveRelationship');
+            return runHeroAction(button,$('#relationshipFeedback'),async()=>{
+                const body=clear ? {relationshipStart:null} :
+                    {relationshipStart:$('#relationshipInput').value,relationshipTimezone:$('#relationshipZone').value.trim()};
+                const settings=await api('/api/admin/settings',{method:'PATCH',body:JSON.stringify(body)});
+                if(state) state.settings=settings;
+                renderHeroAdmin(settings,{clock:true});
+                toast(clear?'手动起始时间已清除':'起始时间已保存');
+            },propagate);
+        }
+        $('#relationshipForm').addEventListener('submit',e=>{
+            e.preventDefault();
+            saveHeroClock(false);
+        });
+        $('#clearRelationship').onclick=({currentTarget:trigger})=>SpaceConfirm.open({
+            title:'清除手动起始时间？',copy:'首页将改为使用「相恋时间」纪念日（若已设置）。',
+            accept:'清除时间',trigger,fallback:()=>$('#saveRelationship'),run:()=>saveHeroClock(true,true)
+        });
+        async function updateHeroImage(remove,propagate=false) {
+            const button=$(remove?'#clearHeroImage':'#saveHeroImage'), feedback=$('#heroImageFeedback');
+            return runHeroAction(button,feedback,async()=>{
+                const file=$('#heroImageFile').files[0];
+                const allowed=new Set(['image/jpeg','image/png','image/webp','image/gif']);
+                if(!remove){
+                    if(!file)throw Error('请先选择一张图片。');
+                    if(!allowed.has(file.type))throw Error('请选择 JPG、PNG、WebP 或 GIF 图片。');
+                    if(file.size>6*1024*1024)throw Error('图片不能超过 6 MiB。');
+                }
+                feedback.textContent=remove?'正在移除背景…':'正在上传背景…';
+                const opts={method:remove?'DELETE':'POST'};
+                if(!remove) {
+                    const data=await new Promise((resolve,reject)=>{
+                        const reader=new FileReader();reader.onload=()=>resolve(reader.result);
+                        reader.onerror=()=>reject(Error('图片读取失败，请重新选择。'));reader.readAsDataURL(file);
+                    });
+                    opts.body=JSON.stringify({data});
+                }
+                await api('/api/admin/hero-image',opts);
+                if(state) state.settings={...state.settings,heroImageUrl:remove?'':'/api/hero-image'};
+                $('#heroImageFile').value='';
+                renderHeroAdmin(state?.settings || {heroImageUrl:remove?'':'/api/hero-image'},{image:true});
+                toast(remove?'已恢复首页默认背景':'首页背景已更新');
+            },propagate);
+        }
+        $('#saveHeroImage').onclick=()=>updateHeroImage(false);
+        $('#clearHeroImage').onclick=({currentTarget:trigger})=>SpaceConfirm.open({
+            title:'移除首页背景？',copy:'首页将恢复为默认背景。相册里的照片不会受影响。',
+            accept:'移除背景',trigger,fallback:()=>$('#saveHeroImage'),run:()=>updateHeroImage(true,true)
+        });
+
+        let state; async function load(refreshBackground = false) { state = await api('/api/admin/overview'); $('#nusers').textContent = state.users.length; $('#nphotos').textContent = state.photos.length; $('#nevents').textContent = state.anniversaries.length; $('#sTitle').value = state.settings?.title || '小小的我们'; $('#sWelcome').value = state.settings?.welcome || '今天也要记得，喜欢你这件事。'; $('#sSubtitle').value = state.settings?.subtitle || ''; if (state.settings?.logoExt) { $('#logoPreview').src = '/api/site-logo?v=' + Date.now(); $('#logoPreview').hidden = false } renderBackgroundPreview(state.settings, refreshBackground); renderHeroAdmin(state.settings); $('#usersTable').innerHTML = state.users.map(u => `<tr><td>${esc(u.username)}</td><td>${esc(u.displayName)}</td><td>${u.role === 'admin' ? '管理员' : '普通用户'}</td><td><span class="badge ${u.active ? '' : 'off'}">${u.active ? '启用' : '停用'}</span></td><td>${u.role === 'admin' ? '—' : `<button class="btn gray" data-toggle="${u.id}" data-active="${u.active}">${u.active ? '停用' : '启用'}</button> <button class="btn gray" data-reset="${u.id}">重设暗号</button> <button class="btn red" data-delete="${u.id}">删除</button>`}</td></tr>`).join(''); $('#eventsTable').innerHTML = state.anniversaries.map(e => `<tr><td>${esc(e.title)}</td><td>${esc(e.date)}</td><td>${esc(e.note)}</td><td><button class="btn red" data-event="${e.id}">删除</button></td></tr>`).join('') || '<tr><td colspan="4" class="muted">还没有纪念日</td></tr>'; $('#photoGrid').innerHTML = state.photos.map(p => `<div class="photo"><img loading="lazy" src="/api/photos/${p.id}" alt="${esc(p.name)}"><button class="btn red" data-photo="${p.id}">删除</button></div>`).join('') || '<div class="muted">还没有照片</div>' }
+        const sections = [["overview","概览","查看站点中的账号、照片和纪念日。"],["site","站点外观","管理首页背景、相处时间和登录外观。"],["users","账号管理","管理登录账号、账号状态与口令。"],["photos","照片管理","查看已上传照片，按需移除。"],["content","纪念日","新增纪念日或维护现有记录。"],["database","数据库","只读浏览表、字段、筛选结果与分页。"]];
         const navButtons = [...document.querySelectorAll('.tab')];
         const menu = $('#menuToggle'), small = matchMedia('(max-width: 850px)');
         function collapseMenu(focus = false) {
@@ -613,8 +905,47 @@ th,td{padding:12px}
         $('#saveSite').onclick = async () => { try { await api('/api/admin/settings', { method: 'PATCH', body: JSON.stringify({ title: $('#sTitle').value, welcome: $('#sWelcome').value, subtitle: $('#sSubtitle').value }) }); toast('首页信息已保存 💕') } catch (e) { toast(e.message) } };
         $('#uploadLogo').onclick = async () => { const file = $('#logoFile').files[0]; if (!file) return toast('请先选择一张图片'); if (file.size > 6 * 1024 * 1024) return toast('图片不能超过 6 MB'); const data = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsDataURL(file) }); try { await api('/api/admin/logo', { method: 'POST', body: JSON.stringify({ data }) }); $('#logoPreview').src = '/api/site-logo?v=' + Date.now(); $('#logoPreview').hidden = false; $('#logoFile').value = ''; toast('登录页图片已更新 💕') } catch (e) { toast(e.message) } };
         $('#uploadBackground').onclick = async () => { const file = $('#backgroundFile').files[0]; if (!file) return toast('请先选择背景文件'); if (file.size > 30 * 1024 * 1024) return toast('背景文件不能超过 30 MB'); const data = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsDataURL(file) }); try { await api('/api/admin/login-background', { method: 'POST', body: JSON.stringify({ data }) }); $('#backgroundFile').value = ''; await load(true); toast('登录背景已更新 💕') } catch (e) { toast(e.message) } };
-        $('#createUser').onclick = async () => { try { await api('/api/admin/users', { method: 'POST', body: JSON.stringify({ username: $('#newUser').value, displayName: $('#newName').value, password: $('#newPass').value }) }); $('#newUser').value = ''; $('#newName').value = ''; $('#newPass').value = ''; await load(); toast('账号已创建') } catch (e) { toast(e.message) } };
-        document.addEventListener('click', async e => { const t = e.target.closest('[data-toggle]'), r = e.target.closest('[data-reset]'), d = e.target.closest('[data-delete]'), ev = e.target.closest('[data-event]'), ph = e.target.closest('[data-photo]'); try { if (t) { await api('/api/admin/users/' + t.dataset.toggle, { method: 'PATCH', body: JSON.stringify({ active: t.dataset.active !== 'true' }) }); await load(); toast('账号状态已更新') } if (r) { const password = prompt('输入新暗号（至少 10 位）'); if (password) { await api('/api/admin/users/' + r.dataset.reset, { method: 'PATCH', body: JSON.stringify({ password }) }); toast('暗号已重设') } } if (d && confirm('确定删除这个账号？')) { await api('/api/admin/users/' + d.dataset.delete, { method: 'DELETE' }); await load(); toast('账号已删除') } if (ev && confirm('确定删除这个纪念日？')) { await api('/api/anniversaries/' + ev.dataset.event, { method: 'DELETE' }); await load() } if (ph && confirm('确定删除这张照片？')) { await api('/api/photos/' + ph.dataset.photo, { method: 'DELETE' }); await load() } } catch (err) { toast(err.message) } });
+        $('#createUser').onclick = async () => { const password=$('#newPass').value; if(password.length<6){$('#newPass').focus();return toast('暗号至少需要 6 位。');} try { await api('/api/admin/users', { method: 'POST', body: JSON.stringify({ username: $('#newUser').value, displayName: $('#newName').value, password: $('#newPass').value }) }); $('#newUser').value = ''; $('#newName').value = ''; $('#newPass').value = ''; await load(); toast('账号已创建') } catch (e) { toast(e.message) } };
+        document.addEventListener('click',async event=>{
+            const trigger=event.target.closest('button[data-toggle],button[data-reset],button[data-delete],button[data-event],button[data-photo]');
+            if(!trigger||trigger.disabled)return;
+            const {toggle,active,reset,delete:accountId,event:eventId,photo:photoId}=trigger.dataset;
+            try{
+                if(toggle){
+                    await api('/api/admin/users/'+encodeURIComponent(toggle),{method:'PATCH',body:JSON.stringify({active:active!=='true'})});
+                    await load();toast('账号状态已更新');return;
+                }
+                if(reset){
+                    const password=prompt('输入新暗号（至少 6 位）');
+                    if(password&&password.length<6)return toast('暗号至少需要 6 位。');
+                    if(password){
+                        await api('/api/admin/users/'+encodeURIComponent(reset),{method:'PATCH',body:JSON.stringify({password})});
+                        toast('暗号已重设');
+                    }
+                    return;
+                }
+                const id=accountId||eventId||photoId;
+                if(!id)return;
+                const label=accountId?'账号':eventId?'纪念日':'照片';
+                const kind=accountId?'users':eventId?'anniversaries':'photos';
+                const collection=state?.[kind]||[];
+                const row=collection.find(item=>String(item.id)===id);
+                if(!row)return;
+                const name=accountId?'@'+row.username:eventId?row.title:row.name;
+                const url=(accountId?'/api/admin/users/':eventId?'/api/anniversaries/':'/api/photos/')+encodeURIComponent(id);
+                const fallback=()=>$('#pageTitle');
+                const done=await SpaceConfirm.open({title:'删除'+label+'？',
+                    copy:(name?'「'+name+'」':'这项'+label)+'将被移除。此操作不能撤销。',accept:'删除'+label,trigger,fallback,
+                    run:()=>api(url,{method:'DELETE'})
+                });
+                if(!done)return;
+                trigger.disabled=true;
+                trigger.closest(accountId||eventId?'tr':'.photo')?.remove();
+                toast(label+'已删除');
+                try{await load();}catch{toast(label+'已删除，但列表未能刷新。');}
+                fallback()?.focus({preventScroll:true});
+            }catch(error){toast(error.message);}
+        });
         $('#addEvent').onclick = async () => { try { await api('/api/anniversaries', { method: 'POST', body: JSON.stringify({ title: $('#eventTitle').value, date: $('#eventDate').value, note: $('#eventNote').value }) }); $('#eventTitle').value = ''; $('#eventDate').value = ''; $('#eventNote').value = ''; await load(); toast('纪念日已添加') } catch (e) { toast(e.message) } };
         let dbName = 'users', dbPage = 1, dbRequest = 0;
         function resetFilters() {
@@ -706,6 +1037,7 @@ th,td{padding:12px}
             try {
                 await load();
                 $('.layout').inert = false;
+                loadAdminGlassCards();
                 $('#loadStatus').textContent = '已连接';
                 if (location.hash === '#database') browse();
             } catch (error) {
@@ -716,6 +1048,31 @@ th,td{padding:12px}
                 $('#loadRetry').focus();
             }
         }
+
+        function loadAdminGlassCards() {
+            const scope = $('#overview .cards');
+            const workspace = $('main.layout');
+            if (!scope || !workspace || workspace.inert) return;
+            const disabled = () => matchMedia('(prefers-reduced-motion: reduce)').matches ||
+                matchMedia('(forced-colors: active)').matches || !window.WebGL2RenderingContext;
+            let requested = false;
+            const load = () => {
+                if (requested || disabled() || document.hidden ||
+                    workspace.inert || !scope.getClientRects().length) return;
+                requested = true;
+                watch?.disconnect();
+                const script = document.createElement('script');
+                script.src = '/album-glass.js?v=ca1f19b04fbe';
+                script.async = true;
+                document.head.append(script);
+            };
+            if (!('IntersectionObserver' in window)) return;
+            const watch = new IntersectionObserver(entries => {
+                if (entries.some(entry => entry.isIntersecting)) load();
+            }, {rootMargin:'30px'});
+            watch.observe(scope);
+        }
+
         $('#loadRetry').onclick = initialize;
         initialize();
     </script>

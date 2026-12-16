@@ -1,0 +1,136 @@
+/* Login-only numeric verification. Leave the surrounding card and action alone. */
+#login #loginMath {
+  --math-rim: #bacac6;
+  --math-button: #fffefa;
+  --math-button-hover: #eaf1ed;
+  --math-status: #53696d;
+  --math-error: #9d3323;
+  --math-focus: #235a60;
+  min-inline-size: 0;
+  margin: 14px 0 0;
+  padding: 8px 0 0;
+  border: 0;
+  border-block-start: 1px solid var(--math-rim);
+  text-align: start;
+}
+#login:has(#loginBackground > *) #loginMath {
+  --math-rim: #ffffff70;
+  --math-button: #ffffff12;
+  --math-button-hover: #ffffff27;
+  --math-status: #fff;
+  --math-error: #ffd8e1;
+  --math-focus: #fff;
+}
+#login #loginMath legend {
+  margin: 0;
+  padding: 0 7px 0 0;
+  font-size: .875rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+#login #loginMath .login-math-row {
+  display: grid;
+  grid-template-columns: minmax(0, 134px) 44px;
+  justify-content: start;
+  align-items: center;
+  gap: 8px;
+}
+#login #loginMath .login-math-question {
+  display: grid;
+  place-items: center;
+  position: relative;
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+  block-size: 44px;
+  overflow: hidden;
+  border: 1px solid var(--math-rim);
+  border-radius: var(--radius, 10px);
+  background: var(--math-button);
+}
+#login #loginMathImage {
+  display: block;
+  inline-size: 132px;
+  block-size: 40px;
+  max-inline-size: 100%;
+  max-block-size: 100%;
+  object-fit: contain;
+}
+#login #loginMath[hidden],
+#login #loginMathImage[hidden],
+#login #loginMathStatus[hidden] { display: none }
+#login #loginMathRefresh {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  padding: 0;
+  border: 1px solid var(--math-rim);
+  border-radius: 50%;
+  background: var(--math-button);
+  color: inherit;
+  touch-action: manipulation;
+}
+#login #loginMathRefresh > svg {
+  display: block;
+  inline-size: 20px;
+  block-size: 20px;
+  pointer-events: none;
+}
+#login #loginMathRefresh:not(:disabled, [aria-disabled="true"]):hover {
+  background: var(--math-button-hover);
+}
+#login #loginMathRefresh:is(:disabled, [aria-disabled="true"]) { opacity: .72 }
+#login #loginMathRefresh[aria-busy="true"]::after { content: none }
+#login #loginMath .login-math-answer {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  margin-block-start: 7px;
+}
+#login #loginMathAnswer {
+  box-sizing: border-box;
+  inline-size: 100%;
+  font-variant-numeric: tabular-nums;
+}
+#login #loginMath :is(#loginMathRefresh, #loginMathAnswer):focus-visible {
+  outline: 2px solid var(--math-focus);
+  outline-offset: 2px;
+}
+#login #loginMathAnswer[aria-invalid="true"] { border-color: var(--math-error) }
+#login #loginMathStatus {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 1px 6px;
+  color: var(--math-status);
+  font-size: .75rem;
+  line-height: 1.2;
+  text-align: center;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+#login #loginMathStatus:empty { padding: 0 }
+#login #loginMathStatus[data-state="error"],
+#login #loginMath[data-state="error"] #loginMathStatus {
+  color: var(--math-error);
+  font-weight: 600;
+}
+@media (prefers-reduced-motion: reduce) {
+  #login #loginMath :is(#loginMathRefresh, #loginMathAnswer) { transition: none }
+  #login #loginMathRefresh:active { transform: none }
+}
+@media (forced-colors: active) {
+  #login #loginMath { border-color: CanvasText }
+  #login #loginMath .login-math-question { border-color: CanvasText }
+  #login #loginMathRefresh { border-color: ButtonText }
+  #login #loginMath :is(#loginMathRefresh, #loginMathAnswer):focus-visible {
+    outline-color: Highlight;
+  }
+  #login #loginMathAnswer[aria-invalid="true"] { border-color: Mark }
+}

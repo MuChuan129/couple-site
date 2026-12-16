@@ -8,8 +8,8 @@ function setup(t) {
   const db = new DatabaseSync(':memory:');
   t.after(()=>db.close());
   db.exec(`PRAGMA foreign_keys=ON;
-    CREATE TABLE users(id TEXT PRIMARY KEY, username TEXT,display_name TEXT,active INTEGER);
-    INSERT INTO users VALUES('1','alice','A',1),('2','bob','B',1),('3','charlie','C',1);`);
+    CREATE TABLE users(id TEXT PRIMARY KEY, username TEXT,display_name TEXT,active INTEGER,gender TEXT);
+    INSERT INTO users VALUES('1','alice','A',1,'female'),('2','bob','B',1,'male'),('3','charlie','C',1,'female');`);
   const call = createTogether(db,fn=>{
     db.exec('BEGIN');
     try {fn();db.exec('COMMIT')} catch(error){db.exec('ROLLBACK');throw error}
@@ -106,4 +106,18 @@ test('旅行仅共享当前配对期间的记录，解除后各自保留，星�
   assert.equal(a.read().cityCount,2);
   pair();
   assert.equal(b.read().cityCount,0);
+});
+
+test('暂停配对时新增旅行不检查或复制对方旅行',t=>{
+  const {a,b,pair,db}=setup(t);
+  pair();
+  const place={city:'西湖',visited:'2025-06-06',note:'甲'};
+  a.send('place',place);
+  db.exec("UPDATE users SET gender=NULL WHERE id='2'");
+  assert.equal(b.read('place').pairEligibility,'needs_gender');
+  assert.equal(b.read('place').places.length,0);
+  b.send('place',{...place,note:'乙'});
+  assert.equal(b.read('place').places[0].note,'乙');
+  assert.equal(a.read('place').places[0].note,'甲');
+  assert.equal(db.prepare("SELECT pair FROM places WHERE owner='2'").get().pair,null);
 });

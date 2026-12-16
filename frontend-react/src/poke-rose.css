@@ -1,0 +1,18 @@
+/* Personal click feedback only; leave the receiver and failure detail unchanged. */
+@media (forced-colors: none) {
+  #app #spaceHeader #pairPokeFloat > #pairPokeFloatText {
+    color: #832447;
+    text-shadow:
+      0 .75px 1px rgb(255 241 247 / .80),
+      0 -.45px .95px rgb(255 248 251 / .68),
+      0 0 2.6px rgb(255 237 246 / .42);
+  }
+
+  #app #spaceHeader[data-mood-tone="dark"] #pairPokeFloat > #pairPokeFloatText {
+    color: #ffd0df;
+    text-shadow:
+      0 .85px 1px rgb(48 18 35 / .94),
+      0 -.45px .9px rgb(48 18 35 / .78),
+      0 0 2.75px rgb(48 18 35 / .48);
+  }
+}

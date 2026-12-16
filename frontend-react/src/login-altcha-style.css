@@ -1,0 +1,21 @@
+/* Invisible verification intentionally does not reserve a second panel or status row. */
+#login :is(#loginAltchaStatus, [data-login-altcha-mount]) {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  pointer-events: none;
+}
+#login [data-login-altcha-mount][hidden] {
+  display: none;
+}
+
+/* Real label and disabled state are provided by the action, not CSS-generated text. */
+#login #loginActionSlot:is([data-login-verifying], [aria-busy="true"]) #loginBtn {
+  cursor: wait;
+}

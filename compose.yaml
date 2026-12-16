@@ -11,6 +11,7 @@ services:
     command: ["node", "server.js"]
     volumes:
       - ./server.js:/app/server.js:ro
+      - ./login-math.js:/app/login-math.js:ro
       - ./database.js:/app/database.js:ro
       - ./together.js:/app/together.js:ro
       - ./init-admin.js:/app/init-admin.js:ro

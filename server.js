@@ -9,11 +9,41 @@ const ROOT = __dirname;
 const MEDIA = store.MEDIA_DIR;
 const PORT = Number(process.env.COUPLE_PORT || 3010);
 const sessions = new Map();
-const attempts = new Map();
-const pendingLogins = new Map();
+const PRESENCE_LEASE_MS = 30_000;
+
+function clearPairPresence(pair) {
+  for (const item of sessions.values()) if (item.presence?.pair === pair) delete item.presence;
+}
+
+function onlineInPair(pair, now, mine, other) {
+  const online = new Set();
+  for (const item of sessions.values()) {
+    if ((item.userId === mine || item.userId === other) && item.expires > now &&
+        item.presence?.pair === pair && item.presence.until > now) online.add(item.userId);
+    if (online.size === 2) break;
+  }
+  return online;
+}
+const loginAltcha = require('./login-altcha').createLoginAltcha();
+const MAX_LOGIN_BODY = 8 * 1024;
+
+function loginSource(req) {
+  const site = req.headers['sec-fetch-site'];
+  if (site !== undefined && site !== 'same-origin' && site !== 'none') return null;
+  const host = req.headers.host;
+  if (typeof host !== 'string' || host.length > 255 || !/^[a-z0-9.\[\]:-]+$/i.test(host)) return null;
+  const protocol = req.socket.encrypted ? 'https:' : 'http:';
+  let expected;
+  try { expected = new URL(protocol + '//' + host).origin; } catch { return null; }
+  if (req.headers.origin !== undefined && req.headers.origin !== expected) return null;
+  // No forwarded address or forwarded scheme is trusted on the local listener.
+  return (req.socket.remoteAddress || 'unknown') + '\0' + expected;
+}
 const assets = new Map([
   ['/space.css', 'text/css'], ['/together.js', 'text/javascript'],
   ['/motion.js', 'text/javascript'], ['/lake.svg', 'image/svg+xml'],
+  ['/album-glass.js', 'text/javascript'],
+  ['/login-altcha.js', 'text/javascript'], ['/altcha-local.js', 'text/javascript'],
 ]);
 // Base64 adds about one third to an upload. Keep this above the 30 MB media limit.
 const MAX_BODY = 42 * 1024 * 1024;
@@ -25,10 +55,10 @@ function json(res, status, value, extra = {}) {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...extra });
   res.end(body);
 }
-function readBody(req) {
+function readBody(req, maxBytes=MAX_BODY) {
   return new Promise((resolve, reject) => {
     let size = 0; const chunks = [];
-    req.on('data', chunk => { size += chunk.length; if (size > MAX_BODY) { reject(Object.assign(new Error('内容太大，单张图片请小于 6 MB'), { status: 413 })); req.destroy(); } else chunks.push(chunk); });
+    req.on('data', chunk => { size += chunk.length; if (size > maxBytes) { reject(Object.assign(new Error(maxBytes===MAX_BODY ? '内容太大，单张图片请小于 6 MB' : '请求内容太长'), { status: 413 })); req.destroy(); } else chunks.push(chunk); });
     req.on('end', () => { try { resolve(JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}')); } catch { reject(Object.assign(new Error('请求内容格式错误'), { status: 400 })); } });
     req.on('error', reject);
   });
@@ -47,15 +77,6 @@ function currentUser(req) { const id = session(req); const user = id ? store.get
 function isAuthed(req) { return Boolean(currentUser(req)); }
 function isAdmin(req) { return currentUser(req)?.role === 'admin'; }
 function safeEqual(a, b) { const x = Buffer.from(a); const y = Buffer.from(b); return x.length === y.length && crypto.timingSafeEqual(x, y); }
-function createLoginChallenge(userId) {
-  const icons = ['🐱', '🐶', '🐻', '🐰', '🐼', '🦊', '🐸', '🐵', '🐯'];
-  const target = icons[crypto.randomInt(icons.length)];
-  const tiles = icons.slice();
-  for (let i = tiles.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [tiles[i], tiles[j]] = [tiles[j], tiles[i]]; }
-  const id = crypto.randomBytes(32).toString('hex');
-  pendingLogins.set(id, { userId, correctIndex: tiles.indexOf(target), expires: Date.now() + 3 * 60 * 1000 });
-  return { id, target, tiles };
-}
 function mimeFromBytes(buf) {
   if (buf.subarray(0,3).equals(Buffer.from([0xff,0xd8,0xff]))) return 'image/jpeg';
   if (buf.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]))) return 'image/png';
@@ -64,6 +85,189 @@ function mimeFromBytes(buf) {
   return null;
 }
 function fail(res, error) { json(res, error.status || 500, { error: error.status ? error.message : '服务器暂时无法处理请求' }); }
+
+function publicProfile(user) {
+  return { id:user.id, username:user.username, displayName:user.displayName, role:user.role, gender:user.gender, avatarUrl:avatarUrl(user.id) };
+}
+function avatarUrl(id) {
+  const file = store.getUserAvatar(id);
+  return file ? '/api/profile/avatar/'+encodeURIComponent(id)+'?v='+file.slice(7,43) : null;
+}
+function replaceAvatar(id,bytes,mime) {
+  const previous = store.getUserAvatar(id);
+  const next = bytes ? 'avatar-'+crypto.randomUUID()+MIME_EXT[mime] : null;
+  if(next) fs.writeFileSync(path.join(MEDIA,next),bytes,{flag:'wx'});
+  try {
+    if(!store.setUserAvatar(id,next)) throw Object.assign(new Error('请先登录'),{status:401});
+  } catch(error) {
+    if(next) { try { fs.unlinkSync(path.join(MEDIA,next)); } catch {} }
+    throw error;
+  }
+  if(previous) { try { fs.unlinkSync(path.join(MEDIA,previous)); } catch {} }
+}
+function serveAvatar(res,id) {
+  const file = store.getUserAvatar(id);
+  if (!file) return json(res,404,{error:'未设置头像'});
+  const mime=Object.keys(MIME_EXT).find(type=>MIME_EXT[type]===path.extname(file));
+  let fd;
+  try { fd=fs.openSync(path.join(MEDIA,file),'r'); }
+  catch(error) {
+    if(error.code==='ENOENT') return json(res,404,{error:'未设置头像'});
+    throw error;
+  }
+  const stream=fs.createReadStream('',{fd});
+  stream.on('error',error=>res.destroy(error));
+  res.on('close',()=>stream.destroy());
+  res.writeHead(200,{'Content-Type':mime,'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff',Vary:'Cookie'});
+  return stream.pipe(res);
+}
+function readAvatarBytes(body) {
+  const match = typeof body?.data==='string' && /^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/]+={0,2})$/.exec(body.data);
+  if (!match || match[2].length%4!==0) return {status:400,error:'请选择 JPG、PNG、WebP 或 GIF 图片'};
+  const limit=6*1024*1024;
+  if (match[2].length>4*Math.ceil(limit/3)) return {status:413,error:'头像不能超过 6 MB'};
+  const bytes=Buffer.from(match[2],'base64');
+  if (bytes.length>limit) return {status:413,error:'头像不能超过 6 MB'};
+  const mime=mimeFromBytes(bytes);
+  const signatureOk=mime===match[1] && (
+    (mime==='image/png' && bytes.length>=33 && bytes.readUInt32BE(8)===13 && bytes.toString('ascii',12,16)==='IHDR' && bytes.readUInt32BE(16)>0 && bytes.readUInt32BE(20)>0) ||
+    (mime==='image/jpeg' && bytes.length>=4 && bytes.at(-2)===0xff && bytes.at(-1)===0xd9) ||
+    (mime==='image/webp' && bytes.length>=20 && /^VP8[ LX]$/.test(bytes.toString('ascii',12,16)) && bytes.readUInt32LE(4)+8===bytes.length) ||
+    (mime==='image/gif' && bytes.length>=13 && /^GIF8[79]a$/.test(bytes.toString('ascii',0,6)) && bytes.readUInt16LE(6)>0 && bytes.readUInt16LE(8)>0)
+  );
+  if (!signatureOk) return {status:400,error:'头像格式校验失败'};
+  return {bytes,mime};
+}
+
+const profileAttempts = new Map();
+const PROFILE_WINDOW = 15*60*1000;
+const profileAttemptPrune = setInterval(()=>{
+  const cutoff=Date.now()-PROFILE_WINDOW;
+  for(const [id,recent] of profileAttempts) if(recent.at(-1)<cutoff) profileAttempts.delete(id);
+},PROFILE_WINDOW);
+profileAttemptPrune.unref();
+
+function saveProfile(req,res,body) {
+  const user=currentUser(req);
+  if (!user) return json(res,401,{error:'请先登录'});
+  if (!body || typeof body!=='object' || Array.isArray(body) ||
+      Object.keys(body).some(k=>!['username','displayName','gender','currentPassword','newPassword'].includes(k))) {
+    return json(res,400,{error:'只能修改自己的昵称、性别、账号和暗号'});
+  }
+  const updates={};
+  if (Object.hasOwn(body,'gender')) {
+    if (![null,'male','female'].includes(body.gender)) return json(res,400,{error:'请选择男、女或未设置'});
+    updates.gender=body.gender;
+  }
+  if (Object.hasOwn(body,'displayName')) {
+    const name=typeof body.displayName==='string' && body.displayName.trim();
+    if (!name || name.length>60) return json(res,400,{error:'昵称使用 1–60 个字符'});
+    updates.displayName=name;
+  }
+  if (Object.hasOwn(body,'username')) {
+    const name=typeof body.username==='string' && body.username.trim().toLowerCase();
+    if (!/^[a-z0-9_-]{3,32}$/.test(name||'')) return json(res,400,{error:'账号使用 3–32 位英文字母、数字、下划线或短横线'});
+    if (name!==user.username) updates.username=name;
+  }
+  const changePassword=Object.hasOwn(body,'newPassword');
+  if (changePassword && (typeof body.newPassword!=='string' || body.newPassword.length<6 || body.newPassword.length>256)) {
+    return json(res,400,{error:'新暗号使用 6–256 位字符'});
+  }
+  const sensitive=Boolean(updates.username || changePassword);
+  if (sensitive) {
+    const now=Date.now();
+    const recent=(profileAttempts.get(user.id)||[]).filter(t=>t>now-PROFILE_WINDOW);
+    if(recent.length>=8) return json(res,429,{error:'验证尝试次数太多，请稍后再试'});
+    const current=body.currentPassword;
+    const valid=typeof current==='string' && current.length>0 &&
+      safeEqual(crypto.scryptSync(current,user.salt,64).toString('hex'),user.hash);
+    if(!valid) {
+      recent.push(now);profileAttempts.set(user.id,recent);
+      return json(res,403,{error:'当前暗号不正确'});
+    }
+    profileAttempts.delete(user.id);
+  }
+  if (changePassword) Object.assign(updates,passwordRecord(body.newPassword));
+  let saved;
+  try { saved=store.changeOwnProfile(user.id,updates); }
+  catch(error) {
+    if(error.errcode===2067) return json(res,409,{error:'这个账号已存在'});
+    throw error;
+  }
+  if (!saved) return json(res,401,{error:'请先登录'});
+  if(sensitive) {
+    const keep=session(req);
+    for(const [sid,item] of sessions) if(item.userId===user.id && sid!==keep) sessions.delete(sid);
+  }
+  return json(res,200,publicProfile(saved));
+}
+
+function relationshipSettings(body) {
+  const hasStart = Object.hasOwn(body, 'relationshipStart');
+  const hasZone = Object.hasOwn(body, 'relationshipTimezone');
+  if (!hasStart && !hasZone) return {};
+  if (hasStart && (body.relationshipStart === null || body.relationshipStart === '')) {
+    return { relationshipStart: null, relationshipTimezone: null };
+  }
+  const current = store.getSettings();
+  const zone = hasZone ? body.relationshipTimezone : current.relationshipTimezone;
+  if (typeof zone !== 'string' || zone.length > 64 || !/^(?:UTC|[A-Za-z_+-]+(?:\/[A-Za-z0-9_.+-]+)+)$/.test(zone)) {
+    throw Object.assign(new Error('请选择有效时区（如 Asia/Shanghai）'), { status: 400 });
+  }
+  let formatter;
+  try {
+    formatter = new Intl.DateTimeFormat('en-US', {
+      timeZone: zone, calendar: 'iso8601', numberingSystem: 'latn',
+      year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'
+    });
+  } catch {
+    throw Object.assign(new Error('请选择有效时区（如 Asia/Shanghai）'), { status: 400 });
+  }
+  const raw = hasStart ? body.relationshipStart : current.relationshipStart;
+  const match = typeof raw === 'string' && /^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)(?::(\d\d)(?:\.(\d{3}))?)?(Z)?$/.exec(raw);
+  const invalid = () => Object.assign(new Error('请填写有效的开始日期和时间'), { status: 400 });
+  if (!match || !match[8] && match[7]) throw invalid();
+  const [year, month, day, hour, minute, second, ms] = match.slice(1,8).map(v => Number(v || 0));
+  const wall = Date.UTC(year, month-1, day, hour, minute, second, ms);
+  const verified = new Date(wall);
+  if (year < 1000 || !Number.isFinite(wall) || verified.getUTCFullYear() !== year || verified.getUTCMonth() !== month-1 ||
+      verified.getUTCDate() !== day || verified.getUTCHours() !== hour || verified.getUTCMinutes() !== minute ||
+      verified.getUTCSeconds() !== second) throw invalid();
+  if (match[8]) return { relationshipStart: verified.toISOString(), relationshipTimezone: zone };
+
+  // Derive offsets around the requested wall time and round-trip each candidate.
+  // Never guess whether a repeated clock reading means before or after a DST shift.
+  const asWall = instant => {
+    const parts = Object.fromEntries(formatter.formatToParts(instant).map(p=>[p.type,Number(p.value)]));
+    return Date.UTC(parts.year,parts.month-1,parts.day,parts.hour,parts.minute,parts.second);
+  };
+  const offsets = new Set();
+  for (let h=-48; h<=48; h+=6) {
+    const sample = wall+h*3600000;
+    offsets.add(asWall(sample)-sample);
+  }
+  const candidates = [...offsets].map(offset=>wall-offset).filter(value=>asWall(value)===wall);
+  if (candidates.length !== 1) {
+    const msg = candidates.length ? '该时区当天这个时间重复出现，请改选一个明确时间' : '该时区当天没有这个时间，请改选时间';
+    throw Object.assign(new Error(msg), { status: 400 });
+  }
+  return { relationshipStart: new Date(candidates[0]).toISOString(), relationshipTimezone: zone };
+}
+
+function updateHeroFile(bytes, mime) {
+  const previous = store.getHeroImage();
+  const next = bytes ? 'hero-'+crypto.randomUUID()+MIME_EXT[mime] : null;
+  if (next) fs.writeFileSync(path.join(MEDIA, next), bytes, { flag: 'wx' });
+  try {
+    store.setHeroImage(next);
+  } catch (error) {
+    if (next) { try { fs.unlinkSync(path.join(MEDIA, next)); } catch {} }
+    throw error;
+  }
+  if (previous) { try { fs.unlinkSync(path.join(MEDIA, previous)); } catch {} }
+  return { ok:true, heroImageUrl:next ? '/api/hero-image' : null };
+}
 
 const server = http.createServer(async (req, res) => {
   try {
@@ -98,46 +302,133 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
       return fs.createReadStream(path.join(ROOT, 'public', 'admin.html')).pipe(res);
     }
-    if (req.method === 'POST' && url.pathname === '/api/login') {
-      const ip = req.socket.remoteAddress || 'unknown'; const now = Date.now();
-      const recent = (attempts.get(ip) || []).filter(t => now - t < 15 * 60 * 1000);
-      if (recent.length >= 8) return json(res, 429, { error: '尝试次数太多，请稍后再试' });
-      const body = await readBody(req); const username = String(body.username || 'admin').trim().toLowerCase(); const user = store.findUserByUsername(username);
-      const salt = user?.salt || 'unknown-user-salt'; const candidate = crypto.scryptSync(String(body.password || ''), salt, 64).toString('hex');
-      if (!user?.active || !safeEqual(candidate, user.hash)) { recent.push(now); attempts.set(ip, recent); return json(res, 401, { error: '账号或暗号不正确' }); }
-      attempts.delete(ip);
-      for (const [id, item] of pendingLogins) if (item.expires < now) pendingLogins.delete(id);
-      return json(res, 200, { challenge: createLoginChallenge(user.id) });
+    if (req.method === 'GET' && url.pathname === '/api/login/challenge') {
+      const source = loginSource(req);
+      if (!source) return json(res,403,{error:'不接受跨站登录请求'});
+      const issued = await loginAltcha.issue(source);
+      if (!issued) return json(res,429,{error:'验证请求太频繁，请稍后再试。'},{'Retry-After':'2'});
+      return json(res,200,issued);
     }
-    if (req.method === 'POST' && url.pathname === '/api/login/verify') {
-      const body = await readBody(req); const id = String(body.challengeId || ''); const pending = pendingLogins.get(id);
-      if (!pending || pending.expires < Date.now()) { pendingLogins.delete(id); return json(res, 401, { error: '验证已过期，请重新登录' }); }
-      const selected = Number(body.selectedIndex);
-      if (!Number.isInteger(selected) || selected !== pending.correctIndex) {
-        pendingLogins.delete(id);
-        return json(res, 400, { error: '没有选对，方格已重新打乱，请再试一次', challenge: createLoginChallenge(pending.userId) });
-      }
-      pendingLogins.delete(id);
-      const confirmedUser = store.getUserById(pending.userId);
-      if (!confirmedUser) return json(res, 401, { error: '账号已停用，请联系管理员' });
-      const sessionId = crypto.randomBytes(32).toString('hex'); sessions.set(sessionId, { userId: confirmedUser.id, expires: Date.now() + 12 * 60 * 60 * 1000 }); cookie(res, sessionId, 12 * 60 * 60);
+    if (req.method === 'POST' && url.pathname === '/api/login') {
+      const source = loginSource(req);
+      if (!source) return json(res,403,{error:'不接受跨站登录请求'});
+      if (!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type'] || '')) return json(res,415,{error:'请用 JSON 提交登录'});
+      if (Number(req.headers['content-length']) > MAX_LOGIN_BODY) return json(res,413,{error:'请求内容太长'},{Connection:'close'});
+      const body = await readBody(req, MAX_LOGIN_BODY);
+      if (!body || Array.isArray(body) || typeof body !== 'object') return json(res,400,{error:'请求内容格式错误'});
+      const challenge = await loginAltcha.verify(source,body.altcha);
+      if (challenge === 'expired') return json(res,409,{error:'安全验证已过期，请再点一次。',code:'login-altcha-expired'});
+      if (challenge !== 'ok') return json(res,400,{error:'安全验证没完成，请再点一次。',code:'login-altcha-invalid'});
+      const username = String(body.username || 'admin').trim().toLowerCase();
+      const user = store.findUserByUsername(username);
+      const salt = user?.salt || 'unknown-user-salt';
+      const candidate = crypto.scryptSync(String(body.password || ''), salt, 64).toString('hex');
+      if (!user?.active || !safeEqual(candidate, user.hash)) return json(res,401,{error:'账号或暗号不正确'});
+      const replaced = session(req);
+      if (replaced) sessions.delete(replaced);
+      const sessionId = crypto.randomBytes(32).toString('hex');
+      sessions.set(sessionId, { userId: user.id, expires: Date.now() + 12 * 60 * 60 * 1000 });
+      cookie(res, sessionId, 12 * 60 * 60);
       return json(res, 200, { ok: true });
     }
     if (req.method === 'POST' && url.pathname === '/api/logout') { const id = session(req); if (id) sessions.delete(id); cookie(res, '', 0); return json(res, 200, { ok: true }); }
     if (!isAuthed(req)) return json(res, 401, { error: '请先登录' });
+    if (url.pathname === '/api/danmaku' && ['GET','POST'].includes(req.method)) {
+      if (req.method==='GET') return json(res,200,store.heroMessages.list(currentUser(req).id));
+      if (Number(req.headers['content-length'])>4096) return json(res,413,{error:'弹幕请求内容太长'});
+      const body=await readBody(req,4096);
+      const user=currentUser(req);
+      if (!user) return json(res,401,{error:'请先登录'});
+      return json(res,201,store.heroMessages.send(user.id,body));
+    }
+    if (url.pathname === '/api/profile') {
+      if (req.method==='GET') return json(res,200,publicProfile(currentUser(req)));
+      if (req.method==='PATCH') return saveProfile(req,res,await readBody(req));
+    }
+    if (url.pathname === '/api/profile/avatar' && ['POST','DELETE'].includes(req.method)) {
+      const upload=req.method==='POST' ? readAvatarBytes(await readBody(req)) : {};
+      const user=currentUser(req);
+      if(!user) return json(res,401,{error:'请先登录'});
+      if(upload.error) return json(res,upload.status,{error:upload.error});
+      replaceAvatar(user.id,upload.bytes,upload.mime);
+      return json(res,200,publicProfile(user));
+    }
+    const avatarMatch=/^\/api\/profile\/avatar\/([^/]+)$/.exec(url.pathname);
+    if (req.method==='GET' && avatarMatch) {
+      let id;
+      try { id=decodeURIComponent(avatarMatch[1]); }
+      catch { return json(res,404,{error:'未设置头像'}); }
+      const user=currentUser(req);
+      if (!user) return json(res,401,{error:'请先登录'});
+      if (id!==user.id && store.getPairIdentity(user.id)?.id!==id) return json(res,404,{error:'未设置头像'});
+      return serveAvatar(res,id);
+    }
+    if (req.method === 'GET' && url.pathname === '/api/hero-image') {
+      const filename = store.getHeroImage();
+      if (!filename) return json(res, 404, { error: '尚未设置首页主图' });
+      const mime = Object.keys(MIME_EXT).find(type=>MIME_EXT[type]===path.extname(filename));
+      let fd;
+      try { fd = fs.openSync(path.join(MEDIA, filename), 'r'); }
+      catch (error) {
+        if (error.code === 'ENOENT') return json(res, 404, { error: '首页主图文件不存在' });
+        throw error;
+      }
+      const stream = fs.createReadStream('', { fd });
+      stream.on('error', error=>res.destroy(error));
+      res.on('close', ()=>stream.destroy());
+      res.writeHead(200, { 'Content-Type': mime, 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff', Vary: 'Cookie' });
+      return stream.pipe(res);
+    }
     if (url.pathname === '/api/together' && ['GET', 'POST'].includes(req.method)) {
       const body = req.method === 'POST' ? await readBody(req) : undefined;
-      const user = currentUser(req);
-      if (!user) return json(res, 401, { error: '请先登录' });
-      return json(res, 200, store.together(user.id, body, url.searchParams.get('view')));
+      const id = session(req);
+      const actorSession = id && sessions.get(id);
+      const user = actorSession && store.getUserById(actorSession.userId);
+      if (!user?.active) return json(res, 401, { error: '请先登录' });
+      const pulse = body?.action === 'pulse';
+      if (pulse && body.expectedUserId !== user.id) {
+        return json(res,409,{error:'登录账号已变化，请刷新后重试',code:'presence-session-changed'});
+      }
+      const view=store.together(user.id, body, url.searchParams.get('view'));
+      view.me={...view.me,id:user.id,avatarUrl:avatarUrl(user.id)};
+      const partner=view.partner?.active && store.getPairIdentity(user.id);
+      if(partner) view.partner={...partner,avatarUrl:avatarUrl(partner.id)};
+      else view.partner=view.partner || null;
+      if (body?.pair && (body.action === 'unlink' || (body.action === 'presence' && body.on === false))) {
+        clearPairPresence(body.pair);
+      }
+      const allowed = Boolean(view.mutual && view.pair && partner?.id);
+      const now = Date.now();
+      if (pulse && allowed) actorSession.presence = { pair:view.pair, until:now + PRESENCE_LEASE_MS };
+      if (!allowed && view.pair) clearPairPresence(view.pair);
+      // Visits remain the shared history; only a live authenticated session
+      // can contribute to its and the header's current online indicator.
+      const online = allowed ? onlineInPair(view.pair, now, user.id, partner.id) : new Set();
+      view.partnerOnline = allowed && online.has(partner.id);
+      if (view.presence) view.presence = allowed ? view.presence.map((entry,index) =>
+        ({...entry,online:online.has(index === 0 ? user.id : partner.id)})) : null;
+      return json(res,200,view);
     }
-    if (req.method === 'GET' && url.pathname === '/api/me') { const u = currentUser(req); return json(res, 200, { username: u.username, displayName: u.displayName, role: u.role }); }
+    if (req.method === 'GET' && url.pathname === '/api/me') { const u = currentUser(req); return json(res, 200, publicProfile(u)); }
     if (url.pathname.startsWith('/api/admin/')) {
       if (!isAdmin(req)) return json(res, 403, { error: '只有管理员可以使用后台' });
       if (req.method === 'GET' && url.pathname === '/api/admin/database') {
         return json(res, 200, store.browseDatabase(url.searchParams));
       }
       if (req.method === 'GET' && url.pathname === '/api/admin/overview') return json(res, 200, { users: store.listUsers().map(({ id, username, displayName, role, active }) => ({ id, username, displayName, role, active })), ...store.readState() });
+      if (url.pathname === '/api/admin/hero-image' && req.method === 'POST') {
+        const body = await readBody(req);
+        const match = /^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/]+={0,2})$/.exec(typeof body?.data === 'string' ? body.data : '');
+        if (!match || match[2].length % 4 !== 0) return json(res, 400, { error: '请选择 JPG、PNG、WebP 或 GIF 图片' });
+        const bytes = Buffer.from(match[2], 'base64');
+        if (bytes.length > 6 * 1024 * 1024) return json(res, 413, { error: '图片不能超过 6 MB' });
+        const mime = mimeFromBytes(bytes);
+        if (!mime || mime !== match[1]) return json(res, 400, { error: '图片格式校验失败' });
+        return json(res, 200, updateHeroFile(bytes, mime));
+      }
+      if (url.pathname === '/api/admin/hero-image' && req.method === 'DELETE') {
+        return json(res, 200, updateHeroFile(null));
+      }
       if (req.method === 'POST' && url.pathname === '/api/admin/logo') {
         const body = await readBody(req); const match = /^data:(image\/(?:jpeg|png|webp|gif));base64,([A-Za-z0-9+/=]+)$/.exec(String(body.data || ''));
         if (!match) return json(res, 400, { error: '请选择 JPG、PNG、WebP 或 GIF 图片' });
@@ -165,7 +456,7 @@ const server = http.createServer(async (req, res) => {
       if (req.method === 'POST' && url.pathname === '/api/admin/users') {
         const body = await readBody(req); const username = String(body.username || '').trim().toLowerCase(); const displayName = String(body.displayName || username).trim().slice(0, 60); const password = String(body.password || '');
         if (!/^[a-z0-9_-]{3,32}$/.test(username)) return json(res, 400, { error: '账号使用 3–32 位英文字母、数字、下划线或短横线' });
-        if (password.length < 10) return json(res, 400, { error: '初始暗号至少 10 位' });
+        if (password.length < 6) return json(res, 400, { error: '初始暗号至少 6 位' });
         if (store.findUserByUsername(username)) return json(res, 409, { error: '这个账号已存在' });
         const auth = passwordRecord(password); const user = { id: crypto.randomUUID(), username, displayName, role: 'user', active: true, ...auth }; store.addUser(user); return json(res, 201, { id: user.id, username, displayName, role: user.role, active: user.active });
       }
@@ -175,17 +466,26 @@ const server = http.createServer(async (req, res) => {
         const updates = {};
         if (typeof body.active === 'boolean') updates.active = body.active;
         if (body.displayName !== undefined) updates.displayName = String(body.displayName).trim().slice(0, 60);
-        if (body.password !== undefined) { const password = String(body.password); if (password.length < 10) return json(res, 400, { error: '新暗号至少 10 位' }); Object.assign(updates, passwordRecord(password)); }
+        if (body.password !== undefined) { const password = String(body.password); if (password.length < 6) return json(res, 400, { error: '新暗号至少 6 位' }); Object.assign(updates, passwordRecord(password)); }
         const updated = store.updateUser(user.id, updates); if (!updated.active) for (const [sid, item] of sessions) if (item.userId === user.id) sessions.delete(sid);
         return json(res, 200, { id: updated.id, username: updated.username, displayName: updated.displayName, role: updated.role, active: updated.active });
       }
       if (match && req.method === 'DELETE') {
         const me = currentUser(req); if (match[1] === me.id) return json(res, 400, { error: '不能删除当前管理员账号' });
         const user = store.getUserById(match[1]); if (!user) return json(res, 404, { error: '账号不存在' });
-        store.deleteUser(user.id); for (const [sid, item] of sessions) if (item.userId === user.id) sessions.delete(sid); return json(res, 200, { ok: true });
+        const avatar=store.getUserAvatar(user.id);
+        store.deleteUser(user.id);
+        if (avatar) { try { fs.unlinkSync(path.join(MEDIA,avatar)); } catch {} }
+        for (const [sid, item] of sessions) if (item.userId === user.id) sessions.delete(sid); return json(res, 200, { ok: true });
       }
       if (req.method === 'PATCH' && url.pathname === '/api/admin/settings') {
-        const body = await readBody(req); const settings = store.updateSettings({ title: String(body.title || '小小的我们').trim().slice(0, 60), welcome: String(body.welcome || '').trim().slice(0, 120), subtitle: String(body.subtitle || '').trim().slice(0, 180) }); return json(res, 200, settings);
+        const body = await readBody(req);
+        if (!body || typeof body !== 'object' || Array.isArray(body)) return json(res, 400, { error:'设置数据格式无效' });
+        const changes = relationshipSettings(body);
+        if (Object.hasOwn(body,'title')) changes.title = String(body.title || '小小的我们').trim().slice(0,60);
+        if (Object.hasOwn(body,'welcome')) changes.welcome = String(body.welcome || '').trim().slice(0,120);
+        if (Object.hasOwn(body,'subtitle')) changes.subtitle = String(body.subtitle || '').trim().slice(0,180);
+        return json(res, 200, store.updateSettings(changes));
       }
       return json(res, 404, { error: '没有找到这个后台接口' });
     }
@@ -207,6 +507,30 @@ const server = http.createServer(async (req, res) => {
       const item = { id, name: String(body.name || '我们的照片').slice(0, 100), mime, createdAt: new Date().toISOString() };
       try { store.addPhoto(item); } catch (error) { try { fs.unlinkSync(path.join(MEDIA, id + MIME_EXT[mime])); } catch {} throw error; }
       return json(res, 201, item);
+    }
+    const photoNameRoute=req.method==='PATCH' && /^\/api\/photos\/([^/]+)$/.exec(url.pathname);
+    if (photoNameRoute) {
+      let id;
+      try { id=decodeURIComponent(photoNameRoute[1]); }
+      catch { return json(res,400,{error:'照片编号无效'}); }
+      if (!id || id.length>256) return json(res,400,{error:'照片编号无效'});
+      if (Number(req.headers['content-length'])>4096) return json(res,413,{error:'改名请求内容太长'});
+      const body=await readBody(req,4096);
+      if (!isAuthed(req)) return json(res,401,{error:'请先登录'});
+      if (!body || typeof body!=='object' || Array.isArray(body) ||
+          !Object.hasOwn(body,'name') || Object.keys(body).length!==1) {
+        return json(res,400,{error:'此次只可修改照片名称'});
+      }
+      if (typeof body.name!=='string' || body.name.length>512 ||
+          /[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u.test(body.name.replace(/\u200D/g,''))) {
+        return json(res,400,{error:'照片名称只能使用一行可见文字'});
+      }
+      const name=body.name.trim().normalize('NFC');
+      if ([...name].length>100 || !/[\p{L}\p{N}\p{P}\p{S}]/u.test(name)) {
+        return json(res,400,{error:'照片名称使用 1–100 个可见字符'});
+      }
+      const photo=store.renamePhoto(id,name);
+      return photo ? json(res,200,photo) : json(res,404,{error:'照片不存在'});
     }
     if (req.method === 'GET' && url.pathname.startsWith('/api/photos/')) {
       const id = url.pathname.split('/').pop(); const item = store.getPhoto(id); if (!item) return json(res, 404, { error: '照片不存在' });

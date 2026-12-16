@@ -1,0 +1,108 @@
+/* Shared, opt-in glass paint only. Layout, roles, DOM and data stay with each feature. */
+:where([data-glass-system],[data-glass-component]) {
+  --ui-glass-surface:rgb(255 254 249 / .62);
+  --ui-glass-edge:rgb(36 66 60 / .21);
+  --ui-glass-ink:#1c3a41;
+  --ui-glass-focus:#276168;
+  --ui-glass-pill:999px;
+  --ui-glass-selected:#dceae3;
+  --ui-glass-hover:rgb(255 254 249 / .82);
+  --ui-glass-sheet:#fffdf6;
+  --ui-glass-deep-edge:rgb(36 66 60 / .32);
+  --ui-glass-muted:#536661;
+  --ui-glass-danger:#863b3b;
+  --ui-glass-danger-bg:#f8e7e2;
+  --ui-glass-rim:inset 0 1px 0 rgb(255 255 255 / .56);
+}
+:where([data-glass-system],[data-glass-component]):where([data-glass-theme=dark],[data-mood-tone=dark]),
+:where([data-glass-theme=dark],[data-mood-tone=dark]) :where([data-glass-system],[data-glass-component]) {
+  --ui-glass-surface:rgb(255 255 255 / .074);
+  --ui-glass-edge:rgb(255 252 239 / .29);
+  --ui-glass-ink:#f8f5ef;
+  --ui-glass-focus:#fff1bc;
+  --ui-glass-selected:#455368;
+  --ui-glass-hover:rgb(255 255 255 / .12);
+  --ui-glass-sheet:#293740;
+  --ui-glass-deep-edge:rgb(255 252 239 / .40);
+  --ui-glass-muted:#d7e0dd;
+  --ui-glass-danger:#ffece7;
+  --ui-glass-danger-bg:#673f46;
+  --ui-glass-rim:inset 0 1px 0 rgb(255 255 255 / .13);
+}
+:where([data-glass-component]) { color:var(--ui-glass-ink) }
+
+:where([data-glass-component]):is(
+  [data-glass-component=button],[data-glass-component=action],[data-glass-component=toggle],
+  [data-glass-component=chip],[data-glass-component=tab],[data-glass-component=option],
+  [data-glass-component=choice],[data-glass-component=segment]
+) {
+  background-color:var(--ui-glass-surface);
+  border-color:var(--ui-glass-edge);
+  border-radius:var(--ui-glass-pill);
+}
+:where(
+  [data-glass-component=button],[data-glass-component=action],[data-glass-component=toggle],
+  [data-glass-component=chip],[data-glass-component=tab],[data-glass-component=option],
+  [data-glass-component=choice],[data-glass-component=segment]
+):not([data-glass-ready]):not(:disabled,[aria-disabled=true]):hover {
+  background-color:var(--ui-glass-hover);
+  border-color:var(--ui-glass-deep-edge);
+}
+:where(
+  [data-glass-component=button],[data-glass-component=action],[data-glass-component=toggle],
+  [data-glass-component=chip],[data-glass-component=tab],[data-glass-component=option],
+  [data-glass-component=choice],[data-glass-component=segment]
+):is([aria-current]:not([aria-current=false]),[aria-selected=true],[aria-pressed=true],[aria-checked=true],[data-selected=true]) {
+  background-color:var(--ui-glass-selected);
+  border-color:var(--ui-glass-deep-edge);
+}
+:where([data-glass-component=card],[data-glass-component=panel],[data-glass-component=dialog]) {
+  background-color:var(--ui-glass-surface);
+  border-color:var(--ui-glass-edge);
+  box-shadow:var(--ui-glass-rim);
+}
+:where([data-glass-component=input],[data-glass-component=field],[data-glass-component=textarea],[data-glass-component=select]) {
+  color:var(--ui-glass-ink);
+  border-color:var(--ui-glass-edge);
+  background-color:var(--ui-glass-sheet);
+  caret-color:currentColor;
+}
+:where(input,textarea):where([data-glass-component])::placeholder { color:var(--ui-glass-muted); opacity:1 }
+:where([data-glass-component]):is(:disabled,[aria-disabled=true]) { color:var(--ui-glass-muted) }
+:where([data-glass-component]):where([data-glass-variant=danger],[aria-invalid=true]) {
+  color:var(--ui-glass-danger);
+  border-color:var(--ui-glass-danger);
+}
+:where([data-glass-component=button],[data-glass-component=action]):where([data-glass-variant=danger]):not([data-glass-ready]) {
+  background-color:var(--ui-glass-danger-bg);
+}
+:where([data-glass-component]):focus-visible {
+  outline:2px solid var(--ui-glass-focus);
+  outline-offset:2px;
+}
+/* The component owns its already-drawn renderer; this polish never replaces it. */
+:where([data-glass-component]) > canvas[aria-hidden=true] { pointer-events:none }
+@media(prefers-reduced-motion:reduce) {
+  :where([data-glass-component]) { transition:none; scroll-behavior:auto }
+}
+@media(forced-colors:active) {
+  :where([data-glass-system],[data-glass-component]),
+  :where([data-glass-theme=dark],[data-mood-tone=dark]) :where([data-glass-system],[data-glass-component]) {
+    --ui-glass-surface:Canvas;
+    --ui-glass-sheet:Field;
+    --ui-glass-edge:CanvasText;
+    --ui-glass-deep-edge:CanvasText;
+    --ui-glass-ink:CanvasText;
+    --ui-glass-hover:ButtonFace;
+    --ui-glass-focus:Highlight;
+    --ui-glass-muted:GrayText;
+    --ui-glass-selected:Highlight;
+    --ui-glass-danger:CanvasText;
+    --ui-glass-danger-bg:Canvas;
+    --ui-glass-rim:none;
+  }
+  :where([data-glass-component]):is([aria-current]:not([aria-current=false]),[aria-selected=true],[aria-pressed=true],[aria-checked=true],[data-selected=true]) {
+    background-color:Highlight; color:HighlightText;
+  }
+  :where([data-glass-component]) > canvas[aria-hidden=true] { display:none }
+}

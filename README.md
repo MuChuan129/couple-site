@@ -1,92 +1,78 @@
 # 小小的我们
 
-一个供情侣共同使用的私密网站，前端负责展示和交互，Node.js 后端提供 API、登录校验和数据管理。内容、账号和设置保存在 SQLite；上传的图片文件保存在 `data/media/`。
-
-## 功能
-
-- 共享相册、纪念日和互动小游戏
-- 私密配对、姨妈助手、点亮旅行地、双人星座运势和在线记录
-- `/admin` 内容管理后台
-- 管理员维护首页信息、账号、照片和纪念日
-- 密码使用 scrypt 哈希；登录使用 HttpOnly、Secure、SameSite Cookie
-- 后端所有数据库写入使用参数化 SQL
+一个私密情侣网站。现用网站由 **Node.js + SQLite** 提供，包含情侣主页、相册、纪念日、小游戏、日常工具和管理后台。React 是隔离的开发预览及部分官方玻璃组件的构建来源，不是另一个登录入口，也没有替换现用站。
 
 ## 本地运行
 
-需要 Node.js 24.15 或更新版本。SQLite 由 Node.js 内置支持，不需要安装数据库服务或额外 npm 依赖。
+需要 **Node.js 24.15 或更新版**。后端使用 Node.js 内置的 SQLite，不需要数据库服务。在项目根目录：
 
-1. 首次创建本地管理员：`node init-admin.js`。已有管理员时不会修改账号。
-2. 启动并打开本地预览：`npm start`。
-3. 打开 `http://localhost:3010`，管理后台地址为 `/admin`。
+1. 新环境且还没有管理员时，在私密终端执行 `node init-admin.js`。不要把暗号粘进命令、源码或聊天；已有管理员时脚本不会修改账号。
+2. 运行 `npm start`。它启动 `server.js`，等待 `/health` 就绪后打开浏览器。
+3. 访问 [本机网站](http://localhost:3010/)。管理员在首页登录后进入 [管理后台](http://localhost:3010/admin)。
 
-`npm start` 是本地开发入口，会在服务器就绪后打开浏览器。部署到 Windows 服务器时，由服务任务运行 `node server.js`，避免在服务器上自动打开浏览器。
+不想自动打开浏览器，可直接运行 `node server.js`。服务器默认只监听本机。设置 `COUPLE_PORT` 只换监听端口，**在同一项目目录启动仍使用同一份数据库，不是数据隔离**。CSS、HTML 和静态脚本保存后可刷新检查；服务端代码或路由变化需要重新加载进程，改文档不用重启。
 
-如果本地已有旧版进程，重启后才能加载新接口。也可以在 PowerShell 中设置 `$env:COUPLE_PORT=3011` 后运行 `npm start`。不同端口仍共用项目下的数据库。执行 `Remove-Item Env:COUPLE_PORT` 可恢复默认端口。
+### 3012：合成预览，不连接现用站
 
-## 两个人的日常
+在另一个终端进入 `frontend-react/`，首次执行 `npm ci --ignore-scripts --no-audit --no-fund`，然后 `npm run dev`。监听端口固定 **3012**。建议在干净浏览器会话打开 [React 合成预览](http://glass-preview.localhost:3012/)；该域与现用站的 `localhost` 分开。构建命令是目录内的 `npm run build`。
 
-登录首页，选择「两人配对」，输入对方已有的账号。对方用独立账号登录并接受邀请后生效。可在「管理配对」解除关系。原有相册和纪念日仍按原站点规则共享，配对只影响新增模块。
+- 默认页面只提供合成首页和相册。原版布局合成对照包括 [导航](http://glass-preview.localhost:3012/classic-preview/?glass=nav#overview)、[相册](http://glass-preview.localhost:3012/classic-preview/?glass=album-full#memories) 和 [登录过场](http://glass-preview.localhost:3012/classic-preview/?glass=login)。对照不是登录入口。
+- 不转发 3010，不使用现用账号、Cookie、SQLite 或上传媒体；`/classic-preview/api/` 只返回允许的合成数据。不要加代理、真实表单提交或私人文件读取。
 
-- **姨妈助手**记录开始日期、结束日期和备注，显示经期天数与相邻开始日期的间隔。默认仅本人可见。主动分享会让当前配对对象只读查看全部历史和今后的记录（含备注）。撤回后接口立即停止返回，已打开的页面在下次同步时更新。
-- **点亮旅行地**按到访时间生成足迹示意路线，不采集定位。配对前的足迹保留为个人记录。配对期间新增的足迹双方可见，仅创建者可删除。解除配对后各自保留自己创建的记录。
-- **我们的星座运势**由双方自行选择星座，按设备本地日期生成娱乐文案。无需生日或外部星座接口。
-- **在线记录**需双方开启。仅登录后的前台首页可见时约每 20 秒更新一次，超过 65 秒未更新显示离线。时间代表上线与最后活跃，不代表精确下线时刻。每人显示近 7 天内最近 50 段，过期数据按小时清理。任一方关闭或解除配对即清空双方在线记录。
+## 功能、权限与数据
 
-新增数据随应用启动自动建表。经期和在线明细不会进入后台通用表格或预览快照。SQLite 文件未加密，应保护数据目录和备份。删除账号会级联清除其个人记录、配对和相关在线记录。
+- 首页保留首页、日常、相册、时间线、一起玩五个原生导航链接。改导航视觉不改锚点、历史或键盘行为。
+- 相册在手机和桌面均按**双页跨页**展示，奇数末张保留空白对页。手机卡片在各自纸页内上下居中，底角不抢改名/删除命中。底栏上一页/下一页、键盘、页角、滑动仍可用；首跨只有主动按「上一页」才合回封面，不会被返回手势或照片长按误触。保留纸张翻卷、可反向取消和粉色封面。
+- 选择「另一半」可邀请已有账号。资料中声明女、男后才能建立当前支持的配对。经期记录默认仅记录者可见；只有记录者主动同意，所配对的另一半才可只读查看已分享的历史及后续记录。旅行记录不采集定位；配对、解除关系、删除和撤回共享时，继续按原权限读取。星座工具使用自选星座，不需要生日或第三方星座接口。
+- 在线明细需双方同意，失去同意或解除关系会清除相关明细；在线字样反映最近活动，不代表精确下线时刻。个人心情默认自己可见，分享是单独的授权。
+- 管理后台可管理站点设置、允许的账号资料、照片和纪念日；数据库栏目仅提供允许范围内的只读排查，不返回密码哈希或盐值。经期及在线等私密明细不加入常用后台视图或预览快照。
+- 暗号使用 scrypt 加盐哈希，现用站会话 Cookie 设置 HttpOnly、Secure、SameSite。浏览器外观和登录过场不能跳过服务端验证或权限检查。
 
-## 数据库和旧数据迁移
+**私人数据在 `data/`：** `data/site.db`（包括 WAL/SHM）、`data/media/`、旧 JSON 和 `data/preview.sqlite` 均不应提交、发到聊天、打入前端包或从一套环境拷到另一套。SQLite 文件未加密，使用本机权限和单独受保护的备份。已有 `state.json`、`users.json` 和 `config.json` 会在数据库初始化时一次性导入，原文件不会自动删除。
 
-- SQLite 数据库文件：`data/site.db`。
-- 首次启动时，程序会把已有的 `data/state.json`、`data/users.json` 和 `data/config.json` 导入数据库，并用迁移标记避免重复导入。
-- 旧 JSON 文件不会自动删除。确认数据库中的账号和内容无误后，再决定是否清理旧文件。
-- 图片仍以文件形式保存在 `data/media/`，数据库保存图片信息和文件名。
-- 本地开发数据库与腾讯云轻量服务器上的数据库是两份独立数据；部署代码不会把本地账号或照片传到服务器。
-- `data/` 下的数据库、旧 JSON 文件和媒体文件都已加入 Git 忽略规则，不应提交到代码仓库。
-- SQLite 文件本身不加密。保护它需要依靠服务器 Windows 账户权限、HTTPS 和安全的服务器访问凭据。正式上线前应配置数据目录备份。
+### 只读查看数据库
 
-## 部署
+仅本人本地排查可运行 `npm run db`，或在 VS Code 的运行任务中选择「查看实时数据库 · site.db」。它使用 Python 3、tkinter 和 sqlite3，通过文件权限读取已提交内容，不用启动网站，不能写入或导出。原值可能含私人记录及验证字段，不要共享窗口、截图或日志。单独维护的 `preview-db.js` 生成实际数据库的过滤快照，仍有私人资料，并不是 3012 的合成数据源。
 
-Ubuntu 服务器使用 Docker Compose。Caddy 为 `https://qllq.online` 提供 HTTPS，转发到本机的 3010 端口。管理员先在首页登录，再打开 `/admin`。未登录时后台会跳转到首页。
+## 代码在哪里
 
-首次部署到空目录时，上传 compose.yaml、Caddyfile、server.js、database.js、together.js、init-admin.js 和 public 目录。在服务器项目目录运行以下命令，首次创建管理员时在私人终端中输入暗号。
+| 路径 | 用途 |
+| --- | --- |
+| `server.js`、`start-local.js` | HTTP 路由、会话、静态文件白名单和本机启动入口 |
+| `database.js`、`together.js`、`hero-messages.js` | SQLite、旧数据迁移、日常权限和弹幕存储 |
+| `public/index.html`、`public/admin.html` | 登录/情侣主页及管理后台：现用的 DOM、事件和服务调用 |
+| `public/space.css`、`public/motion.js`、`public/together.js` | 共用样式、过渡/泡泡、日常工具；相册跨页结构和弯卷逻辑在 `index.html` |
+| `frontend-react/` | 合成预览、锁定官方源码、定向组件接入、共享样式生成与验证 |
+| `test/`、`tools/` | 数据权限测试、合成浏览器回归、独立只读数据库工具 |
+| [`DESIGN.md`](DESIGN.md) | 界面和交互规范 |
 
-```sh
-sudo install -d -m 700 -o 1000 -g 1000 data
-sudo docker compose run --rm -it app node init-admin.js
-sudo docker compose up -d
-sudo docker compose ps
-```
+### Liquid Glass：从源维护，不重做整站
 
-更新代码后运行 `sudo docker compose up -d --force-recreate`，让容器重新挂载文件。保留服务器上的 data 目录和 Caddy 证书卷。不要用本地数据库覆盖服务器数据。
+完整官方组件用于登录 **GlassActionButton**、相册两枚及一起玩三个 **GlassButton**、后台概览三枚数字 **GlassCard**。首页五个导航链接只借官方 **GlassLens** 光学层；登录成功过场用官方圆波几何加 CSS 遮罩直接露出主页。其余按钮、卡片、输入、选择、菜单和对话框以原生语义加共享静态外观为主，不是完整 React 重写。浏览器减动、强制色或没有 WebGL 时要保留操作和键盘。
 
-## 查看数据库
+改一个功能先定位 [组件清单和边界](frontend-react/GLASS-MIGRATION.md)：
+- 原生结构、事件或权限在现用 HTML / 后端改；单点适配优先用该区域自己的样式。
+- 通用玻璃颜色/边缘改 `frontend-react/src/glass-system.css` 和相应 `glass-inventory-*.js`，再用 `node frontend-react/build-glass-system.mjs --stdout` 生成共享段。现用 `public/space.css` 只集成一份，不复制到页面各处。
+- 完整官方组件从 `frontend-react/src/` 维护，运行 `node frontend-react/build-space-glass.mjs` 生成 `frontend-react/dist-space-glass/space-glass.js`。本机验收后再同步已登记的单一静态文件 `public/album-glass.js`、必要 CSS 和相关页面的静态版本标记；不要直接改生成文件。不让官方渲染器读取整页、真实照片、表单、用户资料或私人数据。查看 [预览细节](frontend-react/README.md)。
 
-### 本地开发用的实时窗口
+## 验证
 
-在 VS Code 中按 `Ctrl+Shift+P`，选择「任务: 运行任务」→「查看实时数据库 · site.db」。也可以在项目根目录运行 `npm run db`。这个独立桌面工具使用 Python 3 和自带的 tkinter、sqlite3，不需要先启动网站或登录，不依赖任何网络服务。
+浏览器回归依赖根目录的 Playwright（先 `npm ci --ignore-scripts --no-audit --no-fund`）；脚本使用 Chrome 或已安装的 Playwright 浏览器。只使用合成资料。现用站/预览的浏览器检查分别依赖已运行的 3010/3012，不会要求使用真实账号登录。
 
-窗口通过本机文件权限只读打开 `data/site.db`，每秒检查一次已提交的变化，包含 SQLite WAL 中的提交。左侧列出所有业务表和各表记录数。单击列头排序，选择单元格在下方查看完整值，切换「字段结构」查看列定义。支持全表搜索、分页、暂停和手动刷新。快捷键为 `Ctrl+F` 搜索、`Esc` 清空、`F5` 刷新。
+| 在项目根执行 | 验证内容 |
+| --- | --- |
+| `npm test` | Node 测试；部分在内存数据库，部分使用隔离的临时服务与测试目录 |
+| `npm run test:login` | 合成登录页和验证界面 |
+| `npm run test:hero`、`npm run test:bubbles`、`npm run test:profile`、`npm run test:together` | 现用站的主页、泡泡、个人资料/弹幕、日常工具 |
+| `node tools/check-album-compact-spread.cjs` | 现用双页相册（可加 `--width=320` 聚焦窄屏）；复验优先用它 |
+| `node frontend-react/check-glass-system.cjs --live` | 现用静态共享皮肤，后台在测试中使用合成页面/API |
+| `node frontend-react/check-glass-boundaries.cjs --graph --browser` | 官方组件构建边界和 3012 合成浏览器回归；去掉 `--browser` 可只校源码与构建图 |
+| `node frontend-react/check-top-nav.cjs` | 3012 的原始五链接、键盘、历史和玻璃游标 |
+| `node frontend-react/check-play-glass-buttons.cjs --live`、`node frontend-react/check-admin-glass-cards.cjs --live` | 现用官方游戏按钮和后台数字卡 |
+| `npm --prefix frontend-react run test:preview` | 3012 React 合成首页与相册 |
 
-本地窗口按原值展示字段，含个人记录和账号验证字段。数据库不保存明文暗号。注意不要在屏幕共享或截图中公开这些内容。窗口不提供写入、导出、远程访问或网页入口，关闭即可停止监测。
+`npm run test:album` 是包含旧单页断言的综合脚本，`npm run test:ui` 也会调用它。不要把这两个旧入口当作当前双页布局已通过的证明。
 
-### 网站后台与预览快照
+## 部署边界
 
-管理员登录后进入「数据库管理」。每张卡片显示整表记录数，下方显示匹配的记录数。关键词搜索覆盖所有可见字段，可同时按指定字段精确匹配。账号状态 1 为启用，0 为停用。该页面只读，不返回密码哈希或盐值。
-
-VS Code 远程工作区使用 SQLite Viewer 打开服务器上的 `data/preview.sqlite`。它是独立快照，仍包含私人信息。上传 `preview-db.js` 到服务器的项目根目录后，可在该目录执行下列命令刷新，随后关闭并重新打开快照。
-
-```sh
-sudo -n docker compose exec -T app node - < preview-db.js
-```
-
-## 项目结构
-
-- `public/`：前端 HTML、样式和浏览器交互
-- `public/space.css`、`public/motion.js`：共享样式与过渡效果
-- `public/together.js`、`together.js`：日常功能的界面和数据逻辑
-- `DESIGN.md`：界面与交互开发规范
-- `test/together.test.js`：执行 `node --test` 在内存数据库中验证配对和数据可见范围
-- `server.js`：后端 HTTP 路由、登录验证和 API
-- `database.js`：SQLite 表结构、旧数据导入和数据访问
-- `data/site.db`：运行时数据库（不提交 Git）
-- `data/media/`：上传图片（不提交 Git）
+生产由 Docker Compose 和 Caddy/HTTPS 管理，不影响本机 3010/3012。只有明确授权的部署任务才连接服务器；只传应用代码和经验证的静态产物，保留远端的 `data/`、证书卷和备份。部署前核对 `compose.yaml` 的只读挂载与后端依赖，特别是 `database.js` 还会加载 `hero-messages.js`；此依赖需要在容器中可用。不要用本机数据覆盖远程数据。

@@ -63,10 +63,18 @@ db.exec(`
   INSERT OR IGNORE INTO site_settings (id) VALUES (1);
   PRAGMA user_version = 1;
 `);
-for (const column of ['background_ext', 'background_type']) {
+for (const column of ['background_ext', 'background_type', 'hero_image', 'relationship_start', 'relationship_timezone']) {
   if (!db.prepare('PRAGMA table_info(site_settings)').all().some(row => row.name === column)) {
     db.exec(`ALTER TABLE site_settings ADD COLUMN ${column} TEXT`);
   }
+}
+
+if (!db.prepare('PRAGMA table_info(users)').all().some(row => row.name === 'avatar_file')) {
+  db.exec('ALTER TABLE users ADD COLUMN avatar_file TEXT');
+}
+
+if (!db.prepare('PRAGMA table_info(users)').all().some(row => row.name === 'gender')) {
+  db.exec("ALTER TABLE users ADD COLUMN gender TEXT CHECK(gender IN ('male','female'))");
 }
 
 function readJsonIfPresent(filename, fallback) {
@@ -157,6 +165,7 @@ function mapUser(row) {
     active: Boolean(row.active),
     salt: row.salt,
     hash: row.password_hash,
+    gender: row.gender || null,
   };
 }
 
@@ -169,13 +178,15 @@ function mapPhoto(row) {
 }
 
 function getSettings() {
-  const row = db.prepare('SELECT title, welcome, subtitle, logo_ext, background_ext, background_type FROM site_settings WHERE id = 1').get();
+  const row = db.prepare('SELECT title, welcome, subtitle, logo_ext, background_ext, background_type, hero_image, relationship_start, relationship_timezone FROM site_settings WHERE id = 1').get();
   return {
     title: row.title,
     welcome: row.welcome,
     subtitle: row.subtitle,
     ...(row.logo_ext ? { logoExt: row.logo_ext } : {}),
     ...(row.background_ext ? { backgroundExt: row.background_ext, backgroundType: row.background_type } : {}),
+    ...(row.hero_image ? { heroImageUrl: '/api/hero-image' } : {}),
+    ...(row.relationship_start && row.relationship_timezone ? { relationshipStart: row.relationship_start, relationshipTimezone: row.relationship_timezone } : {}),
   };
 }
 
@@ -188,24 +199,38 @@ function updateSettings(values) {
     logoExt: values.logoExt === undefined ? current.logoExt : values.logoExt,
     backgroundExt: values.backgroundExt === undefined ? current.backgroundExt : values.backgroundExt,
     backgroundType: values.backgroundType === undefined ? current.backgroundType : values.backgroundType,
+    relationshipStart: values.relationshipStart === undefined ? current.relationshipStart : values.relationshipStart,
+    relationshipTimezone: values.relationshipTimezone === undefined ? current.relationshipTimezone : values.relationshipTimezone,
   };
   db.prepare(`
-    UPDATE site_settings SET title = ?, welcome = ?, subtitle = ?, logo_ext = ?, background_ext = ?, background_type = ? WHERE id = 1
-  `).run(next.title, next.welcome, next.subtitle, next.logoExt || null, next.backgroundExt || null, next.backgroundType || null);
+    UPDATE site_settings SET title = ?, welcome = ?, subtitle = ?, logo_ext = ?, background_ext = ?, background_type = ?, relationship_start = ?, relationship_timezone = ? WHERE id = 1
+  `).run(next.title, next.welcome, next.subtitle, next.logoExt || null, next.backgroundExt || null, next.backgroundType || null, next.relationshipStart || null, next.relationshipTimezone || null);
   return getSettings();
 }
 
+// These files never participate in the public login-media routes or in the photo album.
+function getHeroImage() {
+  const row = db.prepare('SELECT hero_image FROM site_settings WHERE id = 1').get();
+  return /^hero-[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\.(?:jpg|png|webp|gif)$/.test(row.hero_image || '') ? row.hero_image : null;
+}
+function setHeroImage(filename) {
+  if (filename !== null && !/^hero-[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\.(?:jpg|png|webp|gif)$/.test(filename)) {
+    throw new Error('Invalid hero image filename');
+  }
+  db.prepare('UPDATE site_settings SET hero_image = ? WHERE id = 1').run(filename);
+}
+
 function listUsers() {
-  return db.prepare('SELECT id, username, display_name, role, active, salt, password_hash FROM users ORDER BY rowid')
+  return db.prepare('SELECT id, username, display_name, role, active, salt, password_hash, gender FROM users ORDER BY rowid')
     .all().map(mapUser);
 }
 
 function getUserById(id) {
-  return mapUser(db.prepare('SELECT id, username, display_name, role, active, salt, password_hash FROM users WHERE id = ?').get(id));
+  return mapUser(db.prepare('SELECT id, username, display_name, role, active, salt, password_hash, gender FROM users WHERE id = ?').get(id));
 }
 
 function findUserByUsername(username) {
-  return mapUser(db.prepare('SELECT id, username, display_name, role, active, salt, password_hash FROM users WHERE username = ? COLLATE NOCASE').get(username));
+  return mapUser(db.prepare('SELECT id, username, display_name, role, active, salt, password_hash, gender FROM users WHERE username = ? COLLATE NOCASE').get(username));
 }
 
 function addUser(user) {
@@ -229,6 +254,49 @@ function updateUser(id, values) {
     id,
   );
   return getUserById(id);
+}
+
+// Avatars remain outside the static assets and public login media.
+const AVATAR_FILE = /^avatar-[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\.(?:jpg|png|webp|gif)$/;
+function getUserAvatar(id) {
+  const file=db.prepare('SELECT avatar_file FROM users WHERE id=?').get(id)?.avatar_file;
+  return file && AVATAR_FILE.test(file) ? file : null;
+}
+
+function setUserAvatar(id,file) {
+  if (file !== null && !AVATAR_FILE.test(file)) throw new Error('Invalid avatar filename');
+  return db.prepare('UPDATE users SET avatar_file=? WHERE id=? AND active=1').run(file,id).changes > 0;
+}
+
+function getPairIdentity(id) {
+  return db.prepare(`
+    SELECT u.id,u.username,u.display_name AS name,u.active,u.gender
+    FROM pairs p
+    JOIN users me ON me.id=? AND me.active=1
+    JOIN users u ON u.id=CASE WHEN p.a=me.id THEN p.b ELSE p.a END
+    WHERE (p.a=me.id OR p.b=me.id) AND u.active=1
+      AND me.gender IN ('male','female') AND u.gender IN ('male','female') AND me.gender<>u.gender
+  `).get(id) || null;
+}
+
+function changeOwnProfile(id,changes) {
+  let result=null;
+  inTransaction(() => {
+    const user=getUserById(id);
+    if (!user?.active) return;
+    const gender=Object.hasOwn(changes,'gender') ? changes.gender : user.gender;
+    const changed=gender!==user.gender;
+    if (changed && getPairIdentity(id)) {
+      throw Object.assign(new Error('与另一半已建立关联，解除关联后才能更改性别'), {status:409});
+    }
+    db.prepare('UPDATE users SET username=?,display_name=?,salt=?,password_hash=?,gender=? WHERE id=? AND active=1').run(
+      changes.username ?? user.username, changes.displayName ?? user.displayName,
+      changes.salt ?? user.salt, changes.hash ?? user.hash, gender, id);
+    // A paused older pair needs fresh consent after self-declaration; retain its relationship and records.
+    if (changed) db.prepare('UPDATE pair_consent SET periods=0,presence=0 WHERE pair IN (SELECT id FROM pairs WHERE a=? OR b=?)').run(id,id);
+    result=getUserById(id);
+  });
+  return result;
 }
 
 function deleteUser(id) {
@@ -263,6 +331,13 @@ function addPhoto(item) {
   db.prepare('INSERT INTO photos (id, name, mime, created_at, sort_order) VALUES (?, ?, ?, ?, ?)')
     .run(item.id, item.name, item.mime, item.createdAt, sortOrder);
   return item;
+}
+
+function renamePhoto(id,name) {
+  const row=db.prepare(
+    'UPDATE photos SET name = ? WHERE id = ? RETURNING id, name, mime, created_at'
+  ).get(name,id);
+  return row ? mapPhoto(row) : null;
 }
 
 function deletePhoto(id) {
@@ -316,8 +391,12 @@ function browseDatabase(params) {
   return { tables, columns, rows, total, pages, page };
 }
 
+const together = require('./together')(db, inTransaction);
+const heroMessages = require('./hero-messages')(db, inTransaction);
+
 module.exports = {
-  together: require('./together')(db, inTransaction),
+  together,
+  heroMessages,
   browseDatabase,
   DATA_DIR,
   MEDIA_DIR,
@@ -325,16 +404,23 @@ module.exports = {
   IMAGE_EXTENSIONS,
   getSettings,
   updateSettings,
+  getHeroImage,
+  setHeroImage,
   listUsers,
   getUserById,
   findUserByUsername,
   addUser,
   updateUser,
   deleteUser,
+  getUserAvatar,
+  setUserAvatar,
+  getPairIdentity,
+  changeOwnProfile,
   readState,
   addAnniversary,
   deleteAnniversary,
   getPhoto,
   addPhoto,
+  renamePhoto,
   deletePhoto,
 };

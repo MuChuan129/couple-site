@@ -7,12 +7,22 @@
   "scripts": {
     "start": "node start-local.js",
     "db": "python -B tools/live_db.py",
-    "test:login": "node tools/check-login.cjs"
+    "test": "node --test",
+    "test:login": "node tools/check-login.cjs",
+    "test:hero": "node tools/check-hero.cjs",
+    "test:bubbles": "node tools/check-heart-bubbles.cjs",
+    "test:profile": "node tools/check-profile-danmaku.cjs",
+    "test:album": "node tools/check-album.cjs",
+    "test:together": "node tools/check-together.cjs",
+    "test:ui": "npm run test:login && npm run test:hero && npm run test:bubbles && npm run test:profile && npm run test:album && npm run test:together"
   },
   "engines": {
     "node": ">=24.15.0"
   },
   "devDependencies": {
     "playwright": "^1.66.0"
+  },
+  "dependencies": {
+    "altcha-lib": "2.10.0"
   }
 }

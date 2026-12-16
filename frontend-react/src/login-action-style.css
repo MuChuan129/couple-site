@@ -1,0 +1,120 @@
+/* Login only: original geometry and art, official action button, local verification reveal. */
+#login #loginActionSlot {
+  --login-action-rose:#9d4c62;
+  --login-action-hover:#903e55;
+  --login-action-edge:rgb(255 236 238 / .34);
+  --login-action-ink:#fff;
+  position:relative; inline-size:100%; min-inline-size:0; min-block-size:48px;
+  margin-block-start:20px;
+}
+#login #loginActionSlot .login-official-action-root { display:grid; inline-size:100%; min-inline-size:0 }
+#login #loginActionSlot #loginBtn {
+  box-sizing:border-box; position:relative; isolation:isolate; display:inline-flex;
+  align-items:center; justify-content:flex-start; flex-wrap:nowrap;
+  inline-size:100%; min-inline-size:0; block-size:48px; min-block-size:48px;
+  margin:0; padding:0 60px 0 24px; border:0; border-radius:999px;
+  color:var(--login-action-ink); background:var(--login-action-rose);
+  font-size:15px; font-weight:600; line-height:1.2; white-space:nowrap;
+}
+/* Upstream lg geometry: a 24px leading inset, with the droplet flush to the 48px box. */
+#login #loginActionSlot #loginBtn[data-official-login-action][data-state] { padding-inline-start:24px; transition:none }
+/* The official label keeps that inset while it changes state. */
+#login #loginActionSlot #loginBtn[data-official-login-action]:enabled:active { transform:none }
+#login #loginActionSlot #loginBtn:focus-visible {
+  outline:2px solid #fff; outline-offset:3px;
+}
+#login:not(:has(#loginBackground > *)) #loginActionSlot #loginBtn:focus-visible { outline-color:#54283a }
+#login #loginActionSlot #loginBtn[data-official-login-action] > canvas[aria-hidden="true"] { pointer-events:none }
+#login #loginActionSlot #loginBtn[data-official-login-action]::after { content:none }
+#login #loginActionSlot #loginBtn[data-official-login-action] > span:first-of-type {
+  position:relative; box-sizing:content-box; display:inline-flex; overflow:hidden;
+  margin:-16px; padding:16px; min-inline-size:0;
+  transition:width .25s cubic-bezier(.2,.75,.24,1);
+}
+#login #loginActionSlot #loginBtn[data-official-login-action] > span:first-of-type > span:first-child {
+  position:absolute; visibility:hidden; pointer-events:none;
+}
+#login #loginActionSlot #loginBtn[data-official-login-action] > span:nth-of-type(2) { flex:none; transition:width .25s cubic-bezier(.2,.75,.24,1) }
+#login #loginActionSlot #loginBtn [data-glass-fallback] {
+  position:absolute; pointer-events:none; inset-block:8px; inline-size:1px;
+  background:currentColor; opacity:.22;
+}
+#login #loginActionSlot #loginBtn[data-glass-ready] [data-glass-fallback] { visibility:hidden }
+#login #loginActionSlot #loginBtn :is([data-glass-drop],[data-login-fallback-arrow]) {
+  position:absolute; inset-block-start:0; inset-inline-end:0; display:grid; place-items:center;
+  inline-size:48px; block-size:48px; border-radius:50%; pointer-events:none;
+}
+#login #loginActionSlot #loginBtn [data-glass-drop] { transition:translate .25s cubic-bezier(.2,.75,.24,1) }
+#login #loginActionSlot #loginBtn [data-glass-drop] > span { display:flex; align-items:center; justify-content:center }
+#login #loginActionSlot #loginBtn [data-glass-drop] svg { flex:none; inline-size:18px; block-size:18px }
+#login #loginActionSlot #loginBtn:not([data-official-login-action]) {
+  border:0; background:transparent;
+  box-shadow:none;
+}
+#login #loginActionSlot #loginBtn:not([data-official-login-action])::before {
+  content:""; position:absolute; z-index:-1; inset:0 60px 0 0; pointer-events:none;
+  background:var(--login-action-rose); border-radius:inherit;
+  box-shadow:inset 0 0 0 1px var(--login-action-edge);
+}
+#login #loginActionSlot #loginBtn:not([data-official-login-action]) [data-login-fallback-arrow] {
+  background:var(--login-action-rose);
+  box-shadow:inset 0 0 0 1px var(--login-action-edge);
+  font-size:18px; font-weight:400; line-height:1;
+}
+#login #loginActionSlot #loginBtn:not([data-official-login-action]):enabled:hover:is(:focus-visible,:hover)::before,
+#login #loginActionSlot #loginBtn:not([data-official-login-action]):enabled:hover [data-login-fallback-arrow] {
+  background:var(--login-action-hover);
+}
+#login #loginActionSlot #loginBtn[data-official-login-action]:not([data-glass-ready]) { box-shadow:inset 0 0 0 1px var(--login-action-edge) }
+#login #loginActionSlot #loginBtn[data-official-login-action]:not([data-glass-ready]):not([aria-disabled="true"]):hover { background:var(--login-action-hover) }
+#login #loginActionSlot #loginBtn:disabled { opacity:1; cursor:wait }
+#login #loginActionSlot #loginBtn:is(:disabled,[data-state="pending"]) { color:var(--login-action-ink) }
+#login #loginActionSlot #loginBtn:not([data-official-login-action])[aria-busy="true"]::after { content:none }
+#login #loginActionSlot #loginBtn .sr-only {
+  position:absolute; inline-size:1px; block-size:1px; padding:0; margin:-1px; border:0;
+  overflow:hidden; clip:rect(0,0,0,0); clip-path:inset(50%); white-space:nowrap;
+}
+
+/* The actual authenticated page is revealed through a mask, not copied into a bitmap. */
+#login[data-login-turn] {
+  position:fixed; inset:0; z-index:2000; overflow:hidden; pointer-events:none;
+  -webkit-mask-image:radial-gradient(circle at var(--login-wave-x,50%) var(--login-wave-y,50%),
+    transparent max(0px,calc(var(--login-wave-radius,-24px) - 2px)),
+    #000 max(0px,calc(var(--login-wave-radius,-24px) + 2px)));
+  mask-image:radial-gradient(circle at var(--login-wave-x,50%) var(--login-wave-y,50%),
+    transparent max(0px,calc(var(--login-wave-radius,-24px) - 2px)),
+    #000 max(0px,calc(var(--login-wave-radius,-24px) + 2px)));
+}
+#login[data-login-turn] > .box {
+  transform:translateY(var(--login-gather-y,0px)) scale(calc(1 - .075 * var(--login-gather,0)));
+  transform-origin:50% 78%;
+}
+#loginSweep[hidden] { display:none }
+#loginSweep {
+  position:fixed; inset:0; z-index:2001; background-color:transparent; pointer-events:none;
+  opacity:var(--login-wave-alpha,0);
+  --login-rim:var(--login-wave-radius,-24px);
+  background-image:radial-gradient(circle at var(--login-wave-x,50%) var(--login-wave-y,50%),
+    transparent max(0px,calc(var(--login-rim) - 13px)),
+    rgb(176 86 109 / .30) max(0px,calc(var(--login-rim) - 5px)),
+    rgb(251 183 183 / .59) max(0px,calc(var(--login-rim) - 2px)),
+    rgb(255 248 226 / .86) max(0px,var(--login-rim)),
+    rgb(255 226 205 / .31) max(0px,calc(var(--login-rim) + 3px)),
+    transparent max(0px,calc(var(--login-rim) + 10px)));
+}
+@media(prefers-reduced-motion:reduce),(forced-colors:active) {
+  #login[data-login-turn] { -webkit-mask-image:none; mask-image:none }
+  #login[data-login-turn] > .box { transform:none }
+  #loginSweep { display:none }
+  #login #loginActionSlot #loginBtn,
+  #login #loginActionSlot #loginBtn::before,
+  #login #loginActionSlot #loginBtn::after { animation:none; transition:none }
+}
+@media(forced-colors:active) {
+  #login #loginActionSlot #loginBtn:not([data-official-login-action])::before,
+  #login #loginActionSlot #loginBtn:not([data-official-login-action]) [data-login-fallback-arrow] {
+    background:ButtonFace; box-shadow:none; outline:1px solid ButtonText; outline-offset:-1px;
+  }
+  #login #loginActionSlot #loginBtn { color:ButtonText }
+  #login #loginActionSlot #loginBtn:focus-visible { outline-color:Highlight }
+}

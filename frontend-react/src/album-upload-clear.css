@@ -1,0 +1,92 @@
+/* Album upload uses the same clear official surface as the page-turn buttons.
+   Keep the original control equally legible before the optical layer is ready. */
+#app #memories > .space-heading > button#uploadPhoto {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  max-inline-size: 100%;
+  border: 1px solid rgb(52 49 45 / .22);
+  border-radius: 999px;
+  background: rgb(255 255 255 / .13);
+  color: #353631;
+  box-shadow: none;
+  white-space: nowrap;
+}
+
+#app #memories > .space-heading > button#uploadPhoto:not([data-glass-ready]):enabled:hover {
+  border-color: rgb(52 49 45 / .35);
+  background: rgb(255 255 255 / .26);
+}
+
+#app #memories > .space-heading > button#uploadPhoto:focus-visible {
+  outline: 2px solid #474843;
+  outline-offset: 2px;
+}
+
+#app #memories > .space-heading > button#uploadPhoto[aria-busy="true"] {
+  cursor: progress;
+}
+
+#app #memories > .space-heading > button#uploadPhoto[data-official-album-upload][data-glass-ready]:enabled:active {
+  transform: none;
+}
+
+#app #memories > .space-heading > button#uploadPhoto[data-official-album-upload] > canvas[aria-hidden="true"] {
+  pointer-events: none;
+  /* Reveal the actual background through the neutral optical layer, without
+     dimming or tinting the label (which is not part of this canvas). */
+  opacity: .64;
+}
+
+/* On dark paper the optical layer still shows a share of the dark underlay.
+   Give its painted form deeper ink; the unpainted control instead uses light ink. */
+[data-glass-theme="dark"] #app #memories > .space-heading > button#uploadPhoto[data-glass-ready] {
+  color: #21221f;
+}
+[data-glass-theme="dark"] #app #memories > .space-heading > button#uploadPhoto:not([data-glass-ready]) {
+  border-color: rgb(251 249 244 / .34);
+  background: rgb(255 255 255 / .09);
+  color: #fbf9f4;
+}
+
+[data-glass-theme="dark"] #app #memories > .space-heading > button#uploadPhoto:not([data-glass-ready]):enabled:hover {
+  border-color: rgb(251 249 244 / .53);
+  background: rgb(255 255 255 / .16);
+}
+
+[data-glass-theme="dark"] #app #memories > .space-heading > button#uploadPhoto:focus-visible {
+  outline-color: #fbf9f4;
+}
+
+@media (forced-colors: active) {
+  #app #memories > .space-heading > button#uploadPhoto,
+  [data-glass-theme="dark"] #app #memories > .space-heading > button#uploadPhoto:not([data-glass-ready]),
+  [data-glass-theme="dark"] #app #memories > .space-heading > button#uploadPhoto:not([data-glass-ready]):enabled:hover {
+    /* During an open picker or upload, the ready button cannot be swapped out.
+       Override the ready canvas's transparent host in high contrast only. */
+    border-color: ButtonText !important;
+    background: ButtonFace !important;
+    color: ButtonText;
+  }
+
+  #app #memories > .space-heading > button#uploadPhoto:disabled,
+  [data-glass-theme="dark"] #app #memories > .space-heading > button#uploadPhoto:not([data-glass-ready]):disabled {
+    border-color: GrayText !important;
+    color: GrayText;
+  }
+
+  #app #memories > .space-heading > button#uploadPhoto:focus-visible,
+  [data-glass-theme="dark"] #app #memories > .space-heading > button#uploadPhoto:focus-visible {
+    outline-color: Highlight;
+  }
+
+  #app #memories > .space-heading > button#uploadPhoto[data-official-album-upload] > canvas[aria-hidden="true"] {
+    display: none;
+  }
+}
