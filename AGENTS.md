@@ -14,8 +14,14 @@ This is a private couples website. Browser presentation lives in `public/`; `ser
 - Use prepared SQL statements for every database query that includes values from requests.
 - Before changing authentication, account management, image uploads, or access control, explain the impact and preserve the existing privacy protections.
 
+## Design and interaction
+
+- Read and follow `DESIGN.md` for all UI and interaction changes. Reuse the shared tokens in `public/space.css` and the motion helpers in `public/motion.js`.
+- Check both directions of transitions, interrupted actions, keyboard focus, mobile layout and reduced motion with synthetic data. Run `node --test` to verify pairing and sharing behavior.
+- Keep private daily records out of the common state, admin browser and preview snapshot. Period sharing is opt-in per pair. Presence requires both partners to opt in.
+
 ## Deployment
 
-- Production runs on Ubuntu via Docker Compose in /home/ubuntu/couple-site (SSH alias qllq), with Caddy for https://qllq.online. Keep all server data/ files and certificate volumes in place. For a requested deployment, transfer only application files, recreate the affected containers and check service health. Keep local development and Git history on Windows.
+- Production runs on Ubuntu via Docker Compose in /home/ubuntu/couple-site (SSH alias qllq), with Caddy for https://qllq.online. Keep all server data/ files and certificate volumes in place. For a requested deployment, transfer only application files (including together.js), recreate the affected containers and check service health. Keep local development and Git history on Windows.
 - Do not connect to, modify, or deploy to the production server unless the user explicitly asks for that in the current request.
 - Prefer small, reviewable changes and explain how the user can preview them locally.

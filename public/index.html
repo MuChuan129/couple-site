@@ -453,20 +453,51 @@
             }
         }
 
-        /* Keep the original translucent surfaces and full-screen background. */
-        #login { min-height: 100svh; padding: clamp(14px, 4vw, 32px) }
-        #login > .box { width: min(100%, 384px); padding: clamp(20px, 6vw, 30px) }
-        #loginLogo { display: grid; place-items: center; margin: 0 auto; width: 104px; height: 104px; padding: 8px; font-size: 23px }
-        #loginLogo img { width: 100%; height: 88px; object-fit: contain; border-radius: 16px }
-        #login h1 { margin: 14px 0 4px; font-size: clamp(24px, 6vw, 28px); line-height: 1.2 }
-        #login .login-description { margin: 0; color: #fff; font-size: 14px; line-height: 1.5 }
-        #login .login-fields { gap: 10px; margin-top: 20px; text-align: left }
-        #login label { display: grid; gap: 4px; color: #fff; font-size: 13px; font-weight: 650 }
-        #login input { min-height: 46px; padding: 10px 12px; border-radius: 12px; color: #fff; font-size: 16px; font-weight: 400 }
-        #login input::placeholder { color: #fff; opacity: 1 }
-        #login h1, #login .login-description, #login label, #login input, #login input::placeholder, #loginBtn, #loginError { text-shadow: 0 1px 3px #241b2b, 0 1px 6px #241b2b9c }
-        #loginBtn { min-height: 46px; margin-top: 16px }
-        #loginBtn:focus-visible { outline: 2px solid #fff; outline-offset: 3px }
+        /* Keep field geometry in the document so it survives a delayed theme sheet. */
+        #login {
+            min-height: 100svh; grid-template-columns: minmax(0, 1fr); padding: clamp(16px, 4vw, 32px);
+            font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+            line-break: strict;
+        }
+        #login > .box { width: min(100%, 384px); padding: clamp(20px, 6vw, 32px) }
+        #loginLogo { display: grid; place-items: center; margin: 0 auto; height: 56px }
+        #loginLogo:has(img) { height: 88px }
+        #loginLogo img { width: 100%; height: 88px; object-fit: contain; border-radius: 12px }
+        #login h1 { margin: 12px 0 4px; font-size: clamp(24px, 6vw, 28px); line-height: 1.3 }
+        #login .login-description { margin: 0; color: inherit; font-size: 14px; line-height: 1.5 }
+        #login .login-fields { gap: 16px; margin-top: 24px; text-align: left }
+        #login .login-field { display: grid; gap: 4px; min-width: 0 }
+        #login label { font-size: 14px; font-weight: 500; line-height: 1.5 }
+        #login input {
+            min-width: 0; min-height: 48px; padding: 10px 12px; border-radius: var(--radius, 10px);
+            color: inherit; font-size: 16px; line-height: 1.5; outline: none;
+        }
+        #login input::placeholder { color: var(--field-hint, #fff); opacity: 1 }
+        #login .pass-control { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center }
+        #login #password { grid-area: 1 / 1; padding-inline-end: 48px }
+        #password::-ms-reveal { display: none }
+        #togglePassword {
+            grid-area: 1 / 1; justify-self: end; z-index: 1;
+            display: grid; place-items: center; width: 44px; height: 44px; margin-inline-end: 2px;
+            padding: 0; border: 0; appearance: none; background: transparent; box-shadow: none;
+            color: var(--field-icon, currentColor); touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+        }
+        #togglePassword:is(:hover, :focus-visible, :active) { color: inherit }
+        #togglePassword:focus-visible { outline: 2px solid currentColor; outline-offset: -8px; border-radius: 14px }
+        #togglePassword:active { transform: none }
+        #togglePassword svg { pointer-events: none; transition: transform var(--press, 105ms) var(--ease, ease-out) }
+        #togglePassword:active svg { transform: scale(.97) }
+        #togglePassword .eye-open, #togglePassword .eye-closed {
+            transform-origin: 50% 60%;
+            transition: transform 160ms var(--ease, ease-out), opacity 120ms ease-out;
+        }
+        #password[type="password"] + button .eye-open,
+        #password[type="text"] + button .eye-closed { transform: scaleY(.25); opacity: 0 }
+        @media (prefers-reduced-motion: reduce) {
+            #togglePassword svg, #togglePassword svg g { transition: none; transform: none !important }
+        }
+        #loginBtn { min-height: 48px; margin-top: 20px }
+        #loginBtn:focus-visible { outline: 2px solid currentColor; outline-offset: 3px }
         #loginBtn:disabled { opacity: .68; cursor: wait }
         #loginError { display: block; margin: 10px 0 0; color: #ffe1e9; font-size: 13px; font-weight: 650 }
         #loginError:empty { margin: 0 }
@@ -731,40 +762,78 @@
         #app .album-strip-content > .album-leaf { height:100%; min-height:0; }
         #app .album-strip-shade { position:absolute; inset:0; pointer-events:none; background:#44263d; opacity:0; }
     </style>
+    <link rel="stylesheet" href="/space.css">
 </head>
 
 <body>
     <section class="login" id="login">
         <div id="loginBackground" aria-hidden="true"></div>
         <div class="box">
-            <div class="logo" id="loginLogo">🐻💕🐰</div>
+            <div class="logo" id="loginLogo"><svg viewBox="0 0 60 48" width="54" aria-hidden="true"><circle cx="40" cy="12" r="10" fill="#e39362"/><path fill="#25515b" d="M27 2v30H6zM31 14v18h16zM2 35h55l-9 8H11z"/></svg></div>
             <h1>小小的我们</h1>
             <p class="login-description">只属于我们两个人的温柔角落</p>
             <div class="login-fields">
-                <label for="username">账号<input id="username" autocomplete="username" placeholder="账号名称"></label>
-                <label for="password">暗号<input id="password" type="text" placeholder="输入我们的暗号" autocomplete="current-password"></label>
+                <div class="login-field">
+                    <label for="username">账号</label>
+                    <input id="username" autocomplete="username" placeholder="账号名称">
+                </div>
+                <div class="login-field">
+                    <label for="password">暗号</label>
+                    <div class="pass-control">
+                        <input id="password" type="password" placeholder="输入我们的暗号" autocomplete="current-password" autocapitalize="none" spellcheck="false">
+                        <button id="togglePassword" type="button" aria-controls="password" aria-label="显示暗号">
+                            <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <g class="eye-closed">
+                                    <path d="M1.5 7.5C5.4 14 14.6 14 18.5 7.5M4.8 10.8 3.2 13M10 12.4V15M15.2 10.8 16.8 13"/>
+                                </g>
+                                <g class="eye-open">
+                                    <path d="M1.5 10Q4.6 4.2 10 4.2T18.5 10Q15.4 15.8 10 15.8T1.5 10Z"/>
+                                    <circle cx="10" cy="10" r="2.7"/>
+                                </g>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
             </div>
-            <button class="btn" id="loginBtn">打开我们的空间 ♡</button>
+            <button class="btn" id="loginBtn">打开我们的空间 →</button>
             <p id="loginError" aria-live="polite"></p>
         </div>
     </section>
     <main class="app" id="app">
         <header class="space-top"><div class="space-frame space-bar">
-            <a class="space-brand" href="#overview"><span aria-hidden="true">✦</span><b id="siteTitle">小小的我们</b></a>
-            <nav class="space-nav" aria-label="空间导航"><a href="#overview">首页</a><a href="#memories">相册</a><a href="#timeline">时间线</a><a href="#play">一起玩</a></nav>
+            <a class="space-brand" href="#overview"><svg viewBox="0 0 60 48" width="36" aria-hidden="true"><circle cx="40" cy="12" r="10" fill="#e39362"/><path fill="#25515b" d="M27 2v30H6zM31 14v18h16zM2 35h55l-9 8H11z"/></svg><b id="siteTitle">小小的我们</b></a>
+            <nav class="space-nav" aria-label="空间导航"><a href="#overview">首页</a><a href="#daily">日常</a><a href="#memories">相册</a><a href="#timeline">时间线</a><a href="#play">一起玩</a></nav>
             <div class="space-account"><a id="adminLink" href="/admin" style="display:none">后台</a><button id="logout" type="button">退出</button></div>
         </div></header>
         <div class="space-frame space-content">
             <section class="space-hero" id="overview" aria-labelledby="siteSubtitle">
                 <div class="space-intro">
-                    <div class="space-kicker"><span>01 / 我们的空间</span><time id="today"></time></div>
+                    <div class="space-kicker"><time id="today"></time></div>
                     <h1 id="siteSubtitle">在一起的每一天，都值得纪念</h1>
                     <p id="welcomeText">今天也要记得，喜欢你这件事。</p>
-                    <div class="space-actions"><a class="space-button primary" href="#memories">翻看相册 <span aria-hidden="true">↗</span></a><a class="space-button quiet" href="#play">一起玩一局</a></div>
+                    <div class="space-actions"><a class="space-button primary" href="#memories">翻看相册 <span aria-hidden="true">↗</span></a><button type="button" class="space-button quiet" id="pairLink" data-tool="pair">两人配对</button></div>
                 </div>
                 <aside class="space-count" aria-label="下一个纪念日"><small>下一个纪念日</small><strong id="days">—</strong><p id="countText">添加你们的第一个纪念日吧。</p><a href="#timeline">打开时间线 <span aria-hidden="true">→</span></a></aside>
             </section>
             <div class="space-status" id="spaceStatus" role="status" hidden></div>
+            <section id="daily" aria-label="两个人的日常">
+                <button data-tool="period" type="button">
+                    <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#fadad3" d="M24 4C20 13 10 20 10 29a14 14 0 0 0 28 0C38 20 28 13 24 4Z"/><path d="M17 29q0 6 6 7M35 6v8m-4-4h8"/></svg>
+                    <span><b>姨妈助手</b><small id="periodHint">经期与周期</small></span>
+                </button>
+                <button data-tool="place" type="button">
+                    <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#cee2d6" d="m4 14 13-5 14 5 13-5v28l-13 5-14-5-13 5Z"/><path d="M17 20v17m14-13v18"/><path fill="#fffaf1" d="M25 27Q14 16 15 12a10 10 0 0 1 20 0q0 5-10 15Z"/><circle cx="25" cy="12" r="3"/></svg>
+                    <span><b>点亮旅行地</b><small id="placeHint">我们的足迹</small></span>
+                </button>
+                <button data-tool="sign" type="button">
+                    <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#ffe7af" d="M20 5Q20 23 4 25q16 1 16 18 1-17 16-18Q20 23 20 5Z"/><path d="M36 3q0 9-8 9 8 0 8 9 0-9 8-9-8 0-8-9Zm1 29v9m-4-5h8"/></svg>
+                    <span><b>我们的星座运势</b><small id="signHint">今日双人星语</small></span>
+                </button>
+                <button data-tool="presence" type="button">
+                    <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="23" cy="24" r="18" fill="#d8e7f2"/><path d="M23 13v12l7 4"/><circle cx="37" cy="37" r="6" fill="#eef5ec"/></svg>
+                    <span><b>在线记录</b><small id="presenceHint">查看在线状态</small></span>
+                </button>
+            </section>
             <section class="space-panel" id="memories" aria-labelledby="memoriesTitle">
                 <div class="space-heading"><div><div class="space-kicker">02 / 相册</div><h2 id="memoriesTitle">随时翻看的回忆</h2><p>像翻纸质相册一样，翻一页，再看看当时的照片。</p></div><button class="space-button primary" id="uploadPhoto" type="button">＋ 上传照片</button><input id="file" type="file" accept="image/jpeg,image/png,image/webp,image/gif" hidden></div>
                 <div class="space-tools"><label for="photoPeriod">上传时间<select id="photoPeriod"><option value="">全部时间</option></select></label><span id="photoCount" aria-live="polite"></span></div>
@@ -794,6 +863,11 @@
             </section>
             <footer class="space-footer"><span>✦ 小小的我们</span><a href="#overview">回到顶部 ↑</a></footer>
         </div>
+        <dialog class="space-dialog" id="dailyDialog" aria-labelledby="dailyTitle">
+            <div class="space-dialog-head"><h2 id="dailyTitle" tabindex="-1"></h2><button type="button" class="space-icon" data-close-dialog aria-label="关闭">×</button></div>
+            <p id="dailyMessage" role="status"></p>
+            <div id="dailyBody"></div>
+        </dialog>
         <dialog class="space-dialog space-viewer" id="photoViewer" aria-labelledby="viewerTitle">
             <div class="space-dialog-head"><h2 id="viewerTitle">相册预览</h2><button type="button" class="space-icon" data-close-dialog aria-label="关闭相册预览">×</button></div>
             <img id="viewerImage" alt=""><div class="space-viewer-controls"><button type="button" class="space-button quiet" id="prevPhoto">← 上一张</button><p id="viewerCaption" aria-live="polite"></p><button type="button" class="space-button quiet" id="nextPhoto">下一张 →</button></div>
@@ -812,20 +886,56 @@
             <div id="playStage"></div>
         </dialog>
     </main>
-    <div class="modal" id="modal">
-        <div class="box"><button class="x" id="close">×</button>
+    <dialog class="modal" id="modal" aria-labelledby="mt" aria-describedby="mb">
+        <div class="box"><button class="x" id="close" aria-label="关闭验证">×</button>
             <h3 id="mt"></h3>
             <p id="mb"></p>
-            <div id="form"></div><button class="btn" id="saveEvent" style="display:none">保存纪念日</button>
+            <div id="form"></div><p id="challengeMessage" role="alert"></p>
+            <button class="btn" id="saveEvent">提交验证</button>
         </div>
-    </div>
-    <div class="toast" id="toast"></div>
+    </dialog>
+    <div class="toast" id="toast" role="status"></div>
+    <script src="/motion.js"></script>
+    <script src="/together.js"></script>
     <script>
-        const $ = s => document.querySelector(s); let timer; function toast(s) { $('#toast').textContent = s; $('#toast').style.display = 'block'; clearTimeout(timer); timer = setTimeout(() => $('#toast').style.display = 'none', 2500) }
-        async function api(url, opts = {}) { const r = await fetch(url, { credentials: 'same-origin', ...opts, headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) } }); let d = {}; try { d = await r.json() } catch { } if (!r.ok) { const error = Error(d.error || '请求失败'); error.data = d; throw error } return d }
+        const $ = s => document.querySelector(s);
+        let timer;
+        function toast(s) {
+            clearTimeout(timer);
+            const node=$('#toast');
+            node.textContent=s;
+            node.style.display='block';
+            node.classList.add('visible');
+            timer=setTimeout(()=>node.classList.remove('visible'),2500);
+        }
+        async function api(url, opts = {}) { const r = await fetch(url, { credentials: 'same-origin', ...opts, headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) } }); let d = {}; try { d = await r.json() } catch { } if (!r.ok) { const error = Error(d.error || '请求失败'); error.data = d; error.status = r.status; throw error } return d }
         let loginChallenge = null; let selectedCaptchaIndex = -1;
-        function renderLoginChallenge(challenge) { if (!challenge || !Array.isArray(challenge.tiles)) { throw Error('验证数据加载失败，请刷新页面重试') } loginChallenge = challenge; selectedCaptchaIndex = -1; $('#mt').textContent = '互动验证'; $('#mb').textContent = `请选中带有 ${challenge.target} 的方格`; $('#form').innerHTML = `<div class="captcha-grid">${challenge.tiles.map((icon, index) => `<button type="button" class="captcha-tile" data-captcha-index="${index}" aria-label="第 ${index + 1} 个方格">${icon}</button>`).join('')}</div>`; $('#saveEvent').textContent = '提交验证'; $('#saveEvent').style.display = 'inline-block'; $('#modal').style.display = 'grid' }
-        function closeModal() { $('#modal').style.display = 'none'; $('#saveEvent').style.display = 'none' }
+        const passwordInput = $('#password'), visibilityButton = $('#togglePassword');
+        function showPassword(visible) {
+            const start = passwordInput.selectionStart, end = passwordInput.selectionEnd;
+            passwordInput.type = visible ? 'text' : 'password';
+            visibilityButton.setAttribute('aria-label', visible ? '隐藏暗号' : '显示暗号');
+            if (start !== null) passwordInput.setSelectionRange(start,end);
+        }
+        visibilityButton.addEventListener('mousedown', e => e.preventDefault());
+        visibilityButton.onclick = () => showPassword(passwordInput.type === 'password');
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden && passwordInput.type === 'text') showPassword(false);
+        });
+        function renderLoginChallenge(challenge) {
+            showPassword(false);
+            if (!challenge || !Array.isArray(challenge.tiles)) throw Error('验证数据加载失败，请刷新页面重试');
+            loginChallenge = challenge;
+            selectedCaptchaIndex = -1;
+            $('#mt').textContent = '互动验证';
+            $('#mb').textContent = `请选中带有 ${challenge.target} 的方格`;
+            $('#challengeMessage').textContent = '';
+            $('#form').innerHTML = `<div class="captcha-grid">${challenge.tiles.map((icon, index) =>
+                `<button type="button" class="captcha-tile" data-captcha-index="${index}" aria-pressed="false" aria-label="第 ${index + 1} 个方格 ${esc(icon)}">${esc(icon)}</button>`).join('')}</div>`;
+            if (!$('#modal').open) Motion.open($('#modal'));
+            $('.captcha-tile').focus();
+        }
+        function closeModal() { return Motion.close($('#modal')) }
         const space = { anniversaries: [], photos: [], viewerIndex: 0 };
         const calendarDay = 86400000;
         const dateFormat = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium', timeZone: 'UTC' });
@@ -851,6 +961,7 @@
             return value && Number.isFinite(+d) && +d !== 0 ? d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') : '';
         }
         function renderEvents() {
+            const move = Motion.layout($('#events'),el=>el.querySelector('[data-item]').dataset.item);
             const rows = space.anniversaries.map(e => ({ e, next: nextAnniversary(e.date) }));
             const upcoming = rows.filter(r => r.next).sort((a,b) => a.next.days - b.next.days);
             const first = upcoming[0];
@@ -866,6 +977,7 @@
                 (e.note ? '<p>' + esc(e.note) + '</p>' : '') + '</div><span class="space-badge">' + (next ? countdown(next.days) : '') +
                 '</span><button type="button" class="space-icon" data-space-delete="event" data-item="' + esc(e.id) +
                 '" aria-label="删除纪念日：' + esc(e.title) + '">×</button></li>').join('');
+            move();
         }
         const photoUrl = id => '/api/photos/' + encodeURIComponent(id);
         function photoResults() {
@@ -969,7 +1081,7 @@
         }
         function prepareDesktopTurn(list,target,source) {
             ++warmGeneration;
-            const token = book.preparation = {};
+            const token = book.preparation = {direction: Math.sign(target-book.page)};
             const photos = list.slice(target,target+2);
             const move = () => {
                 if (book.preparation !== token) return;
@@ -985,7 +1097,12 @@
         const bookSingle = matchMedia('(max-width: 640px)');
         function bookWidth() { return bookSingle.matches ? 1 : 2 }
         function flipBook(step, source) {
-            if (book.turn || book.preparation) return;
+            if (book.turn) return book.turn.redirect(step);
+            if (book.preparation) {
+                if (step === book.preparation.direction) return;
+                cancelDesktopPreparation();
+                if (step) return;
+            }
             const list = photoResults(), old = book.page, width = bookWidth();
             if (!list.length) return;
             let target = old;
@@ -993,6 +1110,7 @@
             else if (old < 0 && step > 0) target = 0;
             else if (old >= 0 && old + step * width < list.length) target = Math.max(-1,old + step * width);
             if (target === old) return;
+            if (Motion.reduced.matches) { book.page=target; renderPhotos(); restoreBookFocus(source); return }
             if (width === 2 && old >= 0 && target >= 0) prepareDesktopTurn(list,target,source);
             else animateBook(list,target,width,source);
         }        function restoreBookFocus(source) {
@@ -1250,7 +1368,7 @@
                 canvas.style.visibility=visible?'visible':'hidden'; flip.style.visibility=visible?'hidden':'visible';
                 canvas.dataset.progress=t.toFixed(3);
                 canvas.dataset.centerBend=(tangent(.5)-tangent(0)).toFixed(3);
-                if(t>=1) done(); else raf=requestAnimationFrame(render);
+                if(t>=1 || (t<=0 && clock.playbackRate<0)) done(); else raf=requestAnimationFrame(render);
             }
             function cleanup() {
                 if(stopped) return;
@@ -1324,7 +1442,7 @@
             if (coverStage) volume.setAttribute('data-cover-stage','');
             volume.setAttribute('aria-busy','true');
             if (opening || closing) volume.dataset.bookShape = opening ? 'opening' : 'closing';
-            let timeout, curlAnimations = [], stopMesh = null;
+            let timeout, curlAnimations = [], stopMesh = null, committing=true, queued=null;
             const finish = commit => {
                 if (book.turn?.element !== flip) return;
                 book.turn = null;
@@ -1338,25 +1456,40 @@
                     albumControls(list,width);
                 } else {
                     spreads.replaceChildren(...old);
-                    volume.dataset.bookShape = from < 0 ? 'closed' : 'open';
+                    albumControls(list,width);
                 }
                 if (coverStage) { coverStage.remove(); volume.removeAttribute('data-cover-stage') }
                 flip.remove(); shadow.remove(); spreads.inert = false;
                 volume.removeAttribute('aria-busy');
-                if (commit) restoreBookFocus(source);
+                restoreBookFocus(source);
+                if (commit && queued!==null) queueMicrotask(()=>flipBook(queued,source));
             };
-            book.turn = {element:flip,finish};
+            function redirect(step) {
+                const proceed = step === (forward ? 1 : -1) || (step===0 && closing);
+                queued = step===0 && !closing && !opening ? 0 : null;
+                const desired = queued!==null || proceed;
+                if (desired===committing) return;
+                committing=desired;
+                for (const anim of volume.getAnimations({subtree:true})) {
+                    if (anim instanceof CSSTransition) continue;
+                    anim.reverse();
+                }
+                clearTimeout(timeout);
+                timeout=setTimeout(()=>finish(committing),1100);
+            }
+            book.turn = {element:flip,finish,redirect};
+            $('#albumPrev').disabled = $('#albumNext').disabled = false;
             // Ignore the independent shadow/light animations bubbling from the faces.
-            flip.addEventListener('animationend',e => { if (!stopMesh && e.target === flip && !e.pseudoElement) finish(true) });
+            flip.addEventListener('animationend',e => { if (!stopMesh && e.target === flip && !e.pseudoElement) finish(committing) });
             if (coverStage) volume.append(coverStage); else volume.append(shadow,flip);
             if (desktopTurn) {
-                try { stopMesh = startDesktopMesh(flip,volume,forward,() => finish(true)) } catch { /* Keep the stable CSS double-face fallback. */ }
+                try { stopMesh = startDesktopMesh(flip,volume,forward,() => finish(committing)) } catch { /* Keep the stable CSS double-face fallback. */ }
             }
             if (!opening && !closing && width === 1) {
                 try { curlAnimations = curlPaper(flip,forward,width === 2) } catch { /* Rigid turn remains the fallback. */ }
                 if (curlAnimations.length) {
                     volume.style.setProperty('--album-flip-time',ALBUM_CURL_MS+'ms');
-                    Promise.all(curlAnimations.map(a => a.finished)).then(() => finish(true), () => {});
+                    Promise.all(curlAnimations.map(a => a.finished)).then(() => finish(committing), () => {});
                 } else {
                     flip.querySelectorAll('.album-strip').forEach(strip => strip.remove());
                     flip.classList.remove('is-curl');
@@ -1406,7 +1539,8 @@
             $('#viewerCaption').textContent = (index + 1) + ' / ' + list.length + ' · ' + image.alt;
             $('#prevPhoto').disabled = index === 0;
             $('#nextPhoto').disabled = index === list.length - 1;
-            if (open) $('#photoViewer').showModal();
+            if (open) Motion.open($('#photoViewer'));
+            else Motion.reveal(image);
         }
         function spaceNotice(message) {
             const status = $('#spaceStatus');
@@ -1420,25 +1554,65 @@
                 const settings = s.settings || {};
                 $('#siteTitle').textContent = settings.title || '小小的我们';
                 $('#welcomeText').textContent = settings.welcome || '今天也要记得，喜欢你这件事。';
-                $('#siteSubtitle').textContent = settings.subtitle || '在一起的每一天，都值得纪念';
+                $('#siteSubtitle').textContent = settings.subtitle || '在一起的每一天，\n都值得纪念';
                 const today = new Date();
                 $('#today').textContent = new Intl.DateTimeFormat('zh-CN', { year:'numeric', month:'long', day:'numeric', weekday:'long' }).format(today);
                 $('#today').dateTime = [today.getFullYear(), String(today.getMonth()+1).padStart(2,'0'), String(today.getDate()).padStart(2,'0')].join('-');
                 space.anniversaries = Array.isArray(s.anniversaries) ? s.anniversaries : [];
                 space.photos = Array.isArray(s.photos) ? [...s.photos].sort((a,b) => (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0)) : [];
                 renderEvents(); renderPhotoPeriods(); renderPhotos(); spaceNotice('');
+                Together.start();
+                Motion.active();
             } catch {
                 spaceNotice('暂时没能刷新空间。可以刷新页面后重试。');
             }
         }
         function esc(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])) }
-        async function enter() { $('#loginError').textContent = ''; $('#loginBtn').disabled = true; try { const result = await api('/api/login', { method: 'POST', body: JSON.stringify({ username: $('#username').value, password: $('#password').value }) }); renderLoginChallenge(result.challenge) } catch (e) { $('#loginError').textContent = e.message } finally { $('#loginBtn').disabled = false } }
-        $('#form').onclick = e => { const tile = e.target.closest('[data-captcha-index]'); if (!tile) return; selectedCaptchaIndex = Number(tile.dataset.captchaIndex); document.querySelectorAll('.captcha-tile').forEach(button => button.classList.toggle('selected', button === tile)) };
-        async function submitLoginChallenge() { if (selectedCaptchaIndex < 0) return toast('请先选择一个方格'); try { await api('/api/login/verify', { method: 'POST', body: JSON.stringify({ challengeId: loginChallenge.id, selectedIndex: selectedCaptchaIndex }) }); loginChallenge = null; closeModal(); $('#login').style.display = 'none'; $('#app').style.display = 'block'; await render() } catch (e) { if (e.data?.challenge) renderLoginChallenge(e.data.challenge); toast(e.message) } }
+        async function enter() {
+            if ($('#loginBtn').disabled) return;
+            showPassword(false);
+            $('#loginError').textContent = '';
+            $('#loginBtn').disabled = true;
+            try {
+                const result = await api('/api/login', { method: 'POST', body: JSON.stringify({ username: $('#username').value, password: passwordInput.value }) });
+                renderLoginChallenge(result.challenge);
+            } catch (e) { $('#loginError').textContent = e.message }
+            finally { $('#loginBtn').disabled = false }
+        }
+        $('#form').onclick = e => {
+            const tile = e.target.closest('[data-captcha-index]');
+            if (!tile) return;
+            selectedCaptchaIndex = Number(tile.dataset.captchaIndex);
+            $('#challengeMessage').textContent='';
+            document.querySelectorAll('.captcha-tile').forEach(button => {
+                button.classList.toggle('selected', button===tile);
+                button.setAttribute('aria-pressed',String(button===tile));
+            });
+        };
+        async function submitLoginChallenge() {
+            if (selectedCaptchaIndex < 0) { $('#challengeMessage').textContent='请先选择一个方格'; return }
+            const submit=$('#saveEvent');
+            submit.disabled=true;
+            submit.setAttribute('aria-busy','true');
+            try {
+                await api('/api/login/verify', { method: 'POST', body: JSON.stringify({ challengeId: loginChallenge.id, selectedIndex: selectedCaptchaIndex }) });
+                loginChallenge = null;
+                $('#password').value='';
+                await closeModal();
+                $('#login').style.display = 'none';
+                $('#loginBackground video')?.pause();
+                $('#app').style.display = 'block';
+                Motion.reveal($('.space-hero'));
+                await render();
+            } catch (e) {
+                if (e.data?.challenge) renderLoginChallenge(e.data.challenge);
+                $('#challengeMessage').textContent=e.message;
+            } finally { submit.disabled=false; submit.removeAttribute('aria-busy') }
+        }
         fetch('/api/site-logo').then(r => { if (!r.ok) throw Error(); return r.blob() }).then(blob => { const image = document.createElement('img'); image.alt = '首页图片'; image.src = URL.createObjectURL(blob); $('#loginLogo').replaceChildren(image) }).catch(() => { });
         fetch('/api/login-background').then(async r => { if (!r.ok) throw Error(); const type = r.headers.get('content-type') || ''; const media = document.createElement(type.startsWith('video/') ? 'video' : 'img'); media.src = URL.createObjectURL(await r.blob()); if (media.tagName === 'VIDEO') { media.autoplay = true; media.loop = true; media.muted = true; media.playsInline = true } media.alt = ''; $('#loginBackground').replaceChildren(media); }).catch(() => { });
         $('#loginBtn').onclick = enter; $('#password').onkeydown = e => { if (e.key === 'Enter') enter() }; $('#logout').onclick = async () => { try { await api('/api/logout', { method:'POST' }); location.reload() } catch (error) { toast(error.message) } };
-        $('#close').onclick = closeModal; $('#modal').onclick = e => { if (e.target === $('#modal')) closeModal() };
+        $('#close').onclick = closeModal;
         $('#saveEvent').onclick = () => { if (loginChallenge) return submitLoginChallenge() };
         const matchRounds = [
             ['突然空出一个下午，你更想怎么过？', ['窝在家里慢慢休息','出门找一点新鲜感','一起做点好吃的']],
@@ -1497,7 +1671,7 @@
             play = {kind,round:0,phase:'first',score:0,index:0,last:{},card:''};
             $('#playDialogTitle').textContent = titles[kind];
             renderPlay();
-            $('#playDialog').showModal();
+            Motion.open($('#playDialog'));
             $('#playStage .space-play-prompt').focus();
         }
         $('#playStage').addEventListener('click', e => {
@@ -1509,6 +1683,7 @@
                 play.card = play.last[value] = choices[Math.floor(Math.random() * choices.length)];
             } else if (play.kind === 'talk' && value === 'next') play.index++;
             renderPlay(true);
+            Motion.reveal($('#playStage'));
         });
         $('#playDialog').addEventListener('close', () => { play = null; $('#playStage').replaceChildren() });
         $('#photoViewer').addEventListener('close', () => { $('#viewerImage').removeAttribute('src') });
@@ -1525,7 +1700,7 @@
         $('#uploadPhoto').onclick = () => $('#file').click();
         $('#addEvent').onclick = () => {
             $('#eventEditor').reset(); $('#eventError').textContent = '';
-            $('#eventDialog').showModal(); $('#eventTitleNew').focus();
+            Motion.open($('#eventDialog')); $('#eventTitleNew').focus();
         };
         $('#eventEditor').addEventListener('submit', async e => {
             e.preventDefault();
@@ -1537,7 +1712,7 @@
             submit.disabled = true;
             try {
                 await api('/api/anniversaries', { method:'POST', body:JSON.stringify({title,date,note}) });
-                $('#eventDialog').close(); await render(); toast('纪念日已保存');
+                await Motion.close($('#eventDialog')); await render(); toast('纪念日已保存');
             } catch (error) { err.textContent = error.message }
             finally { submit.disabled = false }
         });
@@ -1545,6 +1720,7 @@
             const input = e.currentTarget, f = input.files[0], trigger = $('#uploadPhoto');
             if (!f) return;
             trigger.disabled = true;
+                trigger.setAttribute('aria-busy','true');
             try {
                 if (f.size > 6 * 1024 * 1024) throw Error('单张照片不能超过 6 MB');
                 const data = await new Promise((ok,no) => {
@@ -1556,12 +1732,12 @@
                 $('#photoPeriod').value = ''; book.page = 0;
                 await render(); toast('照片已收进相册');
             } catch (error) { toast(error.message) }
-            finally { input.value = ''; trigger.disabled = false }
+            finally { input.value = ''; trigger.disabled = false; trigger.removeAttribute('aria-busy') }
         });
         $('#app').addEventListener('click', async e => {
             const button = e.target.closest('button');
             if (!button) return;
-            if (button.hasAttribute('data-close-dialog')) { button.closest('dialog').close(); return }
+            if (button.hasAttribute('data-close-dialog')) { Motion.close(button.closest('dialog')); return }
             if (button.hasAttribute('data-view-photo')) { showPhoto(Number(button.dataset.viewPhoto),true); return }
             if (button.dataset.play) { openPlay(button.dataset.play); return }
             const item = button.dataset.spaceDelete;

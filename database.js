@@ -317,6 +317,7 @@ function browseDatabase(params) {
 }
 
 module.exports = {
+  together: require('./together')(db, inTransaction),
   browseDatabase,
   DATA_DIR,
   MEDIA_DIR,

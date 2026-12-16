@@ -2,6 +2,15 @@
   "version": "2.0.0",
   "tasks": [
     {
+      "label": "查看实时数据库 · site.db",
+      "type": "process",
+      "command": "python",
+      "args": ["-B", "${workspaceFolder}/tools/live_db.py"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": [],
+      "presentation": { "reveal": "never", "focus": false, "panel": "dedicated" }
+    },
+    {
       "label": "Start couple site locally",
       "type": "shell",
       "command": "npm start",

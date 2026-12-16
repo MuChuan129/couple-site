@@ -12,6 +12,7 @@ services:
     volumes:
       - ./server.js:/app/server.js:ro
       - ./database.js:/app/database.js:ro
+      - ./together.js:/app/together.js:ro
       - ./init-admin.js:/app/init-admin.js:ro
       - ./public:/app/public:ro
       - ./data:/app/data

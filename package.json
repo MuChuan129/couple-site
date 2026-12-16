@@ -5,9 +5,14 @@
   "description": "Private couple website with a small admin CMS",
   "main": "server.js",
   "scripts": {
-    "start": "node start-local.js"
+    "start": "node start-local.js",
+    "db": "python -B tools/live_db.py",
+    "test:login": "node tools/check-login.cjs"
   },
   "engines": {
     "node": ">=24.15.0"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.0"
   }
 }

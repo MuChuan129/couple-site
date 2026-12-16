@@ -3,7 +3,7 @@
 const { spawn } = require('node:child_process');
 const os = require('node:os');
 
-const url = 'http://localhost:3010';
+const url = 'http://localhost:' + Number(process.env.COUPLE_PORT || 3010);
 const server = spawn(process.execPath, ['server.js'], { stdio: 'inherit' });
 let stopping = false;
 

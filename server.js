@@ -7,10 +7,14 @@ const store = require('./database');
 
 const ROOT = __dirname;
 const MEDIA = store.MEDIA_DIR;
-const PORT = 3010;
+const PORT = Number(process.env.COUPLE_PORT || 3010);
 const sessions = new Map();
 const attempts = new Map();
 const pendingLogins = new Map();
+const assets = new Map([
+  ['/space.css', 'text/css'], ['/together.js', 'text/javascript'],
+  ['/motion.js', 'text/javascript'], ['/lake.svg', 'image/svg+xml'],
+]);
 // Base64 adds about one third to an upload. Keep this above the 30 MB media limit.
 const MAX_BODY = 42 * 1024 * 1024;
 const MIME_EXT = store.IMAGE_EXTENSIONS;
@@ -64,6 +68,10 @@ function fail(res, error) { json(res, error.status || 500, { error: error.status
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://localhost');
+    if (req.method === 'GET' && assets.has(url.pathname)) {
+      res.writeHead(200, { 'Content-Type': assets.get(url.pathname) + '; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' });
+      return fs.createReadStream(path.join(ROOT, 'public', url.pathname.slice(1))).pipe(res);
+    }
     if (req.method === 'GET' && url.pathname === '/health') return json(res, 200, { ok: true });
     if (req.method === 'GET' && url.pathname === '/api/site-logo') {
       const ext = store.getSettings().logoExt;
@@ -117,6 +125,12 @@ const server = http.createServer(async (req, res) => {
     }
     if (req.method === 'POST' && url.pathname === '/api/logout') { const id = session(req); if (id) sessions.delete(id); cookie(res, '', 0); return json(res, 200, { ok: true }); }
     if (!isAuthed(req)) return json(res, 401, { error: '请先登录' });
+    if (url.pathname === '/api/together' && ['GET', 'POST'].includes(req.method)) {
+      const body = req.method === 'POST' ? await readBody(req) : undefined;
+      const user = currentUser(req);
+      if (!user) return json(res, 401, { error: '请先登录' });
+      return json(res, 200, store.together(user.id, body, url.searchParams.get('view')));
+    }
     if (req.method === 'GET' && url.pathname === '/api/me') { const u = currentUser(req); return json(res, 200, { username: u.username, displayName: u.displayName, role: u.role }); }
     if (url.pathname.startsWith('/api/admin/')) {
       if (!isAdmin(req)) return json(res, 403, { error: '只有管理员可以使用后台' });
