@@ -48,6 +48,7 @@ export const restrictTimelineGlass = {
       ].join('\n'));
     once("        onStale: dirty,\n      })","");
     once("    const s = engine.resolveColor(surfaceColorOf(host.parentElement))","    const s = engine.resolveColor('#f4f1e8')");
+    once("      const cut = !!g && !!inset && out > 0 && inset.some((v) => v > 0.5)", "      const cut = !!g && !!inset && out > 0 && inset.some((v) => v > 0.5)\n      // The session menu waits for its actual drawn shape, not a guessed delay.\n      if (content?.hasAttribute('data-session-guard')) {\n        const ready = content.hasAttribute('data-open') && !!inset && inset.every((v) => v <= 0.5) && s.parted\n        if (ready !== content.hasAttribute('data-session-rows-ready')) content.toggleAttribute('data-session-rows-ready', ready)\n      }");
     // Upstream CSS fallback normally blurs what is behind it. Use a solid
     // fallback from site CSS instead, including on a graphics device loss.
     code=code.replace(/(?:-webkit-)?backdrop-filter\s*:[^;}]+/g,'');

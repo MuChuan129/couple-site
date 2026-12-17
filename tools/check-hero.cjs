@@ -234,14 +234,14 @@ async function assertNoPointerSelection(page,first,last=first) {
 
 async function assertHeroSelectionBoundary(page,width) {
   const target=selector=>page.locator(selector);
-  for(const id of ['#siteSubtitle','#relationshipTimer','#relationshipSince','#welcomeText']) {
+  for(const id of ['#siteSubtitle','#relationshipTimer']) {
     const node=target(id);
     await node.waitFor();
     assert.equal(await node.evaluate(el=>getComputedStyle(el).userSelect),'none',
       'Only the designated presentation text should suppress selection: '+id);
   }
   await assertNoPointerSelection(page,target('#elapsedDays'),target('#elapsedSeconds'));
-  for(const id of ['#siteSubtitle','#relationshipStartLabel','#welcomeText'])
+  for(const id of ['#siteSubtitle'])
     await assertNoPointerSelection(page,target(id));
 
   const pair=target('#pairLink');
@@ -630,13 +630,20 @@ async function reducedAndPairChange(browser) {
   } finally {if(release)release();await page.close();}
 }
 
+async function assertHeroTimerStart(page,expected){
+  const snapshot=await page.evaluate(()=>{
+    const parts=['Days','Hours','Minutes','Seconds'].map(id=>Number(document.getElementById('elapsed'+id).textContent.replace(/[^0-9]/g,'')));
+    return [Date.now(),parts[0]*86400+parts[1]*3600+parts[2]*60+parts[3]];
+  });
+  assert.ok(Math.abs(Math.floor((snapshot[0]-Date.parse(expected))/1000)-snapshot[1])<3,JSON.stringify({expected,snapshot}));
+  assert.equal(await page.locator('#relationshipSince,#relationshipBasis,#relationshipStartLabel,#welcomeText').count(),0);
+}
 async function landing(browser,width) {
   const {page,spec}=await fixture(browser,width,'user');
   try {
     await page.goto(origin+'/');
     await page.locator('#relationshipTimer').waitFor();
-    assert.equal(await page.locator('#relationshipStartLabel').getAttribute('datetime'),'2024-02-29T16:00:00.000Z');
-    assert.match(await page.locator('#relationshipBasis').textContent(),/UTC\+08:00/);
+    await assertHeroTimerStart(page,'2024-02-29T16:00:00.000Z');
     assert.equal(await page.locator('#adminLink').isVisible(),false);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
     const seconds=page.locator('#elapsedSeconds');
@@ -651,9 +658,7 @@ async function landing(browser,width) {
     await page.reload();
     assert.equal((await image).status(),404);
     await page.locator('#relationshipTimer').waitFor();
-    assert.equal(await page.locator('#relationshipBasis').isVisible(),false);
-    assert.equal(await page.locator('#relationshipStartLabel').getAttribute('datetime'),'2024-02-29T13:30:05.000Z');
-    assert.match(await page.locator('#relationshipStartLabel').textContent(),/08:30|8:30/);
+    await assertHeroTimerStart(page,'2024-02-29T13:30:05.000Z');
     assert.equal(await page.locator('#heroBackground').isVisible(),false);
     assert.ok(await page.locator('#relationshipHero').isVisible());
     spec.image={mimeType:'image/png',buffer:png};

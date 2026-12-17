@@ -2,15 +2,20 @@ import { createPortal } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { GlassLens } from './vendor/liquid-glass/glass-lens';
 import { prepareAlbumGlassEngine } from './vendor/liquid-glass/engine';
-import { DESTINATIONS, allowNavigationOptics, dropNavigationOptics } from './nav-track-optics';
+import { DESTINATIONS, ALBUM_DESTINATIONS, allowNavigationOptics, allowAlbumModeOptics, dropNavigationOptics } from './nav-track-optics';
 
 const nav = document.querySelector('#app #spaceHeader nav.space-nav[data-space-nav-glass]');
 if (nav) {
   const links=Array.from(nav.children).filter(node=>node instanceof HTMLAnchorElement);
-  if(allowNavigationOptics(nav,links)) loadForNav(nav,links);
+  if(allowNavigationOptics(nav,links)) loadForNav(nav,links,DESTINATIONS,"aria-current",allowNavigationOptics);
 }
 
-function loadForNav(nav,links) {
+export function mountAlbumModeLens(picker) {
+  const buttons=[...picker.children].filter(node=>node.matches('button[data-album-mode]'));
+  if(allowAlbumModeOptics(picker,buttons)) loadForNav(picker,buttons,ALBUM_DESTINATIONS,'aria-pressed',allowAlbumModeOptics);
+}
+
+function loadForNav(nav,links,destinations,currentAttribute,allowOptics) {
   const mode=['(prefers-reduced-motion: reduce)','(forced-colors: active)'].map(q=>matchMedia(q));
   const activeMarker=document.createElement('span');
   activeMarker.className='space-nav-glass-marker';
@@ -20,8 +25,8 @@ function loadForNav(nav,links) {
   let renderedValue;
   const update = () => {
     if (!canvasRoot) return;
-    const current=links.find(link=>link.getAttribute('aria-current')==='location');
-    const value=current ? DESTINATIONS[links.indexOf(current)] : null;
+    const current=links.find(link=>link.getAttribute(currentAttribute)===(currentAttribute==='aria-pressed'?'true':'location'));
+    const value=current ? destinations[links.indexOf(current)] : null;
     if(value===renderedValue) return;
     renderedValue=value;
     if(current) current.prepend(activeMarker);
@@ -52,9 +57,9 @@ function loadForNav(nav,links) {
       else setTimeout(prepare,0);
       return;
     }
-    if(!allowNavigationOptics(nav,links))return;
+    if(!allowOptics(nav,links))return;
     canvasRoot=createRoot(document.createElement('i'));
-    links.forEach(link=>states.observe(link,{attributes:true,attributeFilter:['aria-current']}));
+    links.forEach(link=>states.observe(link,{attributes:true,attributeFilter:[currentAttribute]}));
     update();
   };
   mode.forEach(q=>q.addEventListener('change',reconcile));

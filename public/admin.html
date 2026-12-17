@@ -145,7 +145,8 @@
         }
 
         input,
-        select {
+        select,
+        textarea[data-ui-field] {
             font: inherit;
             border: 1px solid var(--line);
             border-radius: 10px;
@@ -387,8 +388,32 @@ th,td{padding:12px}
 #dbSearch select,#dbSize{min-width:0;max-width:100%}
 #backgroundStatus{margin:12px 0 0}
 #backgroundPreview video{height:152px}
-    </style>
-<link rel="stylesheet" href="/space.css?v=glass-system-313310342ea1">
+
+/* Compact editorial controls, limited to the wheel workbench. */
+#couple-wheel .wheel-admin-head { display:flex; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; gap:10px 14px; margin-block-end:12px }
+#couple-wheel .wheel-admin-head h2, #couple-wheel .wheel-admin-head p { margin-block:0 5px }
+#couple-wheel .wheel-admin-theme-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px }
+#couple-wheel .wheel-admin-theme-row { display:flex; align-items:center; flex-wrap:wrap; gap:5px; border:1px solid var(--admin-line,#dadbd6); padding:7px; border-radius:var(--admin-control,6px) }
+#couple-wheel .wheel-admin-theme-row .wheel-admin-select { min-inline-size:0; text-align:start; flex:1; overflow-wrap:anywhere }
+#couple-wheel .wheel-admin-select[aria-pressed="true"] { outline:2px solid currentColor; outline-offset:-2px }
+#couple-wheel .wheel-admin-inline { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:8px; max-width:490px }
+#couple-wheel .wheel-admin-inline .field { min-width:0 }
+#couple-wheel .wheel-admin-controls { display:flex; flex-wrap:wrap; gap:5px; align-items:center }
+#couple-wheel .wheel-admin-controls .btn, #couple-wheel .wheel-admin-theme-row .btn { min-block-size:36px }
+#couple-wheel .wheel-admin-slots { margin:0; padding:0; list-style:none }
+#couple-wheel .wheel-admin-slot { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; border-bottom:1px solid var(--admin-line,#dadbd6); padding:10px 0; align-items:start }
+#couple-wheel .wheel-admin-slot h3 { font-size:14px; margin:0 0 3px; white-space:pre-wrap; overflow-wrap:anywhere }
+#couple-wheel .wheel-admin-editor { box-sizing:border-box; inline-size:min(92vw,460px); max-block-size:calc(100dvh - 28px); margin:auto; padding:clamp(14px,4vw,24px); overflow:auto; overscroll-behavior:contain }
+#couple-wheel .wheel-admin-editor .field { margin-bottom:10px }
+#couple-wheel .wheel-admin-editor .field textarea { width:100%; resize:vertical; min-height:88px }
+#couple-wheel #wheelAdminStatus[data-error], #couple-wheel #wheelAdminEditorStatus[data-error] { color:var(--admin-danger,#a8313b) }
+@media (max-width:610px) {
+  #couple-wheel .wheel-admin-theme-list, #couple-wheel .wheel-admin-slot { grid-template-columns:minmax(0,1fr) }
+  #couple-wheel .wheel-admin-controls .btn, #couple-wheel .wheel-admin-theme-row .btn { min-block-size:40px }
+}
+
+</style>
+<link rel="stylesheet" href="/space.css?v=86ba193cc342">
 <style id="admin-workbench-style">
 /* 后台独立外观：沿用原站的青墨色，减少装饰，不改变控制器或前台。 */
 body#admin-workbench {
@@ -406,7 +431,7 @@ body#admin-workbench {
     font-family:"Microsoft YaHei UI","Microsoft YaHei","PingFang SC","Noto Sans CJK SC",system-ui,sans-serif;
     line-height:1.55;
 }
-#admin-workbench :is(.workspace,.sidebar,dialog.site-confirm,#toast) {
+#admin-workbench :is(.workspace,.sidebar,dialog.site-confirm,dialog[data-ui-dialog],#toast) {
     --ui-glass-pill:var(--admin-control);
     --couple-capsule:none; --couple-card:none;
     --couple-edge:var(--admin-line); --couple-tint:var(--admin-paper);
@@ -465,7 +490,7 @@ body#admin-workbench {
 #admin-workbench #overview .official-admin-stat-card > span[aria-hidden] { box-shadow:none !important }
 #admin-workbench #overview .official-admin-stat-card > canvas[aria-hidden] { opacity:.88; pointer-events:none }
 #admin-workbench .stat { color:var(--admin-text); font-size:28px; line-height:1.18; font-weight:650; margin-block-end:4px }
-#admin-workbench .card h2 { color:var(--admin-text); font-size:17px; font-weight:650; margin-block-end:12px }
+#admin-workbench .card h2, #admin-workbench #wheelAdminSlotForm h2 { color:var(--admin-text); font-size:17px; font-weight:650; margin-block-end:12px }
 #admin-workbench .card > .section { padding-block-start:16px; margin-block-start:16px }
 #admin-workbench .row,#admin-workbench .dbrow { gap:8px }
 #admin-workbench .quick { gap:8px; margin-block-start:12px }
@@ -495,7 +520,8 @@ body#admin-workbench {
     border-radius:var(--admin-control);
 }
 #admin-workbench :is(.btn.red,#clearRelationship,#clearHeroImage):hover:not(:disabled) { background:#f6dde0 }
-#admin-workbench :is(#site,#users,#content,#database) :is(input,select,textarea) {
+#admin-workbench :is(#site,#users,#content,#database) :is(input,select,textarea),
+#admin-workbench #couple-wheel :is(input,textarea)[data-ui-field] {
     background:var(--admin-paper); color:var(--admin-text); border-color:var(--admin-control-line);
     border-radius:var(--admin-control); padding:7px 10px;
 }
@@ -503,7 +529,7 @@ body#admin-workbench {
     border:1px solid var(--admin-control-line); border-radius:var(--admin-control);
     color:var(--admin-text); background:var(--admin-subtle); padding:4px 8px;
 }
-#admin-workbench :is(button,input,select):disabled {
+#admin-workbench :is(button,input,select,textarea[data-ui-field]):disabled {
     opacity:1; color:#687672; background:#eef1ef; border-color:#d3dad6; cursor:default;
 }
 #admin-workbench #dbTables { gap:8px }
@@ -523,12 +549,12 @@ body#admin-workbench {
 #admin-workbench :is(.badge.off,#usersTable .badge.off) { background:#edf0ef; color:#50605e }
 #admin-workbench :is(.photo,.logo-preview,#backgroundPreview video,#loadError) { border-radius:var(--admin-panel); box-shadow:none }
 #admin-workbench #toast { background:var(--admin-rail); color:#fff; border-radius:var(--admin-panel); box-shadow:none }
-#admin-workbench dialog.site-confirm#siteConfirmDialog {
+#admin-workbench dialog:is(#siteConfirmDialog.site-confirm,#wheelAdminEditor[data-ui-dialog]) {
     --confirm-focus:var(--admin-action);
     border:1px solid var(--admin-line); border-radius:var(--admin-dialog);
     background:var(--admin-paper); box-shadow:0 8px 22px rgb(22 34 35 / .15);
 }
-#admin-workbench dialog.site-confirm#siteConfirmDialog::backdrop { background:rgb(22 31 33 / .46) }
+#admin-workbench dialog:is(#siteConfirmDialog.site-confirm,#wheelAdminEditor[data-ui-dialog])::backdrop { background:rgb(22 31 33 / .46) }
 #admin-workbench #siteConfirmDialog :is(#siteConfirmCancel,#siteConfirmAccept,.site-confirm-icon) { border-radius:var(--admin-control) }
 #admin-workbench #siteConfirmDialog #siteConfirmCancel { background:var(--admin-paper);color:var(--admin-text);border-color:var(--admin-control-line) }
 #admin-workbench #siteConfirmDialog #siteConfirmAccept { background:var(--confirm-accent); color:#fff }
@@ -557,7 +583,7 @@ body#admin-workbench {
 </head>
 
 <body id="admin-workbench" data-glass-page="admin">
-<aside class="sidebar" id="adminNav"><div class="brand"><span class="brandmark" aria-hidden="true">&#23567;</span><div><small>PRIVATE SPACE</small><strong>&#23567;&#23567;&#30340;&#25105;&#20204;</strong></div></div><div class="nav-label">&#31649;&#29702;&#23548;&#33322;</div><nav class="tabs" aria-label="&#21518;&#21488;&#23548;&#33322;"><button type="button" class="tab active" data-tab="overview" aria-controls="overview" aria-current="page"><span class="index" aria-hidden="true">01</span>概览</button><button type="button" class="tab" data-tab="site" aria-controls="site"><span class="index" aria-hidden="true">02</span>站点外观</button><button type="button" class="tab" data-tab="users" aria-controls="users"><span class="index" aria-hidden="true">03</span>账号管理</button><button type="button" class="tab" data-tab="photos" aria-controls="photos"><span class="index" aria-hidden="true">04</span>照片管理</button><button type="button" class="tab" data-tab="content" aria-controls="content"><span class="index" aria-hidden="true">05</span>纪念日</button><button type="button" class="tab" data-tab="database" aria-controls="database"><span class="index" aria-hidden="true">06</span>数据库</button></nav><span class="sidebar-foot">&#31169;&#23494;&#31449;&#28857;</span></aside>
+<aside class="sidebar" id="adminNav"><div class="brand"><span class="brandmark" aria-hidden="true">&#23567;</span><div><small>PRIVATE SPACE</small><strong>&#23567;&#23567;&#30340;&#25105;&#20204;</strong></div></div><div class="nav-label">&#31649;&#29702;&#23548;&#33322;</div><nav class="tabs" aria-label="&#21518;&#21488;&#23548;&#33322;"><button type="button" class="tab active" data-tab="overview" aria-controls="overview" aria-current="page"><span class="index" aria-hidden="true">01</span>概览</button><button type="button" class="tab" data-tab="site" aria-controls="site"><span class="index" aria-hidden="true">02</span>站点外观</button><button type="button" class="tab" data-tab="users" aria-controls="users"><span class="index" aria-hidden="true">03</span>账号管理</button><button type="button" class="tab" data-tab="photos" aria-controls="photos"><span class="index" aria-hidden="true">04</span>照片管理</button><button type="button" class="tab" data-tab="content" aria-controls="content"><span class="index" aria-hidden="true">05</span>纪念日</button><button type="button" class="tab" data-tab="database" aria-controls="database"><span class="index" aria-hidden="true">06</span>数据库</button><button type="button" class="tab" data-tab="couple-wheel" aria-controls="couple-wheel"><span class="index" aria-hidden="true">07</span>情侣大转盘</button></nav><span class="sidebar-foot">&#31169;&#23494;&#31449;&#28857;</span></aside>
 <div class="workspace">
 <header class="bar"><button id="menuToggle" class="menu-toggle" type="button" aria-controls="adminNav" aria-expanded="false">&#33756;&#21333;</button><span class="crumb">&#31649;&#29702;&#25511;&#21046;&#21488; / <b id="currentSection">概览</b></span><span id="loadStatus" role="status">&#21152;&#36733;&#20013;</span><a href="/">&#36820;&#22238;&#21069;&#21488; &#8599;</a></header>
 <div id="loadError" role="alert" hidden><span id="loadErrorText"></span><button class="btn gray" id="loadRetry" type="button">&#37325;&#35797;</button></div>
@@ -714,6 +740,44 @@ body#admin-workbench {
                 <div class="photos" id="photoGrid"></div>
             </div>
         </section>
+        <section class="panel" id="couple-wheel">
+            <div class="card">
+                <div class="wheel-admin-head">
+                    <div><h2>情侣大转盘</h2><p class="muted">管理四个预设主题。更改发布后，会同步到「一起玩」；这里不显示抽取记录。</p></div>
+                    <button type="button" class="btn gray" id="wheelAdminRefresh">刷新数据</button>
+                </div>
+                <p id="wheelAdminStatus" class="muted" role="status" aria-live="polite"></p>
+                <div id="wheelAdminWorkspace" hidden>
+                    <div class="wheel-admin-theme-list" id="wheelAdminThemes" aria-label="转盘主题"></div>
+                    <section class="section">
+                        <div class="wheel-admin-head">
+                            <div><h2 id="wheelAdminThemeTitle">主题</h2><p class="muted" id="wheelAdminThemeSummary"></p></div>
+                            <button id="wheelAdminToggle" class="btn gray" type="button"></button>
+                        </div>
+                        <form id="wheelAdminNameForm" class="wheel-admin-inline">
+                            <div class="field"><label for="wheelAdminName">主题标题</label><input id="wheelAdminName" data-ui-field maxlength="48" required autocomplete="off"></div>
+                            <button class="btn" type="submit">发布标题</button>
+                        </form>
+                    </section>
+                    <section class="section">
+                        <div class="wheel-admin-head">
+                            <div><h2>转盘内容</h2><p class="muted">题面就是抽中的内容，转盘内外使用同一段文字。每个主题最多 24 项。</p></div>
+                            <button id="wheelAdminNew" type="button" class="btn">新增一项</button>
+                        </div>
+                        <ol id="wheelAdminSlots" class="wheel-admin-slots"></ol>
+                        <p id="wheelAdminEmpty" class="muted" hidden>这个主题还没有内容，前台不会显示它。</p>
+                    </section>
+                </div>
+            </div>
+            <dialog id="wheelAdminEditor" data-ui-dialog class="dialog wheel-admin-editor" aria-labelledby="wheelAdminEditorTitle">
+                <form id="wheelAdminSlotForm">
+                    <h2 id="wheelAdminEditorTitle">编辑转盘内容</h2>
+                    <div class="field"><label for="wheelAdminPrompt">题面</label><textarea id="wheelAdminPrompt" data-ui-field rows="4" maxlength="320" required></textarea></div>
+                    <p id="wheelAdminEditorStatus" class="muted" role="status" aria-live="polite"></p>
+                    <div class="wheel-admin-controls"><button type="button" class="btn gray" id="wheelAdminEditorCancel">取消</button><button type="submit" class="btn">发布内容</button></div>
+                </form>
+            </dialog>
+        </section>
     </main>
 </div>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -863,6 +927,7 @@ body#admin-workbench {
 
         let state; async function load(refreshBackground = false) { state = await api('/api/admin/overview'); $('#nusers').textContent = state.users.length; $('#nphotos').textContent = state.photos.length; $('#nevents').textContent = state.anniversaries.length; $('#sTitle').value = state.settings?.title || '小小的我们'; $('#sWelcome').value = state.settings?.welcome || '今天也要记得，喜欢你这件事。'; $('#sSubtitle').value = state.settings?.subtitle || ''; if (state.settings?.logoExt) { $('#logoPreview').src = '/api/site-logo?v=' + Date.now(); $('#logoPreview').hidden = false } renderBackgroundPreview(state.settings, refreshBackground); renderHeroAdmin(state.settings); $('#usersTable').innerHTML = state.users.map(u => `<tr><td>${esc(u.username)}</td><td>${esc(u.displayName)}</td><td>${u.role === 'admin' ? '管理员' : '普通用户'}</td><td><span class="badge ${u.active ? '' : 'off'}">${u.active ? '启用' : '停用'}</span></td><td>${u.role === 'admin' ? '—' : `<button class="btn gray" data-toggle="${u.id}" data-active="${u.active}">${u.active ? '停用' : '启用'}</button> <button class="btn gray" data-reset="${u.id}">重设暗号</button> <button class="btn red" data-delete="${u.id}">删除</button>`}</td></tr>`).join(''); $('#eventsTable').innerHTML = state.anniversaries.map(e => `<tr><td>${esc(e.title)}</td><td>${esc(e.date)}</td><td>${esc(e.note)}</td><td><button class="btn red" data-event="${e.id}">删除</button></td></tr>`).join('') || '<tr><td colspan="4" class="muted">还没有纪念日</td></tr>'; $('#photoGrid').innerHTML = state.photos.map(p => `<div class="photo"><img loading="lazy" src="/api/photos/${p.id}" alt="${esc(p.name)}"><button class="btn red" data-photo="${p.id}">删除</button></div>`).join('') || '<div class="muted">还没有照片</div>' }
         const sections = [["overview","概览","查看站点中的账号、照片和纪念日。"],["site","站点外观","管理首页背景、相处时间和登录外观。"],["users","账号管理","管理登录账号、账号状态与口令。"],["photos","照片管理","查看已上传照片，按需移除。"],["content","纪念日","新增纪念日或维护现有记录。"],["database","数据库","只读浏览表、字段、筛选结果与分页。"]];
+        sections.push(["couple-wheel","情侣大转盘","编辑主题与结果，发布后同步到一起玩。"]);
         const navButtons = [...document.querySelectorAll('.tab')];
         const menu = $('#menuToggle'), small = matchMedia('(max-width: 850px)');
         function collapseMenu(focus = false) {
@@ -890,6 +955,7 @@ body#admin-workbench {
                 target.animate([{opacity:.45,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:280,easing:'cubic-bezier(.2,.75,.24,1)'});
             }
             if (id === 'database' && state) browse();
+            if (id === 'couple-wheel') window.AdminCoupleWheel?.open();
         }
         menu.onclick = () => menu.setAttribute('aria-expanded', String(document.body.classList.toggle('menu-open')));
         document.addEventListener('keydown', e => {
@@ -1062,7 +1128,7 @@ body#admin-workbench {
                 requested = true;
                 watch?.disconnect();
                 const script = document.createElement('script');
-                script.src = '/album-glass.js?v=ca1f19b04fbe';
+                script.src = '/album-glass.js?v=4b91f84e0c4c';
                 script.async = true;
                 document.head.append(script);
             };
@@ -1076,6 +1142,7 @@ body#admin-workbench {
         $('#loadRetry').onclick = initialize;
         initialize();
     </script>
+    <script src="/admin-couple-wheel.js"></script>
 </body>
 
 </html>

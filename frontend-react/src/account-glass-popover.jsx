@@ -97,7 +97,7 @@ function createGlassNeck(header,summary,panel){
 
 export function mountAccountGlassPopover() {
   const details=document.querySelector('#app #spaceHeader #accountIdentity[data-account-glass-bridge]');
-  const summary=details?.querySelector(':scope > #accountIdentityToggle');
+  const summary=details?.querySelector(':scope > #accountMoodTrigger');
   const panel=details?.querySelector(':scope > .identity-panel');
   const header=details?.closest('#spaceHeader');
   if(!details||!summary||!panel||!header||mounted.has(details)||typeof IntersectionObserver!=='function')return;

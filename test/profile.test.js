@@ -31,7 +31,7 @@ test('self profile, confidential avatar, stable active pair and session revocati
     fixture.addSession('alice-second','a');
     store.changeOwnProfile('a',{gender:'female'});
     store.changeOwnProfile('b',{gender:'male'});
-    store.together('a',{pair:null,action:'invite',username:'bob'});
+    store.together('a',{pair:null,action:'invite',publicId:store.getUserById('b').publicId});
     store.together('b',{pair:null,action:'accept',username:'alice'});
     const scope=store.together('a').pair;
     store.together('a',{pair:scope,action:'period',start:'2025-01-01',end:'2025-01-02',note:'fixture only'},'period');
@@ -46,7 +46,7 @@ test('self profile, confidential avatar, stable active pair and session revocati
     const patch=(value,key='alice')=>req('/api/profile',key,'PATCH',value);
     assert.equal((await req('/api/profile')).status,401);
     const first=await (await req('/api/profile','alice')).json();
-    assert.deepEqual(first,{id:'a',username:'alice',displayName:'alice',role:'user',gender:'female',avatarUrl:null});
+    assert.deepEqual(first,{id:'a',username:'alice',displayName:'alice',role:'user',gender:'female',publicId:store.getUserById('a').publicId,avatarUrl:null});
     const unknown=await (await req('/api/profile','charlie')).json();
     assert.equal(unknown.gender,null);
     assert.equal((await patch({gender:'unknown'},'charlie')).status,400);
@@ -95,7 +95,7 @@ test('self profile, confidential avatar, stable active pair and session revocati
     assert.equal((await patch({newPassword:badNext,currentPassword:original})).status,400);
     const renamed=await patch({username:'alice_new',currentPassword:original,newPassword:next});
     assert.equal(renamed.status,200);
-    assert.deepEqual(await renamed.json(),{id:'a',username:'alice_new',displayName:'new <name>',role:'user',gender:'female',avatarUrl:swap.avatarUrl});
+    assert.deepEqual(await renamed.json(),{id:'a',username:'alice_new',displayName:'new <name>',role:'user',gender:'female',publicId:store.getUserById('a').publicId,avatarUrl:swap.avatarUrl});
     assert.equal((await req('/api/me','alice-second')).status,401);
     assert.equal((await req('/api/me','alice')).status,200);
     assert.equal(store.findUserByUsername('alice'),null);
@@ -136,7 +136,7 @@ test('self profile, confidential avatar, stable active pair and session revocati
     assert.equal((await (await getFeed('bob')).json()).permanent.id,ownPermanent.id);
     const fromBob=await (await req('/api/together?view=period','bob')).json();
     assert.equal(fromBob.pair,scope);
-    assert.deepEqual(fromBob.partner,{id:'a',username:'alice_new',name:'new <name>',active:1,gender:'female',avatarUrl:swap.avatarUrl});
+    assert.deepEqual(fromBob.partner,{id:'a',username:'alice_new',name:'new <name>',active:1,gender:'female',publicId:store.getUserById('a').publicId,avatarUrl:swap.avatarUrl});
     assert.equal(fromBob.me.id,'b');
     assert.equal(fromBob.pairEligibility,'active');
     assert.equal(fromBob.periodAccess,'read');
@@ -151,7 +151,7 @@ test('self profile, confidential avatar, stable active pair and session revocati
     assert.equal((await req(swap.avatarUrl,'bob')).status,404);
     assert.equal((await send('bob',{scope,text:'old pair'})).status,409);
     assert.equal((await (await getFeed('alice')).json()).paired,false);
-    store.together('a',{pair:null,action:'invite',username:'bob'});
+    store.together('a',{pair:null,action:'invite',publicId:store.getUserById('b').publicId});
     store.together('b',{pair:null,action:'accept',username:'alice_new'});
     const afterPair=await (await getFeed('alice')).json();
     assert.notEqual(afterPair.scope,scope);

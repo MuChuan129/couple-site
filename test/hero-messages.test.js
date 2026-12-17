@@ -24,7 +24,7 @@ function fixture(t) {
   const mutate = (user,action,props={}) =>
     together(user,{pair:together(user).pair,action,...props});
   function pair(a,b,bUsername,aUsername) {
-    mutate(a,'invite',{username:bUsername});
+    mutate(a,'invite',{publicId:together(b).me.publicId});
     mutate(b,'accept',{username:aUsername});
     return together(a).pair;
   }

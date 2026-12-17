@@ -1,0 +1,266 @@
+/* Checklist: calm paper for reading; interactive controls stay outside the sheet. */
+.travel-dialog {
+ --travel-ink:#20373d;--travel-muted:#52696e;--travel-rule:#cbdde1;--travel-paper:#edf7f8;
+ --travel-focus:#36727f;--travel-blue:#e6f3fb;--travel-pink:#fceef4;
+ box-sizing:border-box;width:min(790px,calc(100vw - 26px));max-width:none;
+ max-height:calc(100dvh - 24px);padding:0;margin:auto;border:1px solid #d2e1e3;border-radius:16px;
+ overflow:hidden;color:var(--travel-ink);background:#f8fcfc;
+ box-shadow:0 20px 65px rgb(29 61 68 / .21);
+}
+.travel-dialog[open]{display:flex;flex-direction:column}
+.travel-dialog [hidden]{display:none!important}
+.travel-dialog::backdrop{background:rgb(25 47 52 / .38)}
+.travel-head{
+ display:flex;justify-content:space-between;align-items:center;flex:none;gap:10px;padding:4px 14px 4px 18px;
+ border-bottom:1px solid #d7e5e8;background:#fff;
+}
+.travel-head h2{margin:0;font-size:.88rem;font-weight:650;line-height:1.3;color:var(--travel-muted)}
+.travel-head-actions{display:flex;align-items:center;gap:5px;min-width:0}
+.travel-status,.travel-edit-error{margin:0;padding:5px 16px;color:var(--travel-muted);font-size:.82rem}
+.travel-status:empty,.travel-edit-error:empty{display:none}
+.travel-error,.travel-edit-error{color:#8b3448}
+.travel-scroll{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:8px 14px 14px;min-width:0}
+.travel-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:0 0 8px}
+.travel-toolbar .travel-select-field{flex:1 1 118px}
+.travel-select-field{position:relative;min-width:0;max-width:100%}
+.travel-select-field > select,.travel-select-field > .ui-select-slot--travel{width:100%;min-width:0;box-sizing:border-box}
+.travel-manage-host,.travel-official-button-slot{display:inline-flex;align-items:center;min-width:0}
+.travel-manage-host[data-travel-button-enhanced] > [data-travel-manage-source]{display:none}
+.travel-dialog .travel-official-manage{
+ position:relative;isolation:isolate;display:inline-flex;align-items:center;justify-content:center;
+ min-block-size:44px;max-width:100%;padding:5px 12px;white-space:nowrap;border-radius:999px;
+ border:1px solid rgb(153 92 116 / .27);color:#4c3440;background:rgb(255 249 251 / .62);
+ box-shadow:inset 0 1px 0 rgb(255 255 255 / .8),0 2px 6px rgb(105 68 83 / .1);
+ font:600 .82rem/1.25 system-ui,sans-serif;cursor:pointer;
+}
+.travel-dialog .travel-official-manage[data-glass-ready]{background:transparent;color:#49343c;border-color:transparent;box-shadow:none}
+.travel-official-manage > canvas[aria-hidden=true]{pointer-events:none;opacity:.72}
+.travel-dialog .travel-official-manage:disabled{opacity:.52;cursor:not-allowed}
+.travel-hint-touch{display:none}
+@media(pointer:coarse),(max-width:560px){.travel-hint-touch{display:inline}.travel-hint-mouse{display:none}}
+.travel-note-help{color:var(--travel-muted);font-size:.74rem}
+.travel-dialog :is(.travel-button,select,input,textarea){
+ max-width:100%;box-sizing:border-box;padding:6px 10px;border:1px solid var(--travel-rule);border-radius:8px;
+ color:var(--travel-ink);background:#fcfefe;font:inherit;
+}
+.travel-dialog :is(select,input,textarea){min-height:42px;font-size:16px}
+.travel-dialog .travel-button{
+ display:inline-flex;align-items:center;justify-content:center;gap:3px;min-height:40px;font-size:.82rem;
+ line-height:1.25;white-space:nowrap;cursor:pointer;
+}
+.travel-dialog .travel-button:disabled{opacity:.5;cursor:not-allowed}
+:where(.travel-dialog .travel-button:enabled:hover){background:#eaf4f5}
+:where(.travel-dialog) :is(button,input,select,textarea):focus-visible{outline:2px solid var(--travel-focus);outline-offset:1px}
+.travel-dialog .travel-close{min-width:44px;min-height:44px;padding:0;border-color:transparent;background:transparent;font-size:1.2rem}
+.travel-dialog .travel-empty{margin:10px 0;color:var(--travel-muted);font-size:.87rem}
+.travel-paper-toolbar{min-height:42px;align-items:center}
+.travel-paper-toolbar select{max-width:100%}
+.travel-paper-hint{margin:0 0 8px;font-size:.74rem;line-height:1.42;color:var(--travel-muted)}
+.travel-paper{
+ --travel-item-width:27%;--travel-note-width:36.5%;
+ box-sizing:border-box;width:100%;padding:22px 18px 18px;border-radius:12px;background:var(--travel-paper);
+ color:#263c40;
+}
+.travel-paper-title{
+ margin:0 0 23px;color:#254b54;font:750 clamp(1.5rem,5.4vw,2.18rem)/1.17
+  'Microsoft YaHei','PingFang SC',system-ui,sans-serif;
+ letter-spacing:.015em;overflow-wrap:anywhere;
+}
+.travel-members{
+ box-sizing:border-box;display:grid;grid-template-columns:var(--travel-item-width) repeat(2,minmax(0,1fr));
+ align-items:center;min-height:66px;padding:7px 10px;background:#fff;
+ border:1px solid #d4e5e7;border-radius:12px;
+}
+.travel-member-label{padding-inline-start:6px;font-size:.85rem;font-weight:670;overflow-wrap:anywhere}
+.travel-member-person{min-width:0;display:grid;justify-items:center;gap:3px;text-align:center}
+.travel-avatar{
+ display:grid;place-items:center;width:32px;aspect-ratio:1;border-radius:50%;overflow:hidden;background:#eef4f5;
+ font-size:.77rem;color:#45656d;border:1px solid #d2e1e3;
+}
+.travel-avatar img{width:100%;height:100%;object-fit:cover}
+.travel-person-name{display:block;max-width:100%;font-size:.84rem;font-weight:680;overflow-wrap:anywhere}
+.travel-paper-dots{
+ display:inline-flex;width:18px;height:6px;margin-inline-start:6px;vertical-align:1px;border-radius:6px;
+ background:radial-gradient(circle at 3px 3px,#efb4cd 0 2.5px,transparent 3px),
+ radial-gradient(circle at 9px 3px,#efd38b 0 2.5px,transparent 3px),
+ radial-gradient(circle at 15px 3px,#84c9df 0 2.5px,transparent 3px);
+}
+.travel-category-card{
+ background:#fff;border:1px solid #d4e5e7;border-radius:12px;overflow:hidden;margin-top:8px;
+}
+.travel-category-label{
+ margin:0;padding:10px 14px;border-bottom:1px solid #e3ecee;color:#43575b;
+ font-size:.88rem;font-weight:680;line-height:1.2;overflow-wrap:anywhere;
+}
+.travel-category-card .travel-table{
+ width:calc(100% - 20px);margin:5px 10px 7px;max-width:100%;border-spacing:0;border-collapse:separate;
+ table-layout:fixed;font-size:.9rem;line-height:1.4;
+}
+.travel-table col.travel-col-items{width:var(--travel-item-width)}
+.travel-table col:is(.travel-col-male,.travel-col-female){width:var(--travel-note-width)}
+.travel-table :is(th,td){box-sizing:border-box;min-width:0;overflow-wrap:anywhere}
+.travel-table .travel-item-cell{height:36px;padding:4px 5px;text-align:center;vertical-align:middle;font-weight:640}
+.travel-item-name{display:block}
+.travel-table .travel-note{
+ position:relative;isolation:isolate;vertical-align:middle;text-align:center;padding:3px 5px;
+}
+.travel-table .travel-note::before{
+ content:"";position:absolute;inset:2px 3px;z-index:-1;border-radius:7px;background:var(--note-paper,#f2f7f8);
+}
+.travel-table .travel-col-male{--note-paper:var(--travel-blue)}
+.travel-table .travel-col-female{--note-paper:var(--travel-pink)}
+.travel-table .travel-note--mine{user-select:none;-webkit-user-select:none}
+.travel-note-button,.travel-note-read{
+ display:block;box-sizing:border-box;width:100%;padding:3px 1px;min-height:29px;max-height:11em;
+ overflow:auto;font:inherit;color:inherit;text-align:center;white-space:pre-wrap;overflow-wrap:anywhere;
+}
+.travel-note-button{
+ border:0;border-radius:5px;background:transparent;cursor:pointer;touch-action:pan-y;-webkit-touch-callout:none;
+}
+.travel-note-button:empty::before{content:'';display:block;min-height:1em}
+.travel-note-button::after{content:'';position:absolute;inset:2px 3px;border-radius:7px;pointer-events:none}
+.travel-note-button:hover::after,.travel-note-button:focus-visible::after{box-shadow:inset 0 0 0 1px rgb(61 106 117 / .5)}
+.travel-note-button[data-travel-selected]::after{box-shadow:inset 0 0 0 2px #3f8599;background:rgb(91 151 169 / .09)}
+.travel-table-empty{padding:10px;color:var(--travel-muted);text-align:center;font-size:.82rem}
+.travel-dialog[data-saving] .travel-scroll{cursor:progress}
+.travel-note-menu{
+ display:flex;box-sizing:border-box;gap:5px;align-items:center;padding:4px;border:1px solid #bdcfd1;
+ border-radius:9px;background:#fcffff;box-shadow:0 5px 16px rgb(34 69 75 / .24);
+}
+.travel-note-menu button{
+ border:0;border-radius:6px;background:#eaf5f7;color:#214852;padding:7px 11px;font:650 .82rem/1.2 system-ui;
+ min-height:36px;cursor:pointer;
+}
+.travel-sr{
+ position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;white-space:nowrap;
+ clip-path:inset(50%);border:0;
+}
+.travel-subdialog{width:min(420px,calc(100vw - 24px));padding:12px}
+.travel-edit{min-width:0;overflow:auto;overscroll-behavior:contain;padding:3px}
+.travel-edit h3{margin:0 0 10px}
+.travel-edit-fields{display:grid;gap:7px}
+.travel-edit-fields label{display:grid;gap:5px;color:var(--travel-muted);font-size:.85rem}
+.travel-edit-caption{margin:0;color:var(--travel-muted);font-size:.82rem}
+.travel-edit-fields textarea{resize:vertical;min-height:90px}
+.travel-edit footer{display:flex;justify-content:flex-end;gap:7px;margin:10px 0 0}
+.travel-edit-error{padding:4px 0}
+@media(max-width:480px){
+ .travel-dialog{width:calc(100vw - 12px);max-height:calc(100dvh - 12px);border-radius:12px}
+ .travel-head{padding:1px 5px 1px 10px}
+ .travel-scroll{padding:6px 6px 10px}
+ .travel-status{padding-inline:8px}
+ .travel-toolbar{gap:4px}
+ .travel-dialog .travel-button{padding-inline:7px;font-size:.77rem}
+ .travel-paper{padding:16px 7px 10px}
+ .travel-paper-title{margin:0 4px 18px}
+ .travel-members{padding:6px 5px;min-height:58px}
+ .travel-member-label{padding-inline-start:3px;font-size:.7rem}
+ .travel-paper-dots{margin-inline-start:3px}
+ .travel-avatar{width:27px}
+ .travel-person-name{font-size:.75rem}
+ .travel-category-label{padding:7px 9px;font-size:.79rem}
+ .travel-category-card .travel-table{width:calc(100% - 10px);margin:3px 5px 5px;font-size:.78rem}
+ .travel-table .travel-item-cell{height:33px;padding:3px 3px}
+ .travel-table .travel-note{padding-inline:3px}
+ .travel-table .travel-note::before,.travel-note-button::after{inset-inline:2px}
+ .travel-paper-hint,.travel-note-help{font-size:.67rem}
+ .travel-subdialog{padding:10px}
+}
+@media(forced-colors:active){
+ .travel-dialog,.travel-dialog :is(.travel-button,input,select,textarea),.travel-members,.travel-category-card,.travel-note::before{border:1px solid CanvasText}
+ .travel-note-button[data-travel-selected]::after{border:2px solid Highlight}
+ .travel-dialog :focus-visible{outline-color:Highlight}
+}
+
+/* Only the new export action: reuse the existing site's native capsule tokens. */
+@media screen {
+ .travel-dialog #travelExportPdf {
+  display:inline-flex; align-items:center; justify-content:center; box-sizing:border-box;
+  min-block-size:44px; max-width:100%; padding:5px 12px; white-space:nowrap;
+  border:1px solid var(--couple-edge,var(--travel-rule)); border-radius:var(--ui-glass-pill,999px);
+  color:var(--couple-ink,var(--travel-ink)); background-color:var(--couple-tint,transparent);
+  background-image:var(--couple-capsule,none);
+  font-family:inherit; font-weight:600; font-size:.82rem; line-height:1.25; cursor:pointer;
+ }
+ .travel-dialog #travelExportPdf:disabled { opacity:.52; cursor:not-allowed; }
+ .travel-dialog #travelExportPdf:focus-visible {
+  outline:2px solid var(--couple-focus,var(--travel-focus)); outline-offset:1px;
+ }
+}
+@media screen and (hover:hover) and (pointer:fine) {
+ .travel-dialog #travelExportPdf:enabled:hover {
+  border-color:var(--couple-focus,var(--travel-focus));
+  background-color:var(--couple-tint,transparent); background-image:var(--couple-capsule,none);
+ }
+}
+@media screen and (max-width:480px) {
+ .travel-dialog #travelExportPdf { padding-inline:8px; font-size:.77rem; }
+}
+
+/* A private, text-only snapshot. Never display it on screen or in ordinary prints. */
+body > .travel-print-sheet { --travel-print-ready:1; display:none !important; }
+
+@media print {
+ @page travelChecklist { size:A4 portrait; margin:14mm 13mm 15mm; }
+
+ /* Native dialogs live in the top layer: remove both dialogs and their backdrops. */
+ html:has(> body[data-travel-printing]),
+ body[data-travel-printing] {
+  display:block !important; position:static !important; float:none !important;
+  margin:0 !important; padding:0 !important; border:0 !important;
+  width:auto !important; min-width:0 !important; max-width:none !important;
+  height:auto !important; min-height:0 !important; max-height:none !important;
+  overflow:visible !important; background:white !important; transform:none !important;
+ }
+ body[data-travel-printing] > :not(.travel-print-sheet),
+ body[data-travel-printing] dialog, body[data-travel-printing] dialog::backdrop,
+ body[data-travel-printing]::before, body[data-travel-printing]::after,
+ html:has(> body[data-travel-printing])::before, html:has(> body[data-travel-printing])::after {
+  display:none !important;
+ }
+ body[data-travel-printing] > .travel-print-sheet {
+  page:travelChecklist; display:block !important; position:static; isolation:isolate;
+  width:100%; max-width:none; height:auto; max-height:none; margin:0; padding:0;
+  overflow:visible; color:#20373d; background:white; border:0; box-shadow:none;
+  color-scheme:light; -webkit-print-color-adjust:exact; print-color-adjust:exact;
+  font:10pt/1.45 'Microsoft YaHei','PingFang SC','Noto Sans CJK SC',sans-serif;
+  overflow-wrap:anywhere; user-select:text; -webkit-user-select:text;
+ }
+ .travel-print-sheet *, .travel-print-sheet { box-sizing:border-box; }
+ .travel-print-sheet .travel-print-title {
+  margin:0 0 4mm; font-family:inherit; font-size:20pt;
+  line-height:1.15; font-weight:700; color:#254b54; break-after:avoid;
+ }
+ .travel-print-sheet .travel-print-members {
+  display:grid; grid-template-columns:27% repeat(2,minmax(0,1fr)); align-items:center;
+  margin:0 0 4mm; padding:2mm 0; border-block:1pt solid #728e94;
+  font-weight:650; text-align:center; break-inside:avoid; break-after:avoid;
+ }
+ .travel-print-members > span { min-width:0; padding-inline:2mm; }
+ .travel-print-category { margin:0 0 4mm; padding:0; overflow:visible; break-inside:auto; }
+ .travel-print-table {
+  width:100%; margin:0; border-spacing:0; border-collapse:collapse; table-layout:fixed;
+  text-align:center; break-inside:auto;
+ }
+ .travel-print-table col:first-child { width:27%; }
+ .travel-print-table col:nth-child(n+2) { width:36.5%; }
+ .travel-print-table thead { display:table-header-group; break-inside:avoid; break-after:avoid; }
+ .travel-print-table tbody { display:table-row-group; break-inside:auto; }
+ /* Keeping a data row together also keeps its spanning cells together in Chromium.
+    Allow those rows to fragment instead of moving a whole merged region to the next page. */
+ .travel-print-table thead tr { break-inside:avoid; }
+ .travel-print-table tbody tr { break-inside:auto; }
+ .travel-print-table :is(th, td) {
+  padding:1.35mm 2mm; border:.55pt solid #9baeb1; vertical-align:middle;
+  line-height:1.45; text-align:center; overflow-wrap:anywhere; white-space:pre-wrap;
+ }
+ .travel-print-table thead th { font-weight:650; color:#304c52; }
+ .travel-print-table .travel-print-category-title {
+  border-top:1.1pt solid #789297; text-align:start; background:#edf7f8;
+  padding:1.8mm 2mm; font-size:11pt;
+ }
+ .travel-print-table tbody th { font-weight:600; }
+ .travel-print-table .travel-print-male { background:#e6f3fb; }
+ .travel-print-table .travel-print-female { background:#fceef4; }
+ .travel-print-sheet .travel-print-empty { margin:3mm 0; }
+}

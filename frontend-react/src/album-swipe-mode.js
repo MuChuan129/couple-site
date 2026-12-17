@@ -274,9 +274,10 @@ export function mountSwipeMode({ host, requestStep, onAvailability }) {
       flight = { card: previous, animation: null };
       syncCards(Boolean(hadFocus));
       syncAvailability();
+      const phone = win.matchMedia('(max-width: 640px)').matches;
       const running = previous.animate([
         { transform: from, opacity: 1, offset: 0 },
-        { transform: 'translate3d(' + distance + 'px, 12px, 0) skewY(6deg) rotate(' + side * 9 + 'deg)', opacity: .04, offset: 1 }
+        { transform: 'translate3d(' + distance + 'px, 12px, 0)' + (phone ? ' rotate(' + side * 6 + 'deg)' : ' skewY(6deg) rotate(' + side * 9 + 'deg)'), opacity: .04, offset: 1 }
       ], { duration: 200, easing: 'cubic-bezier(.25,.66,.38,1)', fill: 'forwards' });
       flight.animation = running;
       running.finished.then(() => {

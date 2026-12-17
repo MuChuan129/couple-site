@@ -16,10 +16,10 @@ const types={
   'shared-dialog-shells':'dialog','shared-confirm-shell':'dialog','shared-status-toast':'status',
   'space.home.pair':'primary','space.home.danmaku':'outline','space.home.background-upload':'outline',
   'space.home.danmaku-send':'primary','space.home.danmaku-remove':'danger',
-  'space.daily.period':'card','space.daily.travel':'card','space.daily.horoscope':'card','space.daily.presence':'card',
+  'space.daily.period':'card','space.daily.diary':'card','space.daily.travel':'card','space.daily.presence':'card',
   'space.album.upload':'primary','space.album.retry':'button','space.album.photo-rename':'button',
   'space.album.photo-delete':'danger','space.timeline.add':'primary','space.timeline.submit':'primary',
-  'space.timeline.delete':'danger','space.play.match':'card','space.play.date':'card','space.play.talk':'card',
+  'space.timeline.delete':'danger','space.play.match':'card','space.play.arcade':'card','space.play.talk':'card',
   'admin-navigation':'tab','admin-db-table':'tab','admin-db-schema':'disclosure','admin-db-query':'input',
   'admin-db-field':'input','admin-db-value':'input','admin-db-size':'input','admin-start-time':'input',
   'admin-start-zone':'input','admin-start-save':'primary','admin-start-clear':'danger',
@@ -30,6 +30,7 @@ const types={
   'admin-account-delete':'danger','admin-photo-delete':'danger','admin-event-fields':'input',
   'admin-event-date':'input','admin-event-add':'primary','admin-event-delete':'danger',
   'admin-confirm-dialog':'dialog','admin-confirm-accept':'confirm',
+  'admin-wheel-theme':'input','admin-wheel-prompt':'input','admin-wheel-dialog':'dialog',
 };
 const groups=new Map();
 function add(role,page,selector){
@@ -142,7 +143,9 @@ export function makeGlassSystem() {
   const tokens=base.split(boundary);
   if(tokens.length!==2)throw Error('Missing token boundary');
   const palette=tokens[0].trim().replaceAll('[data-glass-system],[data-glass-component]','[data-glass-page]');
-  return palette+'\n\n'+deviceCss+'\n';
+  const marker='/* Approved shared native control variants. */';
+  if(base.split(marker).length!==2)throw Error('Missing approved variant boundary');
+  return palette+'\n\n'+deviceCss+'\n\n'+marker+base.split(marker)[1]+'\n';
 }
 export function applyGlassSiteMarkup(source,page) {
   if(!['space','admin'].includes(page))throw Error('Unknown glass page');

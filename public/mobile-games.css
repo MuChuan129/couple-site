@@ -1,0 +1,33 @@
+
+#app #coupleMobileGame[hidden]{display:none!important}
+#app #coupleMobileGame{
+ position:fixed;inset:0;z-index:1000;isolation:isolate;overflow:auto;overscroll-behavior:contain;
+ display:block;min-width:0;max-width:none;scroll-padding-top:61px;
+ color:#55374b;background:#fff3f5;scrollbar-width:none;
+}
+#app #coupleMobileGame::-webkit-scrollbar{width:0;height:0;display:none}
+body.couple-mobile-game-open{overflow:hidden}
+.mobile-game-bar{
+ position:sticky;top:0;z-index:10;box-sizing:border-box;
+ display:grid;grid-template-columns:1fr minmax(0,2fr) 1fr;align-items:center;gap:5px;
+ min-height:53px;padding:calc(6px + env(safe-area-inset-top)) max(9px,env(safe-area-inset-right)) 6px max(9px,env(safe-area-inset-left));
+ color:#58384e;background:#fff1f4f7;border-bottom:1px solid #edcfd9;backdrop-filter:blur(12px);
+}
+#app .mobile-game-bar h2{margin:0;line-height:1.12;font-size:17px;text-align:center}
+#app .mobile-game-back{
+ justify-self:start;display:flex;align-items:center;gap:3px;min-height:44px;padding:0 9px 0 7px;
+ white-space:nowrap;font:700 13px/1 system-ui,sans-serif;
+}
+#app .mobile-game-stage{width:min(100%,760px);margin-inline:auto;padding:9px max(9px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(9px,env(safe-area-inset-left));min-width:0}
+.mobile-game-message{padding:16px 5px;font-size:14px;color:#7b4d66}
+#app #coupleMobileGame .match3-options button{font-size:11px;line-height:1.15;white-space:nowrap}
+#app #coupleMobileGame .match3-doodle{right:8px}
+#app #coupleMobileGame .arcade-toolbar{padding-right:0}
+#app #coupleMobileGame .arcade-toolbar h3{font-size:25px}
+/* Below 350px two half-width option groups squeeze the three touch targets. */
+@media(max-width:350px){#app #coupleMobileGame .match3 aside{grid-template-columns:minmax(0,1fr)}}
+@media(max-height:550px) and (orientation:landscape) and (hover:none){
+ #app .mobile-game-bar{min-height:42px;padding-block:3px}
+ #app #coupleMobileGame .match3-layout{grid-template-columns:minmax(0,1fr) minmax(160px,34%)}
+ #app #coupleMobileGame .arcade-screen{max-height:calc(100dvh - 128px);min-height:150px}
+}

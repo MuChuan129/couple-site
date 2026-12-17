@@ -3,6 +3,8 @@ data/*.json
 data/site.db*
 data/preview.sqlite*
 data/media/
+data/home-game/
+data/arcade-art/
 *.log
 .env
 *.pem

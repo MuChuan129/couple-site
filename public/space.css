@@ -436,7 +436,7 @@ body:has(#app) .toast.visible { opacity:1;translate:0 }
   background:transparent; color:var(--mood-ink,var(--deep)); cursor:pointer;
   transition-property:box-shadow,transform,opacity;
 }
-#app #spaceHeader .peer-avatar { grid-area:avatar }
+#app #spaceHeader :is(.self-avatar-frame,.peer-avatar-frame) { grid-area:avatar;position:relative;display:block;overflow:visible }
 #app #spaceHeader .peer-avatar img {
   display:block; inline-size:100%; block-size:100%; min-inline-size:0; min-block-size:0;
   border-radius:50%; object-fit:cover;
@@ -477,8 +477,8 @@ body:has(#app) .toast.visible { opacity:1;translate:0 }
 #app #spaceHeader[data-mood-theme=rest] .space-nav a[aria-current] { background:#ffffff12 }
 #app #spaceHeader[data-mood-theme=rest][data-mood-tone=dark] .space-mood-art-left { opacity:.16 }
 
-/* Shared ink halo, with separate positioning for received and local feedback. */
-#app #spaceHeader :is(.space-nudge-status,.space-poke-float) {
+/* Local sender feedback follows the pointer; received notifications use the site toast. */
+#app #spaceHeader .space-poke-float {
   --nudge-outline:#18323d;
   position:absolute; z-index:2; translate:-50% 0;
   inline-size:max-content; max-inline-size:min(34ch,calc(100% - 28px)); margin:0; padding:0;
@@ -487,7 +487,6 @@ body:has(#app) .toast.visible { opacity:1;translate:0 }
   paint-order:stroke fill; -webkit-text-stroke:1.6px var(--nudge-outline);
   text-shadow:0 1px 2px #122a34b8;
 }
-#app #spaceHeader .space-nudge-status { top:calc(100% + 14px); left:var(--nudge-center,50%) }
 #app #spaceHeader .space-poke-float {
   --poke-shadow:19 39 51;
   top:var(--poke-y,calc(100% + 14px)); left:var(--poke-x,50%); transform-origin:50% 50%;
@@ -506,24 +505,9 @@ body:has(#app) .toast.visible { opacity:1;translate:0 }
 #app #spaceHeader .space-poke-float[data-feedback=failed] #pairPokeFloatState {
   color:#fff6ee; text-shadow:0 0 1.25px rgb(var(--poke-shadow) / .94),0 1px 2.6px rgb(var(--poke-shadow) / .76);
 }
-#app #spaceHeader .space-nudge-status:not([hidden]) { display:flex; align-items:flex-start; justify-content:center; gap:5px }
-#app #spaceHeader .space-nudge-status .site-icon {
-  inline-size:.9em; block-size:.9em; margin-block-start:.25em;
-  filter:drop-shadow(0 1px 1px var(--nudge-outline)) drop-shadow(0 0 1px var(--nudge-outline));
-}
-#app #spaceHeader .space-nudge-status[data-kind=error] { --nudge-outline:#662f2a }
-#app #spaceHeader .space-nudge-announcement {
+#app #spaceHeader .space-nudge-announcement,#siteToastFallbackSpeech {
   position:absolute; inline-size:1px; block-size:1px; padding:0; margin:-1px;
   clip:rect(0,0,0,0); clip-path:inset(50%); overflow:hidden; white-space:nowrap;
-}
-#app #spaceHeader .space-nudge-status[data-visible]:not([data-visible="false"]) {
-  animation:space-nudge-float var(--nudge-life,2200ms) var(--ease) 1 both;
-}
-@keyframes space-nudge-float {
-  0% { opacity:0; transform:translateY(4px) }
-  12% { opacity:1; transform:translateY(-5px) }
-  23%,82% { opacity:1; transform:none }
-  100% { opacity:0; transform:none }
 }
 @media(max-width:920px) {
   #app #spaceHeader .space-session :is(#adminLink,#logout) { padding-inline:0; inline-size:44px }
@@ -534,11 +518,19 @@ body:has(#app) .toast.visible { opacity:1;translate:0 }
 }
 @media(max-width:740px) {
   #app #spaceHeader .space-bar:has(> .space-people) {
-    grid-template-columns:minmax(0,1fr) auto; gap:3px 6px;
+    grid-template-columns:minmax(0,max-content) 44px; justify-content:center; gap:3px 5px;
   }
-  #app #spaceHeader .space-people { grid-row:1 }
-  #app #spaceHeader .space-session { grid-area:1 / 2 }
-  #app #spaceHeader .space-bar:has(> .space-people) .space-nav { grid-row:2; grid-column:1/-1 }
+  #app #spaceHeader .space-people { grid-area:1 / 1 / 2 / -1; min-inline-size:0 }
+  #app #spaceHeader .space-session { grid-area:2 / 2; justify-self:center; align-self:center; inline-size:44px }
+  #app #spaceHeader .space-bar:has(> .space-people) nav.space-nav[data-space-nav-glass] {
+    grid-area:2 / 1; justify-self:center; gap:2px; padding-inline:3px;
+  }
+  #app #spaceHeader .space-bar:has(> .space-people) nav.space-nav[data-space-nav-glass] > a {
+    gap:3px; padding-inline:5px; font-size:.8rem;
+  }
+  #app #spaceHeader .space-bar:has(> .space-people) nav.space-nav[data-space-nav-glass] > a > .site-icon {
+    inline-size:13px; block-size:13px; flex:none;
+  }
   #app #spaceHeader .space-mood-art-right { opacity:.6 }
   #app #spaceHeader:has(.space-peer:not([hidden])) .space-mood-art-right { opacity:.20 }
 }
@@ -549,6 +541,12 @@ body:has(#app) .toast.visible { opacity:1;translate:0 }
   #app #spaceHeader .space-people :is(#accountIdentityToggle,.space-peer) :is(.identity-online,.peer-online,.peer-mood) { font-size:.67rem }
 }
 @media(max-width:360px) {
+  #app #spaceHeader .space-bar:has(> .space-people) nav.space-nav[data-space-nav-glass] > a {
+    gap:2px; padding-inline:2px; font-size:.73rem;
+  }
+  #app #spaceHeader .space-bar:has(> .space-people) nav.space-nav[data-space-nav-glass] > a > .site-icon {
+    inline-size:11px; block-size:11px;
+  }
   #app #spaceHeader .space-people:has(> .space-peer:not([hidden])) { --pair-bond-size:14px; column-gap:0 }
   #app #spaceHeader .space-people:has(> .space-peer:not([hidden])) :is(#accountIdentityToggle,.space-peer) {
     gap:4px; padding-inline:2px;
@@ -595,10 +593,9 @@ body:has(#app) .toast.visible { opacity:1;translate:0 }
   #app #spaceHeader .space-poke-float { transform:none!important; rotate:none!important }
 }
 @media(forced-colors:active) {
-  #app #spaceHeader :is(.space-nudge-status,.space-poke-float) {
+  #app #spaceHeader .space-poke-float {
     --nudge-outline:Canvas; color:CanvasText; -webkit-text-stroke-color:Canvas; text-shadow:none;
   }
-  #app #spaceHeader .space-nudge-status .site-icon { filter:none }
   #app #spaceHeader .space-poke-float[data-feedback=failed] #pairPokeFloatState { color:CanvasText; text-shadow:none }
 }
 
@@ -787,7 +784,7 @@ body:has(#app) .toast.visible { opacity:1;translate:0 }
 }
 
 /* The hero inscription is not selectable by drag; controls still receive events and focus. */
-#app .relationship-inner :is(#pairLink,#siteSubtitle,#relationshipTimer,#relationshipSince,#relationshipStatus,#welcomeText) {
+#app .relationship-inner :is(#pairLink,#siteSubtitle,#relationshipTimer,#relationshipStatus) {
   -webkit-user-select:none; user-select:none;
 }
 #app .relationship-inner>*,#app .relationship-inner h1 { margin:0 }
@@ -802,10 +799,7 @@ body:has(#app) .toast.visible { opacity:1;translate:0 }
   font-size:min(var(--number-size),4.35rem);
   font-size:min(var(--number-size),calc(1.52 * (100cqi - 2px) / var(--day-digits,1))); white-space:nowrap;
 }
-#app .relationship-timer span,#app .relationship-since,#app .relationship-welcome,#app .relationship-status { font-size:clamp(.77rem,1.22vw,.9rem); line-height:1.6; color:inherit }
-#app .relationship-welcome { max-inline-size:27em; text-wrap:balance; overflow-wrap:anywhere }
-#app .relationship-since { font-variant-numeric:tabular-nums; letter-spacing:0 }
-#app .relationship-basis:not([hidden]) { display:block; margin-block-start:3px; font-size:.77rem; line-height:1.45; text-wrap:balance }
+#app .relationship-timer span,#app .relationship-status { font-size:clamp(.77rem,1.22vw,.9rem); line-height:1.6; color:inherit }
 #app .relationship-status { text-wrap:balance }
 /* The A raster retains its original highlights and alpha over the photograph. */
 #app .relationship-hearts {
@@ -977,7 +971,12 @@ body:has(#adminNav) { --pink:var(--sea);--cream:var(--base);--line:var(--rule) }
   #app .relationship-hero { min-block-size:clamp(405px,116vw,480px); --heart-travel:470px; border-radius:14px }
   #app .relationship-timer { --number-size:clamp(1.35rem,6.8vw,2.8rem); }
   #app .relationship-inner h1 { max-inline-size:min(100%,19em) }
-  #app #daily { grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 0;padding-block:14px }
+  #app #daily { grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 0;padding-block:3px }
+  /* Phone home shortcuts show their icon and label only; keep live hints in the desktop row. */
+  #app #spaceHome > #daily > button { align-items:center;min-block-size:44px;padding-block:6px }
+  #app #spaceHome > #daily > button > span > small,
+  #app #spaceHome > #daily > button[data-tool=presence] .presence-shortcut-window { display:none }
+
   #daily button:nth-child(3) { border:0 }
   #daily button { padding:10px 6px }
   #daily button:nth-child(even) { padding-left:12px }
@@ -1150,7 +1149,18 @@ body:has(#adminNav) { --pink:var(--sea);--cream:var(--base);--line:var(--rule) }
 /* Local official album upload; a single solid tint lets the renderer paint. */
 /* Album upload uses the same clear official surface as the page-turn buttons.
    Keep the original control equally legible before the optical layer is ready. */
-#app #memories > .space-heading > button#uploadPhoto {
+#app #memories > [data-album-filter-row] { position:relative; flex-wrap:nowrap; gap:clamp(5px,2vw,12px) }
+#app #memories > [data-album-filter-row] :is(label,.album-basic-select) { flex-wrap:nowrap; white-space:nowrap }
+#app #memories > [data-album-filter-row] .album-photo-count-sr {
+  position:absolute; inline-size:1px; block-size:1px; padding:0; margin:-1px;
+  clip:rect(0,0,0,0); clip-path:inset(50%); overflow:hidden; white-space:nowrap;
+}
+@media (max-width:360px) {
+  #app #memories > [data-album-filter-row] :is(label,.album-basic-select) { gap:5px; font-size:.8rem }
+  #app #memories > [data-album-filter-row] :is(#photoPeriod,[role=combobox]) { max-inline-size:110px }
+  #app #memories > [data-album-filter-row] > #uploadPhoto { padding-inline:9px; font-size:.8rem }
+}
+#app #memories > [data-album-filter-row] > button#uploadPhoto {
   position: relative;
   isolation: isolate;
   display: inline-flex;
@@ -1169,25 +1179,25 @@ body:has(#adminNav) { --pink:var(--sea);--cream:var(--base);--line:var(--rule) }
   white-space: nowrap;
 }
 
-#app #memories > .space-heading > button#uploadPhoto:not([data-glass-ready]):enabled:hover {
+#app #memories > [data-album-filter-row] > button#uploadPhoto:not([data-glass-ready]):enabled:hover {
   border-color: rgb(52 49 45 / .35);
   background: rgb(255 255 255 / .26);
 }
 
-#app #memories > .space-heading > button#uploadPhoto:focus-visible {
+#app #memories > [data-album-filter-row] > button#uploadPhoto:focus-visible {
   outline: 2px solid #474843;
   outline-offset: 2px;
 }
 
-#app #memories > .space-heading > button#uploadPhoto[aria-busy="true"] {
+#app #memories > [data-album-filter-row] > button#uploadPhoto[aria-busy="true"] {
   cursor: progress;
 }
 
-#app #memories > .space-heading > button#uploadPhoto[data-official-album-upload][data-glass-ready]:enabled:active {
+#app #memories > [data-album-filter-row] > button#uploadPhoto[data-official-album-upload][data-glass-ready]:enabled:active {
   transform: none;
 }
 
-#app #memories > .space-heading > button#uploadPhoto[data-official-album-upload] > canvas[aria-hidden="true"] {
+#app #memories > [data-album-filter-row] > button#uploadPhoto[data-official-album-upload] > canvas[aria-hidden="true"] {
   pointer-events: none;
   /* Reveal the actual background through the neutral optical layer, without
      dimming or tinting the label (which is not part of this canvas). */
@@ -1196,28 +1206,28 @@ body:has(#adminNav) { --pink:var(--sea);--cream:var(--base);--line:var(--rule) }
 
 /* On dark paper the optical layer still shows a share of the dark underlay.
    Give its painted form deeper ink; the unpainted control instead uses light ink. */
-[data-glass-theme="dark"] #app #memories > .space-heading > button#uploadPhoto[data-glass-ready] {
+[data-glass-theme="dark"] #app #memories > [data-album-filter-row] > button#uploadPhoto[data-glass-ready] {
   color: #21221f;
 }
-[data-glass-theme="dark"] #app #memories > .space-heading > button#uploadPhoto:not([data-glass-ready]) {
+[data-glass-theme="dark"] #app #memories > [data-album-filter-row] > button#uploadPhoto:not([data-glass-ready]) {
   border-color: rgb(251 249 244 / .34);
   background: rgb(255 255 255 / .09);
   color: #fbf9f4;
 }
 
-[data-glass-theme="dark"] #app #memories > .space-heading > button#uploadPhoto:not([data-glass-ready]):enabled:hover {
+[data-glass-theme="dark"] #app #memories > [data-album-filter-row] > button#uploadPhoto:not([data-glass-ready]):enabled:hover {
   border-color: rgb(251 249 244 / .53);
   background: rgb(255 255 255 / .16);
 }
 
-[data-glass-theme="dark"] #app #memories > .space-heading > button#uploadPhoto:focus-visible {
+[data-glass-theme="dark"] #app #memories > [data-album-filter-row] > button#uploadPhoto:focus-visible {
   outline-color: #fbf9f4;
 }
 
 @media (forced-colors: active) {
-  #app #memories > .space-heading > button#uploadPhoto,
-  [data-glass-theme="dark"] #app #memories > .space-heading > button#uploadPhoto:not([data-glass-ready]),
-  [data-glass-theme="dark"] #app #memories > .space-heading > button#uploadPhoto:not([data-glass-ready]):enabled:hover {
+  #app #memories > [data-album-filter-row] > button#uploadPhoto,
+  [data-glass-theme="dark"] #app #memories > [data-album-filter-row] > button#uploadPhoto:not([data-glass-ready]),
+  [data-glass-theme="dark"] #app #memories > [data-album-filter-row] > button#uploadPhoto:not([data-glass-ready]):enabled:hover {
     /* During an open picker or upload, the ready button cannot be swapped out.
        Override the ready canvas's transparent host in high contrast only. */
     border-color: ButtonText !important;
@@ -1225,18 +1235,18 @@ body:has(#adminNav) { --pink:var(--sea);--cream:var(--base);--line:var(--rule) }
     color: ButtonText;
   }
 
-  #app #memories > .space-heading > button#uploadPhoto:disabled,
-  [data-glass-theme="dark"] #app #memories > .space-heading > button#uploadPhoto:not([data-glass-ready]):disabled {
+  #app #memories > [data-album-filter-row] > button#uploadPhoto:disabled,
+  [data-glass-theme="dark"] #app #memories > [data-album-filter-row] > button#uploadPhoto:not([data-glass-ready]):disabled {
     border-color: GrayText !important;
     color: GrayText;
   }
 
-  #app #memories > .space-heading > button#uploadPhoto:focus-visible,
-  [data-glass-theme="dark"] #app #memories > .space-heading > button#uploadPhoto:focus-visible {
+  #app #memories > [data-album-filter-row] > button#uploadPhoto:focus-visible,
+  [data-glass-theme="dark"] #app #memories > [data-album-filter-row] > button#uploadPhoto:focus-visible {
     outline-color: Highlight;
   }
 
-  #app #memories > .space-heading > button#uploadPhoto[data-official-album-upload] > canvas[aria-hidden="true"] {
+  #app #memories > [data-album-filter-row] > button#uploadPhoto[data-official-album-upload] > canvas[aria-hidden="true"] {
     display: none;
   }
 }
@@ -1666,18 +1676,25 @@ dialog.site-confirm#siteConfirmDialog::backdrop { background:#112a34a8 }
 
 /* Start official navigation GlassLens (native links retained). */
 /* Official GlassLens on the original five space-navigation links. */
-#app #spaceHeader nav.space-nav[data-space-nav-glass] {
+:is(#app #spaceHeader nav.space-nav[data-space-nav-glass],#app #memories [data-album-mode-picker]) {
   --glass-nav-track:rgb(33 45 40 / .057);
   --glass-nav-hover:rgb(40 63 55 / .075);
   --glass-nav-edge:rgb(40 63 55 / .105);
   --glass-nav-pill:color-mix(in srgb,var(--mood-base,#fcf8ef) 34%,#fff 66%);
   --glass-nav-ring:color-mix(in srgb,var(--mood-ink,var(--deep)) 27%,transparent);
   --glass-nav-text:var(--mood-ink,var(--deep));
-  position:relative; isolation:isolate; display:flex; flex-wrap:nowrap;
-  justify-self:center; justify-content:center; align-items:center;
-  inline-size:max-content; max-inline-size:100%; min-inline-size:0;
-  min-block-size:44px; padding-inline:4px; gap:4px; border-radius:999px;
-  background:var(--glass-nav-track); box-shadow:none;
+  position:relative; isolation:isolate; min-block-size:44px;
+  border-radius:999px; background:var(--glass-nav-track); box-shadow:none;
+}
+#app #spaceHeader nav.space-nav[data-space-nav-glass] {
+  display:flex; flex-wrap:nowrap; justify-self:center; justify-content:center; align-items:center;
+  inline-size:max-content; max-inline-size:100%; min-inline-size:0; padding-inline:4px; gap:4px;
+}
+#app #memories [data-album-mode-picker] {
+  border-color:transparent;
+}
+#app #memories [data-album-mode-picker] > button[data-album-mode] {
+  border:0;
 }
 #app #spaceHeader[data-mood-tone="dark"] nav.space-nav[data-space-nav-glass] {
   --glass-nav-track:rgb(255 255 255 / .082);
@@ -1686,7 +1703,7 @@ dialog.site-confirm#siteConfirmDialog::backdrop { background:#112a34a8 }
   --glass-nav-pill:color-mix(in srgb,var(--mood-base,#30324c) 91%,#fff 9%);
   --glass-nav-ring:rgb(255 255 255 / .38);
 }
-#app #spaceHeader nav.space-nav[data-space-nav-glass] > a {
+:is(#app #spaceHeader nav.space-nav[data-space-nav-glass] > a,#app #memories [data-album-mode-picker] > button[data-album-mode]) {
   position:relative; isolation:isolate; z-index:1; flex:none;
   box-sizing:border-box; display:inline-flex; flex-wrap:nowrap;
   align-items:center; justify-content:center; min-block-size:44px; block-size:44px;
@@ -1694,54 +1711,54 @@ dialog.site-confirm#siteConfirmDialog::backdrop { background:#112a34a8 }
   color:var(--glass-nav-text); font-weight:600;
   transition:none;
 }
-#app #spaceHeader nav.space-nav[data-space-nav-glass] > a:hover:not([aria-current]) {
+:is(#app #spaceHeader nav.space-nav[data-space-nav-glass] > a,#app #memories [data-album-mode-picker] > button[data-album-mode]):hover:not([aria-current],[aria-pressed=true]) {
   background:linear-gradient(160deg,rgb(255 255 255 / .032),transparent 58%),var(--glass-nav-hover);
   box-shadow:inset 0 1px 0 rgb(255 255 255 / .34),inset 0 0 0 1px var(--glass-nav-edge);
 }
-#app #spaceHeader nav.space-nav[data-space-nav-glass] > a[aria-current] {
+:is(#app #spaceHeader nav.space-nav[data-space-nav-glass] > a[aria-current],#app #memories [data-album-mode-picker] > button[data-album-mode][aria-pressed=true]) {
   color:var(--glass-nav-text); background:transparent; box-shadow:none;
 }
-#app #spaceHeader nav.space-nav[data-space-nav-glass] > a[aria-current]::after { content:none }
-#app #spaceHeader nav.space-nav[data-space-nav-glass] > a[aria-current]::before,
-#app #spaceHeader nav.space-nav[data-space-nav-glass] > a > .space-nav-glass-marker {
+:is(#app #spaceHeader nav.space-nav[data-space-nav-glass] > a[aria-current],#app #memories [data-album-mode-picker] > button[data-album-mode][aria-pressed=true])::after { content:none }
+:is(#app #spaceHeader nav.space-nav[data-space-nav-glass] > a[aria-current],#app #memories [data-album-mode-picker] > button[data-album-mode][aria-pressed=true])::before,
+:is(#app #spaceHeader nav.space-nav[data-space-nav-glass] > a,#app #memories [data-album-mode-picker] > button[data-album-mode]) > .space-nav-glass-marker {
   position:absolute; z-index:-1; inset:2px 0; border-radius:999px;
   background:var(--glass-nav-pill); pointer-events:none;
 }
-#app #spaceHeader nav.space-nav[data-space-nav-glass] > a[aria-current]::before {
+:is(#app #spaceHeader nav.space-nav[data-space-nav-glass] > a[aria-current],#app #memories [data-album-mode-picker] > button[data-album-mode][aria-pressed=true])::before {
   content:""; box-shadow:inset 0 0 0 1px var(--glass-nav-ring),0 1px 3px rgb(18 30 34 / .11);
 }
-#app #spaceHeader nav.space-nav[data-space-nav-glass] > a > .space-nav-glass-marker { opacity:0 }
-#app #spaceHeader nav.space-nav[data-space-nav-glass]:is([data-glass-moving],[data-glass-resting]) > a[aria-current]::before { opacity:0 }
-#app #spaceHeader nav.space-nav[data-space-nav-glass][data-space-nav-dragging],
-#app #spaceHeader nav.space-nav[data-space-nav-glass][data-space-nav-dragging] > a { cursor:grabbing; user-select:none }
-#app #spaceHeader nav.space-nav[data-space-nav-glass] > a:focus-visible {
+:is(#app #spaceHeader nav.space-nav[data-space-nav-glass] > a,#app #memories [data-album-mode-picker] > button[data-album-mode]) > .space-nav-glass-marker { opacity:0 }
+:is(#app #spaceHeader nav.space-nav[data-space-nav-glass],#app #memories [data-album-mode-picker]):is([data-glass-moving],[data-glass-resting]) > :is(a[aria-current],button[data-album-mode][aria-pressed=true])::before { opacity:0 }
+:is(#app #spaceHeader nav.space-nav[data-space-nav-glass],#app #memories [data-album-mode-picker])[data-space-nav-dragging],
+:is(#app #spaceHeader nav.space-nav[data-space-nav-glass],#app #memories [data-album-mode-picker])[data-space-nav-dragging] > :is(a,button[data-album-mode]) { cursor:grabbing; user-select:none }
+:is(#app #spaceHeader nav.space-nav[data-space-nav-glass] > a,#app #memories [data-album-mode-picker] > button[data-album-mode]):focus-visible {
   z-index:31; outline:2px solid var(--glass-nav-text); outline-offset:-1px;
 }
-#app #spaceHeader nav.space-nav[data-space-nav-glass] > canvas[data-space-nav-lens] {
-  position:absolute; pointer-events:none;
+:is(#app #spaceHeader nav.space-nav[data-space-nav-glass],#app #memories [data-album-mode-picker]) > canvas[data-space-nav-lens] {
+  position:absolute; pointer-events:none; z-index:0!important;
 }
 @media(max-width:360px) {
-  #app #spaceHeader nav.space-nav[data-space-nav-glass] > a {
+  :is(#app #spaceHeader nav.space-nav[data-space-nav-glass] > a,#app #memories [data-album-mode-picker] > button[data-album-mode]) {
     padding-inline:3px; gap:3px; font-size:.77rem;
   }
 }
 @media(prefers-reduced-motion:reduce),(forced-colors:active) {
-  #app #spaceHeader nav.space-nav[data-space-nav-glass] > canvas[data-space-nav-lens] { display:none }
-  #app #spaceHeader nav.space-nav[data-space-nav-glass]:is([data-glass-moving],[data-glass-resting]) > a[aria-current]::before { opacity:1 }
+  :is(#app #spaceHeader nav.space-nav[data-space-nav-glass],#app #memories [data-album-mode-picker]) > canvas[data-space-nav-lens] { display:none }
+  :is(#app #spaceHeader nav.space-nav[data-space-nav-glass],#app #memories [data-album-mode-picker]):is([data-glass-moving],[data-glass-resting]) > :is(a[aria-current],button[data-album-mode][aria-pressed=true])::before { opacity:1 }
 }
 @media(forced-colors:active) {
-  #app #spaceHeader nav.space-nav[data-space-nav-glass] {
+  :is(#app #spaceHeader nav.space-nav[data-space-nav-glass],#app #memories [data-album-mode-picker]) {
     background:Canvas; color:LinkText; box-shadow:none; outline:none;
   }
-  #app #spaceHeader nav.space-nav[data-space-nav-glass] > a { color:LinkText }
-  #app #spaceHeader nav.space-nav[data-space-nav-glass] > a[aria-current] {
+  :is(#app #spaceHeader nav.space-nav[data-space-nav-glass] > a,#app #memories [data-album-mode-picker] > button[data-album-mode]) { color:LinkText }
+  :is(#app #spaceHeader nav.space-nav[data-space-nav-glass] > a[aria-current],#app #memories [data-album-mode-picker] > button[data-album-mode][aria-pressed=true]) {
     color:HighlightText; background:Highlight; outline:0; forced-color-adjust:none;
   }
-  #app #spaceHeader nav.space-nav[data-space-nav-glass] > a[aria-current]::before { content:none }
-  #app #spaceHeader nav.space-nav[data-space-nav-glass] > a:focus-visible {
+  :is(#app #spaceHeader nav.space-nav[data-space-nav-glass] > a[aria-current],#app #memories [data-album-mode-picker] > button[data-album-mode][aria-pressed=true])::before { content:none }
+  :is(#app #spaceHeader nav.space-nav[data-space-nav-glass] > a,#app #memories [data-album-mode-picker] > button[data-album-mode]):focus-visible {
     outline:2px solid Highlight; outline-offset:1px;
   }
-  #app #spaceHeader nav.space-nav[data-space-nav-glass] > a[aria-current]:focus-visible {
+  :is(#app #spaceHeader nav.space-nav[data-space-nav-glass] > a[aria-current],#app #memories [data-album-mode-picker] > button[data-album-mode][aria-pressed=true]):focus-visible {
     outline-color:CanvasText;
   }
 }
@@ -2019,6 +2036,112 @@ dialog.site-confirm#siteConfirmDialog::backdrop { background:#112a34a8 }
   }
 }
 
+/* Private, lazy-loaded 3D walk. Keep the three original game buttons independent. */
+#app #homePlay {
+  display:flex;gap:16px;align-items:center;width:100%;margin-top:18px;padding:18px 22px;
+  border:1px solid #a66c4d40;border-radius:12px;text-align:left;
+  color:var(--deep);background:linear-gradient(115deg,#f9eee1a8,#efdcc2b8 60%,#fcf6ec);
+  box-shadow:inset 0 1px #fff9;transition:box-shadow .2s,transform .2s;
+}
+#homePlay > svg { flex:none;width:45px;height:45px;color:#905036 }
+#homePlay b { display:block;font-size:1.13rem;line-height:1.55 }
+#homePlay small { color:inherit;font-size:.85rem;line-height:1.4 }
+#homePlay .home-enter { display:flex;align-items:center;flex:none;gap:8px;margin-left:auto;font-size:.92rem;font-weight:650 }
+#homePlay .home-enter svg { width:16px;height:16px }
+@media (hover:hover) { #app #homePlay:hover { box-shadow:0 4px 15px #92502818;transform:translateY(-2px) } }
+#app #homeRoom {
+  position:fixed;inset:0;margin:auto;padding:0;overflow:hidden;isolation:isolate;
+  width:min(1220px,96vw);height:min(800px,91vh);height:min(800px,91dvh);max-width:none;max-height:none;
+  background:linear-gradient(150deg,#42362d,#1d201e);color:white;border-radius:16px;
+  border:0;box-shadow:0 24px 78px #20140465;user-select:none;overscroll-behavior:none;touch-action:none;
+}
+body:has(#homeRoom[open]) { overflow:hidden }
+#homeRoom::backdrop { background:#201810ab }
+#homeRoom .home-stage,#homeRoom canvas { display:block;width:100%;height:100%;touch-action:none;outline:0 }
+#homeRoom canvas { cursor:grab }
+#homeRoom canvas:active { cursor:grabbing }
+#homeRoom .home-status { position:absolute;inset:50% 10% auto;transform:translateY(-50%);text-align:center;color:#fbf5e8 }
+#homeRoom .home-hud { position:absolute;display:flex;align-items:center;gap:10px;inset:max(env(safe-area-inset-top),16px) max(env(safe-area-inset-right),16px) auto max(env(safe-area-inset-left),16px);pointer-events:none }
+#homeRoom .home-hud output,#homeRoom button,#homeKeys,#homeRoom [data-stick] {
+  border:1px solid #ffffff57;color:white;background:#201a16a6;backdrop-filter:blur(8px);
+  text-shadow:0 1px 3px #18120855;box-shadow:0 3px 14px #2412061a;
+}
+#homeRoom .home-hud output { padding:7px 14px;margin-right:auto;border-radius:9px;font-size:.9rem }
+#homeRoom button { pointer-events:auto;padding:0;display:grid;place-items:center;height:44px;width:44px;border-radius:50%;touch-action:none }
+#homeRoom button svg { width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round }
+#homeRoom button:active { background:#805232cb }
+#homeRoom button:focus-visible { outline:3px solid white;outline-offset:2px }
+#homeKeys { position:absolute;inset:auto auto 16px 50%;transform:translateX(-50%);white-space:nowrap;font-size:.82rem;padding:8px 15px;border-radius:9px;pointer-events:none }
+#homeKeys span:last-child,#homeRoom [data-stick],#homeRoom [data-jump] { display:none }
+#homeRoom:not([data-phase=ready]) :is([data-reset],[data-room],[data-stick],[data-jump],#homeKeys),
+#homeRoom[data-phase=ready] .home-status { display:none }
+#homeRoom [data-close-dialog] { margin-left:auto }
+#homeRoom[data-phase=ready] [data-close-dialog] { margin-left:0 }
+@media (pointer:coarse),(max-width:760px) {
+  #app #homeRoom { width:100vw;height:100vh;height:100dvh;border-radius:0 }
+  #homeRoom [data-stick],#homeRoom [data-jump] { position:absolute;display:grid;place-items:center;bottom:max(env(safe-area-inset-bottom),23px);border-radius:50%;touch-action:none }
+  #homeRoom [data-stick] { left:max(env(safe-area-inset-left),22px);width:104px;height:104px;background:#281d143d;border:2px solid #fff9 }
+  #homeRoom [data-stick] i { display:block;width:40px;height:40px;background:#fffc;border-radius:50%;box-shadow:0 2px 8px #20100533 }
+  #homeRoom [data-jump] { right:max(env(safe-area-inset-right),22px);width:62px;height:62px;background:#281d1466 }
+  #homeKeys { bottom:auto;top:max(calc(env(safe-area-inset-top) + 69px),69px);padding:4px 10px;font-size:.76rem }
+  #homeKeys span:first-child { display:none }
+  #homeKeys span:last-child { display:inline }
+}
+@media (max-width:540px) {
+  #app #homePlay { padding:12px 10px;gap:9px }
+  #homePlay > svg { width:36px;height:36px }
+  #homePlay b { font-size:1rem }
+  #homePlay small { font-size:.75rem }
+  #homePlay .home-enter { font-size:0;gap:0 }
+}
+@media (prefers-reduced-motion:reduce) { #app #homePlay,#app #homePlay:hover { transition:none;transform:none } }
+@media (prefers-color-scheme:dark) {
+  #app #homePlay { color:#f9ebdb;background:#4d382f;border-color:#946853 }
+  #homePlay > svg { color:#ffceac }
+}
+
+
+
+/* Cat interactions belong to the original 3D dialog, not a separate entry. */
+#homeRoom .home-cat-tools[hidden],#homeRoom:not([data-phase=ready]) [data-home-tools]{display:none}
+#homeRoom [data-home-tools][aria-expanded=true]{background:#8a613e;border-color:#ffdeadad}
+#homeRoom .home-cat-tools {
+  position:absolute;z-index:2;right:max(env(safe-area-inset-right),16px);top:max(calc(env(safe-area-inset-top) + 68px),68px);
+  width:min(278px,calc(100% - 32px));max-height:calc(100% - 100px);overflow:auto;overscroll-behavior:contain;touch-action:pan-y;
+  padding:12px 14px 10px;border:1px solid #e6cfad63;border-radius:12px;color:#fff8ec;background:#241d17df;
+  box-shadow:0 16px 28px #2112084d;backdrop-filter:blur(13px);
+}
+#homeRoom .home-cat-tools :is(header,footer){padding:0;display:flex;align-items:center;gap:7px;justify-content:space-between}
+#homeRoom .home-cat-tools header{padding-bottom:8px;border-bottom:1px solid #efdfca35}
+#homeRoom .home-cat-tools strong{font-size:.9rem;font-weight:700;letter-spacing:.025em}
+#homeRoom .home-cat-tools button{
+  width:auto;height:auto;min-height:33px;display:flex;justify-content:center;align-items:center;gap:4px;padding:5px 5px;
+  border-radius:6px;border-color:#fce7cd44;background:#58453580;font-size:.77rem;line-height:1.08;white-space:nowrap;
+  touch-action:manipulation;
+}
+#homeRoom .home-cat-tools button[aria-pressed=true]{
+  color:#251b11;background:#f1d19d;text-shadow:none;border-color:#ffeecc;
+}
+#homeRoom .home-cat-tools button:disabled{opacity:.47;cursor:not-allowed}
+#homeRoom .home-cat-tools button:focus-visible{outline-offset:1px}
+#homeRoom .home-cat-tools button svg{width:16px;height:16px}
+#homeRoom .home-cat-tools :is(header,footer) button{padding-inline:9px}
+#homeRoom .home-cat-tools footer{margin-top:8px;justify-content:flex-start}
+#homeRoom .home-cat-group{margin-top:8px}
+#homeRoom .home-cat-group span{display:block;font-size:.71rem;color:#e4c6a6;margin-bottom:5px;font-weight:650}
+#homeRoom .home-cat-group div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+#homeRoom .home-cat-feedback{
+  margin:7px 0 0;min-height:1.12em;font-size:.68rem;color:#f1dcc1;line-height:1.3;
+}
+@media (pointer:coarse),(max-width:760px){
+  #homeRoom .home-cat-tools {
+    right:max(env(safe-area-inset-right),12px);top:max(calc(env(safe-area-inset-top) + 66px),66px);
+    max-height:calc(100% - 195px);
+  }
+  #homeRoom .home-cat-tools button{min-height:37px}
+  #homeRoom:has(.home-cat-tools:not([hidden])) #homeKeys{display:none}
+}
+
 /* Start shared Liquid Glass system. */
 /* Shared, opt-in glass paint only. Layout, roles, DOM and data stay with each feature. */
 :where([data-glass-page]) {
@@ -2073,6 +2196,8 @@ dialog.site-confirm#siteConfirmDialog::backdrop { background:#112a34a8 }
 [data-glass-page=space] :is(#albumVolume button[data-space-rename="photo"]),
 [data-glass-page=space] :is(#photoViewer button#prevPhoto, #photoViewer button#nextPhoto),
 [data-glass-page=space] :is(#photoRenameDialog #photoRenameCancel),
+[data-glass-page=space] :is(#eventEditor #eventEditorCancel),
+[data-glass-page=space] :is(#events button[data-event-edit]),
 [data-glass-page=space] :is(#heroDanmakuDialog button[data-close-dialog], #dailyDialog button[data-close-dialog], #photoViewer button[data-close-dialog], #eventDialog button[data-close-dialog], #playDialog button[data-close-dialog]),
 [data-glass-page=space] :is(#siteConfirmDialog #siteConfirmCancel),
 [data-glass-page=admin] :is(header.bar > button#menuToggle),
@@ -2099,7 +2224,7 @@ dialog.site-confirm#siteConfirmDialog::backdrop { background:#112a34a8 }
 [data-glass-page=space] :is(#memories button#uploadPhoto),
 [data-glass-page=space] :is(#photoRenameDialog #photoRenameSave),
 [data-glass-page=space] :is(#timeline button#addEvent),
-[data-glass-page=space] :is(#eventEditor > button[type="submit"]),
+[data-glass-page=space] :is(#eventEditor .timeline-editor-actions > button[type="submit"]),
 [data-glass-page=admin] :is(#relationshipForm > .row > button#saveRelationship[type="submit"]),
 [data-glass-page=admin] :is(#site button#saveHeroImage),
 [data-glass-page=admin] :is(#site button#saveSite),
@@ -2122,6 +2247,8 @@ dialog.site-confirm#siteConfirmDialog::backdrop { background:#112a34a8 }
 [data-glass-page=space] :is(#albumVolume button[data-space-rename="photo"]),
 [data-glass-page=space] :is(#photoViewer button#prevPhoto, #photoViewer button#nextPhoto),
 [data-glass-page=space] :is(#photoRenameDialog #photoRenameCancel),
+[data-glass-page=space] :is(#eventEditor #eventEditorCancel),
+[data-glass-page=space] :is(#events button[data-event-edit]),
 [data-glass-page=space] :is(#heroDanmakuDialog button[data-close-dialog], #dailyDialog button[data-close-dialog], #photoViewer button[data-close-dialog], #eventDialog button[data-close-dialog], #playDialog button[data-close-dialog]),
 [data-glass-page=space] :is(#siteConfirmDialog #siteConfirmCancel),
 [data-glass-page=admin] :is(header.bar > button#menuToggle),
@@ -2147,16 +2274,17 @@ dialog.site-confirm#siteConfirmDialog::backdrop { background:#112a34a8 }
 [data-glass-page=space] :is(#login #password + button)):not(:disabled,[aria-disabled=true]):hover { border-color:color-mix(in srgb,var(--couple-edge) 88%,var(--couple-ink)); }
 :is([data-glass-page=space] :is(#app #accountIdentity > .identity-panel),
 [data-glass-page=space] :is(#daily > button[data-tool="period"]),
-[data-glass-page=space] :is(#daily > button[data-tool="place"]),
-[data-glass-page=space] :is(#daily > button[data-tool="sign"]),
+[data-glass-page=space] :is(#daily > button:is([data-tool="place"],[data-ui-daily-entry="diary"])),
+[data-glass-page=space] :is(#daily > button:is([data-tool="sign"],[data-ui-daily-entry="travel"])),
 [data-glass-page=space] :is(#daily > button[data-tool="presence"]),
 [data-glass-page=space] :is(#play .space-games > button[data-play="match"]),
-[data-glass-page=space] :is(#play .space-games > button[data-play="date"]),
+[data-glass-page=space] :is(#play .space-games > button[data-play="arcade"]),
 [data-glass-page=space] :is(#play .space-games > button[data-play="talk"]),
 [data-glass-page=space] :is(#profileGrid > .profile-block),
 [data-glass-page=admin] :is(main.layout .card:not(.photo)),
 [data-glass-page=space] :is(#app dialog.space-dialog:not(.space-viewer)),
 [data-glass-page=space] :is(#siteConfirmDialog),
+[data-glass-page=admin] :is(dialog#wheelAdminEditor),
 [data-glass-page=admin] :is(dialog#siteConfirmDialog)) { border-color:var(--couple-edge);background-image:var(--couple-card); }
 [data-glass-page=admin] #overview .cards [data-admin-official-stat-card].official-admin-stat-card { background-image:none!important; background-color:#fffcf5; }
 [data-glass-page=space] #play .space-games > button[data-official-play-card] { background-image:none!important; }
@@ -2165,6 +2293,7 @@ dialog.site-confirm#siteConfirmDialog::backdrop { background:#112a34a8 }
 [data-glass-page=space] #play .space-games > button[data-official-play-card] [data-play-glass-content] > svg.site-icon { position:absolute; inset-block-start:15px; inset-inline-end:14px; }
 :is([data-glass-page=space] :is(#app dialog.space-dialog:not(.space-viewer)),
 [data-glass-page=space] :is(#siteConfirmDialog),
+[data-glass-page=admin] :is(dialog#wheelAdminEditor),
 [data-glass-page=admin] :is(dialog#siteConfirmDialog)) { background-color:var(--couple-raised); }
 :is([data-glass-page=admin] :is(#dbSearch > #dbQuery),
 [data-glass-page=admin] :is(#dbSearch > select#dbField),
@@ -2177,6 +2306,8 @@ dialog.site-confirm#siteConfirmDialog::backdrop { background:#112a34a8 }
 [data-glass-page=admin] :is(#users input#newPass[type="password"]),
 [data-glass-page=admin] :is(#content input:is(#eventTitle,#eventNote)),
 [data-glass-page=admin] :is(#content input#eventDate[type="date"]),
+[data-glass-page=admin] :is(#wheelAdminName),
+[data-glass-page=admin] :is(#wheelAdminPrompt),
 [data-glass-page=space] :is(#accountMoodCustom,#profile form :is(input,textarea,select),#heroDanmakuText,#photoRenameInput,#eventEditor :is(input,textarea,select),#dailyBody :is(input:not([type=checkbox],[type=radio],[type=file]),select,textarea),#eventOrder,#photoPeriod)) { border-color:var(--couple-edge);background-color:var(--couple-sheet);background-image:linear-gradient(180deg,var(--couple-shade),transparent 60%);caret-color:currentColor; }
 :is([data-glass-page=space] :is(#login :is(#username,#password))) { box-shadow:inset 0 1px 0 rgb(255 255 255 / .2); }
 :is([data-glass-page=space] :is(#heroDanmakuPermanent,#dailyBody input[type=checkbox])) { accent-color:#347261; }
@@ -2207,6 +2338,8 @@ dialog.site-confirm#siteConfirmDialog::backdrop { background:#112a34a8 }
 [data-glass-page=space] :is(#albumVolume button[data-space-rename="photo"]),
 [data-glass-page=space] :is(#photoViewer button#prevPhoto, #photoViewer button#nextPhoto),
 [data-glass-page=space] :is(#photoRenameDialog #photoRenameCancel),
+[data-glass-page=space] :is(#eventEditor #eventEditorCancel),
+[data-glass-page=space] :is(#events button[data-event-edit]),
 [data-glass-page=space] :is(#heroDanmakuDialog button[data-close-dialog], #dailyDialog button[data-close-dialog], #photoViewer button[data-close-dialog], #eventDialog button[data-close-dialog], #playDialog button[data-close-dialog]),
 [data-glass-page=space] :is(#siteConfirmDialog #siteConfirmCancel),
 [data-glass-page=admin] :is(header.bar > button#menuToggle),
@@ -2230,7 +2363,7 @@ dialog.site-confirm#siteConfirmDialog::backdrop { background:#112a34a8 }
 [data-glass-page=space] :is(#memories button#uploadPhoto),
 [data-glass-page=space] :is(#photoRenameDialog #photoRenameSave),
 [data-glass-page=space] :is(#timeline button#addEvent),
-[data-glass-page=space] :is(#eventEditor > button[type="submit"]),
+[data-glass-page=space] :is(#eventEditor .timeline-editor-actions > button[type="submit"]),
 [data-glass-page=admin] :is(#relationshipForm > .row > button#saveRelationship[type="submit"]),
 [data-glass-page=admin] :is(#site button#saveHeroImage),
 [data-glass-page=admin] :is(#site button#saveSite),
@@ -2252,6 +2385,8 @@ dialog.site-confirm#siteConfirmDialog::backdrop { background:#112a34a8 }
 [data-glass-page=admin] :is(#users input#newPass[type="password"]),
 [data-glass-page=admin] :is(#content input:is(#eventTitle,#eventNote)),
 [data-glass-page=admin] :is(#content input#eventDate[type="date"]),
+[data-glass-page=admin] :is(#wheelAdminName),
+[data-glass-page=admin] :is(#wheelAdminPrompt),
 [data-glass-page=space] :is(#accountMoodCustom,#profile form :is(input,textarea,select),#heroDanmakuText,#photoRenameInput,#eventEditor :is(input,textarea,select),#dailyBody :is(input:not([type=checkbox],[type=radio],[type=file]),select,textarea),#eventOrder,#photoPeriod),
 [data-glass-page=space] :is(#heroDanmakuPermanent,#dailyBody input[type=checkbox]),
 [data-glass-page=admin] :is(#database details > summary),
@@ -2265,6 +2400,60 @@ dialog.site-confirm#siteConfirmDialog::backdrop { background:#112a34a8 }
 [data-glass-page=admin] :is(#photoGrid button[data-photo]),
 [data-glass-page=admin] :is(#eventsTable button[data-event]),
 [data-glass-page=space] :is(#profileRemoveAvatar,#dailyBody button.danger)):focus-visible { outline:2px solid var(--couple-focus);outline-offset:2px; }
+}
+
+/* Approved shared native control variants. */
+/* Only an explicit opt-in overrides old high-specificity page paint; geometry/behavior and official canvases stay with the feature. */
+@media not (forced-colors:active) {
+  [data-glass-page=space] :is(button,a)[data-ui-button]:not([data-glass-ready]) {
+    --ui-action-ink:var(--control-rose-ink,#69374c);
+    --ui-action-edge:var(--control-rose-edge,#bc8ea1);
+    --ui-action-surface:var(--control-rose-tint,rgb(252 233 241 / .49));
+    color:var(--ui-action-ink) !important;border:1px solid var(--ui-action-edge) !important;border-radius:var(--ui-glass-pill,999px);
+    background-color:var(--ui-action-surface) !important;background-image:var(--control-rose-wash,linear-gradient(169deg,#fffe,transparent 54%,#8d3a5c13)) !important;
+    box-shadow:inset 0 1px 0 var(--control-rose-rim,#fffd),0 3px 10px -8px var(--ui-action-ink) !important;
+  }
+  [data-glass-page=space] :is(button,a)[data-ui-button=primary]:not([data-glass-ready]) {
+    --ui-action-surface:rgb(245 213 227 / .72);font-weight:650;
+  }
+  [data-glass-page=space] :is(button,a)[data-ui-button=danger]:not([data-glass-ready]) {
+    --ui-action-surface:var(--couple-danger-surface,#f9e9e6);--ui-action-edge:#c58c94;--ui-action-ink:var(--couple-danger,#893b43);
+  }
+  [data-glass-page=space] :is(button,a)[data-ui-button=icon]:not([data-glass-ready]) {
+    --ui-action-surface:transparent;border-color:transparent !important;background-image:none !important;box-shadow:none !important;
+  }
+  @media(hover:hover){
+    [data-glass-page=space] :is(button,a)[data-ui-button]:not([data-glass-ready],:disabled,[aria-disabled=true]):hover {
+      background-color:var(--control-rose-hover,rgb(245 217 230 / .7)) !important;
+    }
+  }
+  [data-glass-page=space] :is(button,a)[data-ui-button][aria-pressed=true]:not([data-glass-ready]){
+    --ui-action-surface:#f2cedf;--ui-action-edge:#9f627d;box-shadow:inset 0 0 0 1px var(--ui-action-edge) !important;
+  }
+  [data-glass-page=space] :is(input,select,textarea)[data-ui-field]{
+    color:var(--control-rose-ink,#69374c) !important;border-color:var(--control-rose-edge,#bc8ea1) !important;
+    background-color:var(--control-rose-paper,#fff9fb) !important;background-image:linear-gradient(to bottom,#9e53720d,transparent 55%) !important;
+  }
+  [data-glass-page=space] [data-ui-field][aria-invalid=true]{border-color:var(--couple-danger,#893b43) !important;}
+  [data-glass-page=space] [data-ui-error]:not(:empty){color:var(--couple-danger,#893b43) !important;font-size:.82rem;line-height:1.4;}
+  [data-glass-page=space] :is(#photoRenameError,#eventError)[data-ui-error]:not(:empty){
+    box-sizing:border-box;width:fit-content;max-width:100%;padding:.27rem .66rem;
+    border:1px solid #dfa4b3 !important;border-radius:.8rem;color:#572037 !important;background:rgb(255 242 246 / .92) !important;
+    box-shadow:inset 0 1px 0 #fff9,0 2px 5px #3c16260d !important;overflow-wrap:anywhere;
+  }
+  [data-glass-page=space] :is([data-ui-button],[data-ui-field]):focus-visible {
+    outline:2px solid var(--control-rose-focus,#8b4e68) !important;outline-offset:2px !important;
+  }
+  [data-glass-page=space] [data-ui-button]:is(:disabled,[aria-disabled=true]){opacity:.59;cursor:not-allowed;}
+}
+@media(prefers-reduced-motion:reduce) {
+  [data-glass-page] :is([data-ui-button],[data-ui-field]){transition:none;animation:none;}
+}
+@media(forced-colors:active) {
+  [data-glass-page] [data-ui-button]{color:ButtonText !important;background:ButtonFace !important;border:1px solid ButtonText !important;box-shadow:none !important;}
+  [data-glass-page] [data-ui-button][aria-pressed=true]{color:HighlightText !important;background:Highlight !important;border-color:Highlight !important;}
+  [data-glass-page] [data-ui-button]:is(:disabled,[aria-disabled=true]){color:GrayText !important;border-color:GrayText !important;}
+  [data-glass-page] :is([data-ui-button],[data-ui-field]):focus-visible{outline:2px solid Highlight !important;outline-offset:2px !important;}
 }
 /* End shared Liquid Glass system. */
 
@@ -2280,11 +2469,11 @@ dialog.site-confirm#siteConfirmDialog::backdrop { background:#112a34a8 }
   --account-glass-paper: rgb(251 247 238 / .92);
   --account-glass-edge: color-mix(in srgb, var(--mood-base, #5b587f) 36%, #fff9ed);
 }
-#app #accountIdentity[data-account-glass-enhanced] > #accountIdentityToggle {
+#app #accountIdentity[data-account-glass-enhanced] > #accountMoodTrigger {
   position: relative;
   isolation: isolate;
 }
-#app #accountIdentity[data-account-glass-enhanced] > #accountIdentityToggle > [data-account-glass-origin] {
+#app #accountIdentity[data-account-glass-enhanced] > #accountMoodTrigger > [data-account-glass-origin] {
   position: absolute;
   z-index: -1;
   inset: 0;
@@ -2358,7 +2547,7 @@ dialog.site-confirm#siteConfirmDialog::backdrop { background:#112a34a8 }
 }
 @media (prefers-reduced-motion: reduce), (forced-colors: active) {
   #app #spaceHeader > [data-account-glass-clip],
-  #app #accountIdentity[data-account-glass-enhanced] > #accountIdentityToggle > [data-account-glass-origin] {
+  #app #accountIdentity[data-account-glass-enhanced] > #accountMoodTrigger > [data-account-glass-origin] {
     display: none;
   }
 }
@@ -2599,7 +2788,7 @@ dialog.site-confirm#siteConfirmDialog::backdrop { background:#112a34a8 }
   #app #spaceHeader:has(#spacePairBond:not([hidden]) > [data-pair-heartbeat]) #accountIdentity[open] > #accountIdentityToggle {
     background-color: var(--pair-optics-raised);
   }
-  #app #spaceHeader #accountIdentityToggle > [data-account-glass-origin] > canvas {
+  #app #spaceHeader #accountMoodTrigger > [data-account-glass-origin] > canvas {
     opacity: var(--pair-optics-origin-alpha);
   }
 }
@@ -2818,13 +3007,10 @@ dialog.site-confirm#siteConfirmDialog::backdrop { background:#112a34a8 }
   font-weight: 650;
   line-height: 1.25;
 }
-#app #memories [data-album-mode-picker] > [data-album-mode]:hover {
-  background: #ebf0e9;
-}
+/* Selection optics are supplied by the GlassLens bridge; this is only the native fallback. */
 #app #memories [data-album-mode-picker] > [data-album-mode][aria-pressed="true"] {
-  border-color: #c6d7ce;
-  background: #e4efe7;
   color: #163e44;
+  box-shadow: inset 0 0 0 1px rgb(61 78 68 / .25);
 }
 #app #memories [data-album-gallery] {
   box-sizing: border-box;
@@ -2891,6 +3077,31 @@ dialog.site-confirm#siteConfirmDialog::backdrop { background:#112a34a8 }
   #app #memories [data-album-gallery-controls] > button { padding-inline: 6px }
 }
 
+@media (max-width: 560px) {
+  #app #memories [data-album-gallery-controls] {
+    display: flex;
+    flex-flow: row nowrap;
+    justify-content: center;
+    gap: clamp(3px, 1vw, 5px);
+  }
+  #app #memories [data-album-gallery-controls] > button.album-mode-button {
+    flex: 0 0 auto;
+    inline-size: auto;
+    min-inline-size: 44px;
+    min-block-size: 44px;
+    max-inline-size: none;
+    margin: 0;
+    padding-inline: 5px;
+    gap: 3px;
+    white-space: nowrap;
+    font-size: clamp(.72rem, 3.2vw, .8125rem);
+  }
+  #app #memories [data-album-gallery-controls] > [data-album-gallery-step] > svg {
+    width: 13px;
+    height: 13px;
+    flex: none;
+  }
+}
 /* Four physical layers at most: the tilt belongs to the cards and never the entire page. */
 #app #memories .album-swipe-scene {
   --album-swipe-card-width: min(61%, 245px);
@@ -2919,7 +3130,7 @@ dialog.site-confirm#siteConfirmDialog::backdrop { background:#112a34a8 }
     calc(var(--album-swipe-slot) * var(--album-swipe-step-x) + var(--album-swipe-drag-x, 0px)),
     calc(var(--album-swipe-slot) * var(--album-swipe-step-up) * -1 + var(--album-swipe-drag-y, 0px)),
     calc(var(--album-swipe-slot) * -65px)
-  ) skewY(6deg) rotate(var(--album-swipe-drag-angle, 0deg));
+  ) skewY(var(--album-swipe-skew, 6deg)) rotate(var(--album-swipe-drag-angle, 0deg));
   position: absolute;
   inset-block-start: calc(var(--album-swipe-step-up) * 3 + 19px);
   inset-inline-start: max(14px, calc((100% - var(--album-swipe-card-width) - 3 * var(--album-swipe-step-x)) / 2));
@@ -3082,8 +3293,11 @@ dialog.site-confirm#siteConfirmDialog::backdrop { background:#112a34a8 }
 #app #memories .album-ink-card [data-album-ink-press] {
   block-size: var(--album-ink-view-height, clamp(230px, 53vw, 500px));
 }
+/* The arrows stack within the gallery, behind the sticky phone header on scroll. */
+@media (max-width: 640px) {
+  #app #memories[data-album-view="ink"] [data-album-gallery]:has([data-album-ink]) { isolation: isolate }
+}
 /* These are the two existing shared controls, positioned over the ink frame only. */
-@media (min-width: 361px) {
   #app #memories[data-album-view="ink"] [data-album-gallery]:has([data-album-ink]) {
     position: relative;
   }
@@ -3128,8 +3342,7 @@ dialog.site-confirm#siteConfirmDialog::backdrop { background:#112a34a8 }
   #app #memories[data-album-view="ink"] [data-album-gallery]:has([data-album-ink]) [data-album-gallery-step]:disabled {
     opacity: .6;
   }
-}
-@media (min-width: 361px) and (forced-colors: active) {
+@media (forced-colors: active) {
   #app #memories[data-album-view="ink"] [data-album-gallery]:has([data-album-ink]) [data-album-gallery-controls] > [data-album-gallery-step] {
     background: ButtonFace;
     color: ButtonText;
@@ -3137,4 +3350,745 @@ dialog.site-confirm#siteConfirmDialog::backdrop { background:#112a34a8 }
     box-shadow: none;
   }
 }
+#app #memories [data-album-mode-picker] > button[data-album-mode] {
+  -webkit-tap-highlight-color: transparent;
+}
+/* Use the compact paper spread as the height reference for all three modes. */
+@media (max-width: 640px) {
+  #app #memories {
+    --album-mobile-leaf: clamp(196px, calc(37.5vw + 82px), 320px);
+    --album-mobile-controls: 44px;
+    --album-mobile-count: 22px;
+    --album-mobile-shell-pad: 12px;
+    --album-mobile-row-gap: 4px;
+    --album-mobile-panel: calc(var(--album-mobile-leaf) + 19px + var(--album-mobile-controls) + 2 * var(--album-mobile-shell-pad));
+    --album-mobile-art: calc(var(--album-mobile-panel) - var(--album-mobile-controls) - var(--album-mobile-count) - 2 * var(--album-mobile-shell-pad) - 2 * var(--album-mobile-row-gap));
+  }
+  #app #memories #albumVolume { --album-leaf-height: var(--album-mobile-leaf) }
+  #app #memories [data-album-gallery] {
+    block-size: var(--album-mobile-panel);
+    margin-block-start: 0;
+    padding-block: var(--album-mobile-shell-pad);
+    grid-template-rows: var(--album-mobile-art) var(--album-mobile-count) var(--album-mobile-controls);
+    row-gap: var(--album-mobile-row-gap);
+    align-items: center;
+  }
+  #app #memories [data-album-gallery-stage] { grid-row: 1; block-size: var(--album-mobile-art); min-block-size: 0 }
+  #app #memories [data-album-gallery-position] { grid-row: 2 }
+  #app #memories [data-album-gallery-controls] { grid-row: 3 }
+  #app #memories [data-album-gallery] > .album-mode-empty {
+    grid-row: 1 / -1;
+    align-self: center;
+  }
+  #app #memories .album-swipe-scene {
+    --album-swipe-step-x: clamp(10px, 3.8vw, 21px);
+    --album-swipe-step-up: clamp(3px, 1vw, 5px);
+    --album-swipe-skew: 4deg;
+    --album-swipe-front-inset: calc(6px + 3 * var(--album-swipe-step-up));
+    --album-swipe-card-width: min(68%, calc((var(--album-mobile-art) - var(--album-swipe-front-inset) - 7px) / 1.32));
+    block-size: var(--album-mobile-art);
+    min-block-size: 0;
+    aspect-ratio: auto;
+  }
+  #app #memories .album-swipe-card {
+    inset-block-start: var(--album-swipe-front-inset);
+    border-width: 4px;
+    border-radius: 14px;
+  }
+  #app #memories .album-swipe-caption {
+    inset-inline-start: 5px;
+    inset-block-end: 5px;
+    max-inline-size: calc(100% - 10px);
+    padding: 3px 5px;
+    font-size: .72rem;
+  }
+  #app #memories[data-album-view=ink] [data-album-gallery] { --album-ink-view-height: var(--album-mobile-art) }
+  #app #memories [data-album-gallery] .album-mode-fallback-image { max-block-size: var(--album-mobile-art) }
+  #app #memories[data-album-view=ink] [data-album-gallery]:has([data-album-ink]) [data-album-gallery-controls] > [data-album-gallery-step] {
+    inset-block-start: calc(var(--album-mobile-shell-pad) + var(--album-mobile-art) / 2);
+  }
+}
+/* On phones the lead card stays square to the screen. Depth is an offset and scale,
+   never a shear that could distort either the actual photo or its touch target. */
+@media (max-width: 640px) {
+  #app #memories .album-swipe-stack { perspective:none;transform-style:flat }
+  #app #memories .album-swipe-card {
+    --album-swipe-pose:translate(
+      calc(var(--album-swipe-slot) * var(--album-swipe-step-x) + var(--album-swipe-drag-x, 0px)),
+      calc(var(--album-swipe-slot) * var(--album-swipe-step-up) * -1 + var(--album-swipe-drag-y, 0px))
+    ) scale(calc(1 - .043 * var(--album-swipe-slot)))
+      rotate(clamp(-5deg,var(--album-swipe-drag-angle, 0deg),5deg));
+    aspect-ratio:3 / 4;
+    transform-origin:top left;
+  }
+}
 /* End generated album display surfaces. */
+
+/* Hero GlassButton Clear and GlassDialog Basic, native events and safe neutral optics. */
+#app #overview .relationship-tools button.hero-glass-clear {
+  position:relative;isolation:isolate;overflow:visible;border-radius:999px;min-block-size:44px;
+  border:1px solid rgb(255 255 255 / .48);background:rgb(15 11 16 / .22);color:#fff;
+  text-shadow:0 1px 4px rgb(0 0 0 / .76);backdrop-filter:blur(8px) saturate(1.24);
+  box-shadow:inset 0 1px 1px rgb(255 255 255 / .4),inset 0 -1px 4px rgb(255 255 255 / .18),0 3px 12px rgb(0 0 0 / .24);
+}
+#app #overview .relationship-tools button.hero-glass-clear:not(:disabled):hover{background:rgb(24 16 23 / .33)}
+#app #overview .relationship-tools button.hero-glass-clear:focus-visible{outline:2px solid white;outline-offset:3px}
+#app #heroDanmakuDialog.hero-glass-dialog-basic {
+  isolation:isolate;border-radius:38px;inline-size:min(28rem,calc(100% - 2rem));max-block-size:calc(100dvh - 2rem);
+  padding:23px 22px 14px;overflow:auto;border:1px solid rgb(255 255 255 / .76);color:#183841;background:rgb(255 253 248 / .87);
+  backdrop-filter:blur(10.25px) saturate(1.5);box-shadow:0 28px 70px rgb(0 0 0 / .23),inset 0 0 10px rgb(255 255 255 / .62);
+}
+#app #heroDanmakuDialog.hero-glass-dialog-basic::backdrop{background:rgb(0 0 0 / .30)}
+#app .hero-glass-optics,#app .hero-glass-optics :is(.hero-glass-button-layer,.hero-glass-pane-layer){
+  position:absolute;display:block;inset:0;border:0;border-radius:inherit;min-width:0;min-height:0;
+  width:auto;height:auto;margin:0;padding:0;background:none;box-shadow:none;backdrop-filter:none;pointer-events:none;
+}
+#app .hero-glass-optics{z-index:-1;opacity:.28}
+#app .hero-glass-optics .hero-glass-button-layer{opacity:.76}
+@media(forced-colors:active){
+  #app #overview .relationship-tools button.hero-glass-clear,#app #heroDanmakuDialog.hero-glass-dialog-basic{
+    background:Canvas;color:CanvasText;border:1px solid CanvasText;backdrop-filter:none;box-shadow:none;text-shadow:none;
+  }
+  #app .hero-glass-optics{display:none}
+}
+
+/* Glass Menu Basic: all header session actions share one right-hand ellipsis. */
+#spaceSession{position:relative}
+#spaceSession :is(.space-session-native,.space-session-official)[hidden]{display:none!important}
+#spaceSession .space-session-trigger{
+  display:inline-grid;place-items:center;inline-size:44px;block-size:44px;padding:0;
+  list-style:none;border-radius:50%;border:1px solid rgb(255 255 255 / .76);
+  background:rgb(255 255 255 / .43);color:#603d4b;cursor:pointer;
+  box-shadow:0 2px 6px rgb(66 45 52 / .09),inset 0 1px 2px rgb(255 255 255 / .88);
+}
+#spaceSession .space-session-trigger::-webkit-details-marker{display:none}
+#spaceSession .space-session-trigger:focus-visible{outline:2px solid #7a5260;outline-offset:2px}
+#spaceSession .space-session-official .space-session-trigger:is([aria-expanded=true],[data-popup-open],[data-glass-morphing]){
+  border-color:transparent;transition-property:none;
+}
+/* Only the rendered glass supplies the popup's boundary, never the UA popover rim. */
+.space-session-menu[data-glass-popup][popover]{border:0;outline:none}
+.space-session-menu[data-glass-popup][popover][data-glass-off]{
+  border:1px solid rgb(255 255 255 / .86);
+}
+/* Keep keyboard focus alive for Escape/arrow navigation, but hidden rows cannot be activated. */
+.space-session-menu[data-session-guard][data-glass-popup] [data-glass-list]{
+  opacity:0;pointer-events:none;filter:none;transition:none;
+}
+.space-session-menu[data-session-guard][data-open]:is([data-session-rows-ready],[data-glass-off]) [data-glass-list]{
+  opacity:1;pointer-events:auto;transition:opacity .105s ease-out;
+  animation:session-menu-row-hit .035s step-end both;
+}
+@keyframes session-menu-row-hit { from{pointer-events:none}to{pointer-events:auto} }
+.space-session-menu[data-session-guard][data-glass-popup] .space-session-menu-row{opacity:1;translate:none}
+@media(prefers-reduced-motion:reduce){.space-session-menu[data-session-guard][data-glass-popup] [data-glass-list]{transition:none;animation:none}}
+.space-session-menu .space-session-menu-row:focus-visible{outline:2px solid #7a5260;outline-offset:-2px}
+
+.space-session-menu{inline-size:max-content;min-inline-size:132px;padding:5px;border-radius:19px;color:#332831}
+.space-session-menu[data-glass-off],#spaceSession .space-session-native .space-session-menu{
+  border:1px solid rgb(255 255 255 / .86);background:rgb(254 251 249 / .97);
+  box-shadow:0 9px 22px rgb(58 38 43 / .15);
+}
+#spaceSession .space-session-native .space-session-menu{position:absolute;inset-block-start:calc(100% + 6px);inset-inline-end:0;z-index:8}
+.space-session-menu .space-session-menu-row,
+#app #spaceHeader #spaceSession .space-session-native .space-session-menu :is(#adminLink,#logout,#shareSiteUrl){
+  display:flex;align-items:center;justify-content:flex-start;gap:9px;color:#332831;background:none;
+  border:0;inline-size:100%;block-size:40px;padding:0 10px;margin:0;border-radius:13px;
+  font:inherit;font-size:14px;text-decoration:none;cursor:pointer;
+  -webkit-user-select:none;user-select:none;
+}
+/* Labels and nested SVG parts remain part of the same pointer target. */
+.space-session-menu .space-session-menu-row *,
+#app #spaceHeader #spaceSession .space-session-native .space-session-menu :is(#adminLink,#logout,#shareSiteUrl) *{
+  cursor:inherit;-webkit-user-select:none;user-select:none;
+}
+#app #spaceHeader #spaceSession .space-session-menu #adminLink[hidden]{display:none!important}
+#app #spaceHeader #spaceSession .space-session-menu :is(#adminLink,#logout,#shareSiteUrl) > span{
+  position:static;clip:auto;clip-path:none;overflow:visible;inline-size:auto;block-size:auto;white-space:nowrap;
+}
+.space-session-menu .space-session-menu-row:is([data-highlighted],:hover),
+#app #spaceHeader #spaceSession .space-session-native .space-session-menu :is(#adminLink,#logout,#shareSiteUrl):hover{background:rgb(76 41 53 / .08)}
+@media(forced-colors:active){
+  #spaceSession .space-session-trigger,#spaceSession .space-session-native .space-session-menu{background:Canvas;color:CanvasText;box-shadow:none;border-color:CanvasText}
+  #app #spaceHeader #spaceSession .space-session-native .space-session-menu :is(#adminLink,#logout,#shareSiteUrl){color:CanvasText}
+}
+
+/* A stopped renderer must not keep a closed inert account menu visible. */
+.space-session-menu[data-closed][popover]{pointer-events:none;animation:session-menu-hide .42s step-end both}
+@keyframes session-menu-hide{from{visibility:visible}to{visibility:hidden}}
+@media(prefers-reduced-motion:reduce){.space-session-menu[data-closed][popover]{visibility:hidden;animation:none}}
+
+/* Profile: a single frosted surface. All fields remain native and are not sampled for optics. */
+#app #profile { max-inline-size:850px }
+#app #profile .profile-sheet {
+  display:grid; gap:0; padding:clamp(14px,4vw,32px);
+  border:1px solid var(--ui-glass-edge,rgba(117,97,94,.23)); border-radius:22px;
+  background:var(--couple-card,linear-gradient(145deg,rgba(255,255,255,.45),transparent 62%)),var(--couple-tint,rgba(255,251,246,.48));
+  box-shadow:inset 0 1px 0 var(--couple-rim,rgba(255,255,255,.72)),0 14px 40px -28px rgba(88,63,55,.44);
+  backdrop-filter:blur(18px) saturate(1.18);
+}
+#app #profile .profile-sheet [hidden],#app #profile .profile-sheet[hidden] { display:none!important }
+#app #profile .profile-sheet > form { margin:0; padding-block:21px; border-block-start:1px solid var(--couple-edge,rgba(100,75,69,.18)); min-inline-size:0 }
+#app #profile .profile-sheet > form:last-child { padding-block-end:0 }
+#app #profile .profile-photo-row { display:grid; grid-template-columns:72px minmax(0,1fr); align-items:center; gap:16px; padding-block-end:20px }
+#app #profile .profile-avatar { inline-size:72px; block-size:72px; min-inline-size:0; position:relative; display:grid; place-items:center; border-radius:50%; overflow:hidden }
+#app #profile .profile-avatar img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover }
+#app #profile .profile-sheet h2 { margin:0 0 7px; color:var(--deep); font-size:1.07rem; font-weight:720 }
+#app #profile .profile-help { margin:0; color:var(--secondary); font-size:.8rem; line-height:1.55; overflow-wrap:anywhere }
+#app #profile .profile-photo-row .profile-actions { margin-top:8px }
+#app #profile .profile-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px 18px; margin-top:12px }
+#app #profile .profile-security-fields { grid-template-columns:repeat(3,minmax(0,1fr)) }
+#app #profile .profile-field { display:grid; align-content:start; gap:5px; min-inline-size:0 }
+#app #profile .profile-field label { font-size:.85rem; color:var(--deep); font-weight:670 }
+#app #profile .profile-field :is(input,select) { box-sizing:border-box; min-inline-size:0; inline-size:100%; min-block-size:44px; border:1px solid var(--couple-edge,#c7b7b3); border-radius:9px; box-shadow:inset 0 1px 2px rgba(64,42,32,.07),0 1px 0 rgba(255,255,255,.45); padding:8px 11px; font:inherit; font-size:1rem }
+#app #profile .profile-field select:disabled { opacity:.72 }
+#app #profile .profile-actions .space-button { min-block-size:44px; }
+#app #profile .profile-submit { justify-content:flex-end; margin-top:12px }
+@media(max-width:630px) {
+  #app #profile .profile-fields { grid-template-columns:minmax(0,1fr) }
+  #app #profile .profile-photo-row { grid-template-columns:52px minmax(0,1fr); align-items:start; gap:10px }
+  #app #profile .profile-avatar { inline-size:52px; block-size:52px }
+  #app #profile .profile-actions { gap:4px 6px }
+}
+@media(forced-colors:active) { #app #profile .profile-sheet { border:1px solid CanvasText; background:Canvas; box-shadow:none; backdrop-filter:none } }
+
+#app #profile .profile-public-id { display:flex; align-items:center; flex-wrap:wrap; gap:8px; color:var(--secondary); margin-top:4px; font-size:.85rem }
+#app #profile .profile-public-id[hidden] { display:none }
+#app #profile .profile-public-id code { color:var(--deep); user-select:all; font-size:1rem; letter-spacing:.05em }
+#app #profile #profileCopyPublicId { min-block-size:32px; padding:5px 9px; color:var(--deep); font-size:.78rem }
+
+@media not (forced-colors:active) {
+  #app #profile .profile-actions .space-button.primary { font-weight:750 }
+  #app #profile #profileRemoveAvatar:focus-visible { outline:2px solid var(--control-rose-focus);outline-offset:2px }
+}
+
+#app #profile .profile-summary-identity { display:grid;grid-template-columns:72px minmax(0,1fr) max-content;gap:16px;align-items:center }
+#app #profile .profile-summary-identity h2 { overflow-wrap:anywhere }
+#app #profile .profile-summary-facts { display:grid; grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:20px 0 0;padding-top:18px;border-top:1px solid var(--couple-edge) }
+#app #profile .profile-summary-facts dt { color:var(--secondary);font-size:.8rem }
+#app #profile .profile-summary-facts dd { margin:4px 0 0;color:var(--deep);overflow-wrap:anywhere;font-weight:650 }
+#app #profile #profileEdit { min-block-size:44px;color:var(--couple-ink);background:var(--couple-capsule),var(--couple-tint);border-color:var(--couple-focus) }
+#app #profile #profileEditDialog { box-sizing:border-box;width:min(760px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 24px);padding:0;overflow:hidden;border-radius:20px;overscroll-behavior:contain }
+#app #profile #profileEditDialog[open] { display:flex;flex-direction:column }
+#app #profile #profileEditDialog .space-dialog-head { flex:0 0 auto;padding:14px clamp(14px,4vw,25px);margin:0;border-bottom:1px solid var(--couple-edge) }
+#app #profile #profileEditDialog .profile-edit-scroll { overflow:auto;overscroll-behavior:contain;padding:0 clamp(14px,4vw,25px) 18px }
+#app #profile #profileEditDialog .profile-sheet { padding:14px 0 0;border:0;border-radius:0;box-shadow:none;background:none;backdrop-filter:none; }
+#app #profile #profileEditStatus:not(:empty) { margin-top:12px }
+@media(max-width:630px) {
+ #app #profile .profile-summary-identity { grid-template-columns:52px minmax(0,1fr);gap:10px }
+ #app #profile #profileEdit { grid-column:2;justify-self:start }
+ #app #profile .profile-summary-facts { grid-template-columns:minmax(0,1fr) }
+}
+
+#app #profile #profileEditDialog {
+  isolation:isolate;background:var(--couple-card),color-mix(in srgb,var(--couple-sheet,#fffcf4) 87%,transparent);
+  border:1px solid var(--couple-edge);color:var(--couple-ink);
+  backdrop-filter:blur(10.25px) saturate(1.5);
+  box-shadow:0 28px 70px rgb(0 0 0 / .23),inset 0 0 10px var(--couple-rim);
+}
+#app #profile #profileEditDialog::backdrop { background:rgb(0 0 0 / .30) }
+@media(forced-colors:active) {
+ #app #profile #profileEditDialog { background:Canvas;color:CanvasText;border:1px solid CanvasText;box-shadow:none;backdrop-filter:none }
+}
+
+#app #profile #profileEditStatus:not(:empty) { flex:none;margin:0;padding:9px clamp(14px,4vw,25px);border-bottom:1px solid var(--couple-edge) }
+
+/* A full native profile link and a higher-layer, separately focusable mood disclosure. */
+#app #spaceHeader:has(#selfMoodBadge){padding-block-start:18px;overflow-x:clip;overflow-y:visible}
+#app #spaceHeader #accountIdentityToggle.self-identity-card {
+  --self-left:3px;--self-avatar-size:clamp(38px,7vw,44px);--header-badge-size:clamp(53px,12vw,66px);
+  position:relative;cursor:default;overflow:visible;gap:0;
+  padding-inline:var(--self-left) 5px;
+}
+#app #spaceHeader #accountIdentityToggle.self-identity-card > #accountIdentity {
+  position:static;flex:none;inline-size:0;min-inline-size:0;max-inline-size:0;block-size:0;
+}
+#app #spaceHeader #accountIdentity[data-account-glass-enhanced]>#accountMoodTrigger,
+#app #spaceHeader #accountMoodTrigger {
+  position:absolute;z-index:3;isolation:isolate;display:block;min-inline-size:0;min-block-size:0;
+  inset-inline-start:var(--mood-avatar-inline,calc(var(--self-left) + var(--self-avatar-size)/2));translate:-50% 0;
+  inset-block-end:var(--mood-avatar-block,calc(50% + var(--self-avatar-size)/2 + 2px));
+  inline-size:var(--header-badge-size);block-size:17px;padding:0;cursor:pointer;list-style:none;border-radius:999px;
+}
+#app #spaceHeader #accountMoodTrigger::-webkit-details-marker{display:none}
+#app #spaceHeader #accountMoodTrigger::marker{content:""}
+#app #spaceHeader #accountIdentityToggle.self-identity-card > #profileEntry {
+  display:flex;align-self:stretch;align-items:center;flex:1;gap:6px;min-block-size:44px;min-inline-size:0;
+  padding:0;border-radius:inherit;text-decoration:none;color:inherit;background:transparent;
+}
+#app #spaceHeader #accountIdentityToggle.self-identity-card > #profileEntry::after { content:"";position:absolute;inset:0;border-radius:inherit }
+#app #spaceHeader #accountIdentityToggle.self-identity-card .self-avatar-frame>.identity-avatar { inline-size:var(--self-avatar-size) }
+#app #spaceHeader #accountIdentityToggle.self-identity-card > #profileEntry:focus-visible,
+#app #spaceHeader #accountMoodTrigger:focus-visible {
+  outline:2px solid var(--identity-focus,var(--couple-focus,#306365));outline-offset:1px;
+}
+#app #spaceHeader #profileEntry:is(:hover,[aria-current]) .identity-name { text-decoration:underline;text-underline-offset:.18em }
+#app #spaceHeader #accountIdentityToggle.self-identity-card > #accountIdentity > .identity-panel { margin:0 }
+@media(max-width:1000px){
+  #app #spaceHeader #accountIdentityToggle.self-identity-card > #accountIdentity > .identity-panel {
+    inset-inline-start:0;inset-inline-end:auto;inline-size:min(352px,calc(100vw - 48px));
+  }
+}
+@media(max-width:600px){#app #spaceHeader #accountIdentityToggle.self-identity-card{--self-avatar-size:32px}}
+@media(max-width:360px){#app #spaceHeader .space-people:has(>.space-peer:not([hidden])) #accountIdentityToggle.self-identity-card{--self-avatar-size:28px}}
+#app #spaceHeader [data-identity-mood-badge][hidden]{display:none}
+#app #spaceHeader [data-identity-mood-badge]:not([hidden]){
+  display:block;position:absolute;z-index:1;pointer-events:none;overflow:clip;
+  inset-block-end:calc(100% + 2px);inset-inline-start:50%;translate:-50% 0;
+  inline-size:clamp(53px,12vw,66px);block-size:17px;
+  color:#493943;font:650 10px/1 "PingFang SC","Microsoft YaHei",sans-serif;
+}
+#app #spaceHeader #selfMoodBadge:not([hidden]){
+  inset:0;translate:none;inline-size:100%;block-size:100%;border-radius:inherit;
+}
+#app #spaceHeader #selfMoodBadge[data-mood-label=""] .self-mood-badge-native{
+  background:rgb(247 234 241 / .86);color:#694857;box-shadow:inset 0 1px 1px #fffc;
+}
+#app #spaceHeader [data-identity-mood-badge] [hidden]{display:none!important}
+#app #spaceHeader :is(.self-mood-badge-optic,.self-mood-badge-native){
+  position:relative;display:flex;align-items:center;justify-content:center;
+  inline-size:100%;block-size:100%;border-radius:999px;
+  color:var(--mood-badge-ink,#62354b);background:rgb(238 171 198 / .66);
+  background:linear-gradient(180deg,
+    color-mix(in srgb,var(--mood-badge-surface,#f9dde9) 92%,transparent),
+    color-mix(in srgb,var(--mood-badge-accent,#e8b3cb) 93%,transparent));
+  border:1px solid rgb(255 249 253 / .79);
+  backdrop-filter:blur(6px) saturate(1.08);
+  box-shadow:0 2px 6px rgb(116 62 91 / .17),inset 0 1px 1px #fffd;
+  font:inherit;--glass-marquee-duration:9s;
+}
+#app #spaceHeader .self-mood-badge-slot{display:block;inline-size:100%;block-size:100%}
+#app #spaceHeader .self-mood-badge-text{white-space:nowrap}
+#app #spaceHeader .self-mood-badge-optic .sr-only{
+  position:absolute;inline-size:1px;block-size:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;
+}
+#app #spaceHeader .self-mood-badge-optic [data-glass-marquee]{gap:0}
+@media(forced-colors:active){
+  #app #spaceHeader .self-mood-badge-native{background:Canvas;color:CanvasText;border-color:CanvasText;box-shadow:none}
+}
+
+#app #spaceHeader .self-mood-badge-text{
+  display:block;min-inline-size:0;overflow:hidden;text-overflow:ellipsis;line-height:15px;
+}
+#app #spaceHeader .self-mood-badge-optic > [data-glass-fallback]:has([data-glass-marquee]){
+  display:flex;inline-size:100%;overflow:hidden;border-radius:inherit;white-space:nowrap;
+  mask-image:linear-gradient(to right,transparent,#000 10%,#000 90%,transparent);
+}
+#app #spaceHeader .self-mood-badge-optic > [data-glass-fallback]:not(:has([data-glass-marquee])){display:none}
+#app #spaceHeader .self-mood-badge-optic [data-glass-marquee],
+#app #spaceHeader .self-mood-badge-optic [data-glass-marquee]>span{display:flex;align-items:center;flex:none;inline-size:max-content}
+#app #spaceHeader .self-mood-badge-optic [data-glass-marquee]>span>span:first-child{padding-inline:4px}
+#app #spaceHeader .self-mood-badge-optic [data-glass-marquee]>span>span:last-child{inline-size:2px;block-size:2px;border-radius:50%}
+
+/* Profile summary: one restrained list, not a collection of cards. */
+#app #profile { max-inline-size:760px }
+#app #profile .profile-heading { align-items:center;margin-block-end:12px }
+#app #profile .profile-heading h1 { margin:0 }
+#app #profile .profile-summary[hidden],#app #profile .profile-property-list > [hidden] { display:none }
+#app #profile .profile-property-list { margin:0 0 20px;border-block-start:1px solid var(--couple-edge,var(--rule)) }
+#app #profile .profile-property-list > div {
+  display:grid;grid-template-columns:clamp(84px,26%,144px) minmax(0,1fr);gap:10px;
+  min-block-size:47px;align-items:center;padding-block:10px;
+  border-block-end:1px solid var(--couple-edge,var(--rule));
+}
+#app #profile .profile-property-list dt { color:var(--secondary);font-size:.875rem }
+#app #profile .profile-property-list dd { margin:0;min-inline-size:0;overflow-wrap:anywhere;color:var(--deep);font-weight:650 }
+#app #profile .profile-property-list .profile-property-avatar { padding-block:14px }
+#app #profile .profile-property-list .profile-avatar { inline-size:56px;block-size:56px }
+#app #profile #profilePublicIdRow dd { display:flex;flex-wrap:wrap;align-items:center;gap:10px }
+#app #profile #profilePublicId { user-select:all;font-size:1rem;letter-spacing:.045em }
+#app #profile #profileEdit { align-self:start;justify-self:start;margin:0;padding-inline:16px }
+#app #profile #profileEditDialog { inline-size:min(540px,calc(100vw - 24px)) }
+#app #profile #profileEditDialog #profileNameTitle { margin:0;color:var(--deep);font-size:1.04rem }
+#app #profile #profileEditDialog .profile-simple-fields { grid-template-columns:minmax(0,1fr);gap:11px }
+#app #profile #profileEditDialog .profile-submit { justify-content:flex-start;margin-top:18px }
+
+/* One transient notification corner. The React layer samples synthetic paper only. */
+.site-glass-toast-region,.site-toast-fallback{
+  position:fixed;box-sizing:border-box;inline-size:min(294px,calc(100vw - 36px));
+  margin:0;padding:0;overflow:visible;border:0;background:transparent;
+}
+.site-glass-toast-region {
+  contain:layout;interpolate-size:numeric-only;pointer-events:none;
+  block-size:var(--toast-front-height,0px);color:#483640;
+}
+.site-glass-toast-region[data-listed]{block-size:calc(var(--toast-stack-height,0px) + (var(--toast-count,1) - 1)*var(--glass-toast-gap,0px) + var(--glass-toast-head,0px))}
+.site-glass-toast-region [data-slot="toast-list"]{
+  list-style:none;margin:0;padding:0;pointer-events:none;
+}
+.site-glass-toast-card,.site-toast-fallback{
+  border:1px solid rgb(255 252 249 / .92);border-radius:17px;
+  background:rgb(255 249 247 / .83);color:#483640;
+  backdrop-filter:blur(12px) saturate(1.2);
+  box-shadow:0 8px 25px rgb(70 38 53 / .14),inset 0 1px 1px #fff9;
+}
+.site-glass-toast-card {
+  --site-index:var(--glass-toast-index,var(--toast-index,0));
+  --site-open:var(--glass-toast-open,0);
+  --site-y:calc(var(--site-open) * (var(--glass-toast-offset,var(--toast-offset,0px)) + var(--site-index)*var(--glass-toast-gap,0px) + var(--glass-toast-head,0px)) + (1 - var(--site-open))*var(--site-index)*8px);
+  position:absolute;inset:0 0 auto;z-index:calc(100 - var(--site-index));pointer-events:auto;
+  transform-origin:50% 100%;
+  translate:var(--toast-swipe-x,0px) calc(var(--site-y) + var(--toast-swipe-y,0px));
+  scale:calc(1 - (1 - var(--site-open))*var(--site-index)*.045);
+  transition:translate .28s ease,scale .32s ease,opacity .16s ease;
+}
+.site-glass-toast-card[data-starting-style]{opacity:0;scale:.94;transition:none}
+.site-glass-toast-card[data-ending-style]{opacity:0;pointer-events:none;transition:opacity .15s ease,scale .15s ease,translate .22s ease}
+.site-glass-toast-card[data-ending-style][data-swipe-direction=left]{translate:-110% var(--site-y)}
+.site-glass-toast-card[data-ending-style][data-swipe-direction=right]{translate:110% var(--site-y)}
+.site-glass-toast-card[data-swiping]{transition:none}
+.site-glass-toast-card:focus-visible,.site-glass-toast-close:focus-visible,.site-toast-fallback button:focus-visible{outline:2px solid #8d516e;outline-offset:2px}
+.site-glass-toast-content{display:flex;align-items:center;gap:9px;min-block-size:57px;padding:10px 15px;border-radius:inherit}
+.site-glass-toast-card:not([data-front]) .site-glass-toast-content{opacity:var(--site-open)}
+.site-glass-toast-icon{
+  display:grid;place-items:center;inline-size:27px;block-size:27px;flex:none;
+  color:#924b6d;background:#f7e6ef;border-radius:50%;
+}
+.site-glass-toast-message,.site-toast-fallback [role=status]{min-inline-size:0;overflow-wrap:anywhere;font:650 13px/1.45 "PingFang SC","Microsoft YaHei",sans-serif}
+.site-glass-toast-close,.site-toast-fallback button {
+  position:absolute;z-index:2;inset-block-start:-7px;inset-inline-start:-7px;display:grid;place-items:center;
+  inline-size:22px;block-size:22px;padding:0;border:1px solid #e9d3df;border-radius:50%;
+  background:#fffafc;color:#755164;cursor:pointer;opacity:0;transition:opacity .12s ease;
+  box-shadow:0 2px 5px rgb(58 27 43 / .16);
+}
+.site-glass-toast-close svg{width:11px;height:11px}
+.site-glass-toast-card:is(:hover,:focus-within) .site-glass-toast-close,
+.site-toast-fallback:is(:hover,:focus-within) button{opacity:1}
+.site-glass-toast-card[data-ending-style] .site-glass-toast-close,
+.site-glass-toast-card:not([data-front]) .site-glass-toast-close{visibility:var(--glass-toast-behind,hidden)}
+.site-toast-fallback{z-index:20;inset-block-start:18px;inset-inline-end:18px;padding:13px 16px}
+.site-toast-fallback[hidden]{display:none!important}
+.site-toast-fallback button{font:15px/1 sans-serif}
+@media(max-width:600px){
+  .site-glass-toast-region,.site-toast-fallback{top:max(22px,var(--site-toast-mobile-top,122px))!important}
+}
+@media(hover:none),(pointer:coarse){
+  .site-glass-toast-close,.site-toast-fallback button{opacity:1;inline-size:28px;block-size:28px}
+}
+@media(prefers-reduced-motion:reduce){
+  .site-glass-toast-card,.site-glass-toast-close,.site-toast-fallback button{transition:none!important}
+  .site-glass-toast-card[data-starting-style]{scale:1}
+}
+@media(forced-colors:active){
+  .site-glass-toast-card,.site-toast-fallback,.site-glass-toast-close,.site-toast-fallback button{
+    color:CanvasText;background:Canvas;border:1px solid CanvasText;box-shadow:none;backdrop-filter:none;
+  }
+}
+
+.site-glass-toast-head{
+  position:absolute;inset:0 0 auto;z-index:102;block-size:44px;
+  pointer-events:auto;border-radius:14px;background:rgb(255 249 247 / .87);
+  box-shadow:0 4px 15px rgb(70 38 53 / .12);backdrop-filter:blur(9px);
+}
+.site-glass-toast-head[inert],.site-glass-toast-haze{display:none}
+.site-glass-toast-head-row{display:flex;align-items:center;gap:5px;block-size:100%;padding-inline:11px 5px}
+.site-glass-toast-head-row > span:first-child{flex:1;min-inline-size:0;font-size:13px;font-weight:650}
+.site-glass-toast-head-row button{inline-size:37px;min-block-size:29px;flex:none;padding:0 4px}
+.site-glass-toast-head-row button svg{inline-size:12px;block-size:12px}
+.site-glass-toast-card[data-ending-style] .site-glass-toast-close{visibility:hidden}
+
+#app #spaceHeader .self-mood-badge-native{gap:2px;padding-inline:3px;overflow:hidden}
+#app #spaceHeader :is(.self-mood-badge-native>svg,.glass-badge-glyph){display:block;inline-size:12px;block-size:12px;flex:none}
+
+/* Profile is its own view: no homepage chrome. Preserve site header elsewhere. */
+#app[data-profile-page] > #spaceHeader { display:none!important }
+#app[data-profile-page] #profile { scroll-margin-top:0;padding-block-start:clamp(12px,3vw,30px) }
+#app[data-profile-page] #profile .profile-heading {
+  display:flex;flex-direction:column;align-items:flex-start;gap:8px;
+}
+#app[data-profile-page] #profile .profile-back-link {
+  display:grid;place-items:center;inline-size:44px;block-size:44px;
+  margin-inline-start:-10px;border-radius:9px;color:var(--deep);text-decoration:none;
+}
+#app[data-profile-page] #profile .profile-back-link:is(:hover,:focus-visible) { color:var(--couple-focus,var(--deep));background:var(--couple-tint,transparent) }
+#app[data-profile-page] #profile .profile-back-link:focus-visible { outline:2px solid var(--couple-focus,var(--deep));outline-offset:2px }
+@media(forced-colors:active) {
+ #app[data-profile-page] #profile .profile-back-link:focus-visible { outline-color:Highlight }
+}
+
+/* Stationery rules sit in the profile gutters, never around its fields. */
+@media (min-width:720px) and (forced-colors:none) {
+  #app[data-profile-page] #profile {
+    position:relative;
+    --profile-rule-gutter:clamp(9px,calc((100vw - 760px)/4),34px);
+    --profile-rule-top:clamp(28px,4vw,48px);
+  }
+  #app[data-profile-page] #profile::before,
+  #app[data-profile-page] #profile::after {
+    content:"";
+    position:absolute;
+    pointer-events:none;
+    inset-block-start:var(--profile-rule-top);
+    inline-size:5px;
+    block-size:max(0px,calc(100dvh - var(--profile-rule-top) * 2));
+    max-block-size:1100px;
+    background:
+      radial-gradient(circle closest-side,#b78388 55%,transparent 95%) center 5% / 3px 3px no-repeat,
+      radial-gradient(circle closest-side,#cda68c 55%,transparent 95%) center 95% / 3px 3px no-repeat,
+      linear-gradient(to bottom,transparent,rgb(183 131 136 / .48) 13%,rgb(189 146 131 / .36) 49%,rgb(205 166 140 / .46) 85%,transparent) center / 1px 100% no-repeat;
+  }
+  #app[data-profile-page] #profile::before { inset-inline-end:calc(100% + var(--profile-rule-gutter) - 3px) }
+  #app[data-profile-page] #profile::after { inset-inline-start:calc(100% + var(--profile-rule-gutter) - 3px) }
+}
+
+#dailyBody .tool-activity-consent p{margin-block:.45rem}
+#dailyBody #history .tool-activity-member{padding:11px 0 5px}
+#dailyBody .tool-login{margin:7px 0;border:1px solid color-mix(in srgb,var(--sea),transparent 74%);border-radius:8px;background:var(--tool-paper);font-variant-numeric:tabular-nums;overflow:hidden}
+#dailyBody .tool-login summary{display:flex;align-items:center;gap:8px;min-height:42px;padding:6px 9px;cursor:pointer;list-style:none}
+#dailyBody .tool-login summary::-webkit-details-marker{display:none}
+#dailyBody .tool-login summary::before{content:'›';display:grid;place-items:center;width:13px;flex:none;font-size:19px;line-height:1}
+#dailyBody .tool-login[open] summary::before{transform:rotate(90deg)}
+#dailyBody .tool-login summary:focus-visible{outline:2px solid var(--sea);outline-offset:-2px;border-radius:7px}
+#dailyBody .tool-login-main{display:grid;gap:1px;min-width:0;font-size:12px;flex:1;line-height:1.33}
+#dailyBody .tool-login-main span:first-child{font-weight:650}
+#dailyBody .tool-login-main span:last-child{font-size:11px}
+#dailyBody .tool-login-state{flex:none;white-space:nowrap;font-size:11px}
+#dailyBody .tool-login-details{padding:4px 13px 9px 29px}
+#dailyBody .tool-login-details :is(p,dl,dt,dd){margin:0;font-size:12px}
+#dailyBody .tool-login-details dl{margin-top:5px;display:grid;gap:3px}
+#dailyBody .tool-login-details dl div{display:flex;justify-content:space-between;gap:7px;padding:3px 0;border-top:1px solid color-mix(in srgb,var(--sea),transparent 85%)}
+#dailyBody .tool-login-details dd{white-space:nowrap}
+
+
+/* Liquid Glass switch proportions: 137:60 track and 81:51 opaque resting lens.
+   Single native-button adapter. All optics use fixed local colors, never page media. */
+#app button.couple-glass-switch {
+  --switch-fill:#c9cfcb;--switch-muted:#f1f4f1;--switch-outline:rgb(55 80 69 / .27);
+  --switch-shift:0px;
+  box-sizing:border-box;display:grid;place-items:center;flex:none;
+  inline-size:56px;min-inline-size:56px;block-size:44px;min-block-size:44px;
+  margin:0;padding:0;border:0;border-radius:9px;box-shadow:none;
+  background:none;color:var(--deep);cursor:pointer;touch-action:manipulation;
+}
+#app button.couple-glass-switch[aria-checked=true] { --switch-fill:#56877b;--switch-muted:#8fb6a8;--switch-shift:17px }
+#app button.couple-glass-switch .couple-switch-track {
+  position:relative;display:block;inline-size:50px;block-size:22px;border-radius:999px;pointer-events:none;
+  background:linear-gradient(167deg,var(--switch-muted),var(--switch-fill) 69%);
+  box-shadow:0 0 0 1px var(--switch-outline),inset 0 1px 1px rgb(255 255 255 / .62),inset 0 -1px 1px rgb(76 84 72 / .15);
+  transition:background-color .2s,opacity .2s;
+}
+#app button.couple-glass-switch .couple-switch-track::after {
+  position:absolute;content:"";inset-block-start:2px;inset-inline-start:2px;
+  inline-size:29px;block-size:18px;border-radius:999px;
+  background:linear-gradient(165deg,#fff 4%,rgb(255 255 255 / .96) 44%,#e9edee);
+  box-shadow:inset 0 0 0 1px rgb(255 255 255 / .85),0 1px 4px rgb(32 54 50 / .29);
+  translate:var(--switch-shift) 0;transition:translate .34s cubic-bezier(.25,1.4,.43,1),scale .18s ease,background .18s;
+}
+#app button.couple-glass-switch:enabled:active .couple-switch-track::after {
+  scale:1.19 1.14;background:linear-gradient(165deg,rgb(255 255 255 / .92),rgb(246 252 251 / .64) 80%);
+}
+#app button.couple-glass-switch:focus-visible { outline:2px solid var(--couple-focus,#35685d);outline-offset:1px }
+#app button.couple-glass-switch:disabled { cursor:not-allowed }
+#app button.couple-glass-switch:disabled .couple-switch-track { opacity:.48 }
+#app button.couple-glass-switch[aria-busy=true] { cursor:progress }
+#app button.couple-glass-switch[aria-busy=true] .couple-switch-track { opacity:.72 }
+@media(prefers-reduced-motion:no-preference) {
+  #app button.couple-glass-switch[data-just-switched=on] .couple-switch-track::after { animation:couple-switch-advance .36s cubic-bezier(.25,1.26,.4,1) both }
+  #app button.couple-glass-switch[data-just-switched=off] .couple-switch-track::after { animation:couple-switch-retreat .36s cubic-bezier(.25,1.26,.4,1) both }
+  @keyframes couple-switch-advance { from{translate:0 0} 42%{scale:1.18 1.12} to{translate:17px 0;scale:1} }
+  @keyframes couple-switch-retreat { from{translate:17px 0} 42%{scale:1.18 1.12} to{translate:0 0;scale:1} }
+}
+@media(prefers-reduced-motion:reduce) { #app button.couple-glass-switch .couple-switch-track::after { transition:none } }
+@media(forced-colors:active) {
+  #app button.couple-glass-switch .couple-switch-track { background:Canvas;outline:1px solid CanvasText }
+  #app button.couple-glass-switch[aria-checked=true] .couple-switch-track { background:Highlight }
+  #app button.couple-glass-switch .couple-switch-track::after { background:ButtonFace;outline:1px solid ButtonText;box-shadow:none }
+  #app button.couple-glass-switch:focus-visible { outline-color:Highlight }
+}
+#app .identity-mood-heading .identity-mood-switch-row {
+  grid-area:1 / 2;display:flex;align-items:center;gap:2px;justify-self:end;
+  font-size:.74rem;font-weight:700;line-height:1.35;color:var(--secondary);white-space:nowrap;
+}
+#app #dailyBody .tool-presence-settings { display:grid;gap:0;margin-block:0 8px;min-inline-size:0;color:var(--deep) }
+#app #dailyBody .tool-presence-caption {
+  display:flex;align-items:flex-start;justify-content:space-between;gap:8px;
+  font-size:.79rem;line-height:1.4;color:var(--secondary);margin-block:1px 5px;
+}
+#app #dailyBody .tool-presence-caption p { margin:0 }
+#app #dailyBody .tool-presence-explainer { font-size:.78rem;text-align:end }
+#app #dailyBody .tool-presence-explainer summary { cursor:pointer;min-block-size:26px;text-decoration:underline;text-underline-offset:2px }
+#app #dailyBody .tool-presence-explainer p { max-inline-size:40ch;text-align:start;margin:4px 0 }
+#app #dailyBody .tool-presence-row {
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px;
+  min-inline-size:0;padding-block:6px;border-block-start:1px solid var(--couple-edge,var(--rule));
+}
+#app #dailyBody .tool-presence-row:last-child { border-block-end:1px solid var(--couple-edge,var(--rule)) }
+#app #dailyBody .tool-presence-row h3 { margin:0;font-size:.92rem;line-height:1.3 }
+#app #dailyBody .tool-presence-row p { margin:3px 0 0;font-size:.78rem;line-height:1.43;color:var(--secondary);overflow-wrap:anywhere }
+#app #dailyBody .tool-presence-row p span { margin-inline-start:.55em;color:var(--deep);font-weight:600 }
+@media(max-width:430px) {
+  #app #dailyBody .tool-presence-row p span { display:block;margin:1px 0 0 }
+}
+
+#app #dailyDialog:has(.tool-presence-settings) #dailyMessage:not(.error):not(:empty) {
+  margin:0 0 5px;padding:0;background:transparent;border:0;box-shadow:none;
+  color:var(--secondary);font-size:.8rem;
+}
+
+@media(max-width:360px) {
+ #app #dailyBody .tool-presence-row { padding-block:4px;gap:4px }
+ #app #dailyBody .tool-presence-row h3 { font-size:.87rem }
+ #app #dailyBody .tool-presence-row p { font-size:.74rem;line-height:1.32 }
+ #app #dailyBody .tool-presence-row p span { font-size:.71rem }
+}
+
+/* Only the overview breaks out of the existing phone frame’s 14px side gutters. */
+@media (max-width:600px){
+  #app #spaceHome.space-content{padding-block-start:0}
+  #app #spaceHome>#overview{margin-inline:-14px;inline-size:calc(100% + 28px)}
+  #app #overview #relationshipHero{
+    min-block-size:clamp(274px,82.4vw,350px);border-radius:0;--heart-travel:330px;
+    padding:12px 12px 9px;gap:5px;
+  }
+  #app #overview #relationshipHero[data-danmaku-tracks]{padding-block-start:max(12px,var(--danmaku-space,0px))}
+  #app #overview .relationship-image{object-position:50% 38%}
+  #app #overview .relationship-inner{gap:5px;padding:5px 4px 8px}
+  #app #overview .relationship-inner h1{font-size:clamp(1.13rem,4.8vw,1.4rem);line-height:1.25}
+  #app #overview .relationship-timer{inline-size:min(100%,350px)}
+  #app #overview .relationship-tools{margin-inline-end:0;gap:6px}
+  #app #overview .relationship-tools button.hero-glass-clear{
+    min-block-size:36px;padding:5px 9px;gap:4px;font-size:.75rem;
+  }
+  #app #overview .relationship-tool svg{inline-size:14px;block-size:14px}
+}
+
+/* Timeline controls share one row; the add action retains its existing portal anchor. */
+#app #timeline > [data-timeline-toolbar] {
+  flex-wrap:nowrap;gap:8px;align-items:center;justify-content:space-between;margin-block:12px 10px;
+}
+#app #timeline > [data-timeline-toolbar] > :is(label,.album-basic-select-slot){min-inline-size:0}
+#app #timeline > [data-timeline-toolbar] .timeline-add-action{display:flex;flex:none;align-items:center}
+#app #timeline > [data-timeline-toolbar] #addEvent{white-space:nowrap}
+
+#app #timeline > [data-timeline-toolbar] .album-basic-select > [id$="-label"] {
+  position:absolute;inline-size:1px;block-size:1px;padding:0;margin:-1px;
+  overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0;
+}
+
+@media(max-width:600px){
+  #app #timeline > [data-timeline-toolbar] .timeline-add-action{
+    overflow-x:clip;overflow-y:visible;overflow-clip-margin:6px;
+  }
+}
+
+/* Timeline items keep full text in the DOM while shortening their visual row on phones. */
+#app #events .timeline-date-compact{display:none}
+#app #events .timeline-event-copy{min-inline-size:0;overflow-wrap:anywhere}
+#app #events .timeline-event-actions{display:flex;align-items:center;gap:0}
+#app #events .timeline-row-action{
+  position:relative;isolation:isolate;display:grid;place-items:center;flex:none;
+  inline-size:44px;min-inline-size:44px;block-size:44px;min-block-size:44px;padding:0;
+  border:0;background:none;box-shadow:none;color:#40545a;border-radius:12px;
+  cursor:pointer;touch-action:manipulation;
+}
+#app #events .timeline-row-action:is(:hover,:focus-visible){color:#235a60;background:#e1e9e660}
+#app #events .timeline-row-action svg{inline-size:16px;block-size:16px;pointer-events:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.timeline-editor-actions{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+@media(max-width:740px){
+  #app #events .space-event{
+    grid-template-columns:max-content minmax(0,1fr) max-content auto;
+    align-items:center;gap:5px;padding:4px 0;
+  }
+  #app #events .space-event time{grid-row:auto;white-space:nowrap;padding:4px 5px;line-height:1.2;font-size:.73rem}
+  #app #events .space-badge{grid-column:3;grid-row:1;white-space:nowrap;font-size:.72rem}
+  #app #events .timeline-event-actions{grid-column:4;grid-row:1}
+  #app #events .timeline-event-title{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.81rem;line-height:1.35}
+  #app #events .timeline-date-compact{display:inline}
+  #app #events :is(.timeline-date-full,.timeline-event-copy p){
+    position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;
+  }
+  #app #events .timeline-row-delete{opacity:1;pointer-events:auto}
+}
+@media(forced-colors:active){
+  #app #events .timeline-row-action{color:ButtonText}
+  #app #events .timeline-row-action:is(:hover,:focus-visible){background:Highlight;color:HighlightText}
+}
+
+#app #events [data-event-edit][aria-expanded="true"]{color:#235a60;background:#e1e9e660}
+
+/* Neutral control pigment: keep mood artwork, connection status, danger and
+   original optical buttons separate from this quiet rose accent. */
+[data-glass-page="space"] {
+  --control-rose-ink:#69374c;
+  --control-rose-focus:#8b4e68;
+  --control-rose-edge:#bc8ea1;
+  --control-rose-rule:rgb(155 83 113 / .25);
+  --control-rose-tint:rgb(252 233 241 / .49);
+  --control-rose-hover:rgb(245 217 230 / .70);
+  --control-rose-paper:rgb(255 249 251 / .72);
+  --control-rose-rim:rgb(255 255 255 / .81);
+  --control-rose-wash:linear-gradient(169deg,var(--control-rose-rim),transparent 54%,rgb(141 58 92 / .075));
+}
+@media(forced-colors:none){
+  #app #events .space-event time {
+    color:var(--control-rose-ink);background:var(--control-rose-tint);box-shadow:inset 0 0 0 1px var(--control-rose-rule);
+  }
+  #app #events .timeline-row-action:not(.timeline-row-delete):is(:hover,:focus-visible),
+  #app #events [data-event-edit][aria-expanded="true"] {
+    color:var(--control-rose-ink);background:var(--control-rose-tint);
+  }
+  #app #events .timeline-row-action:not(.timeline-row-delete):focus-visible { outline:2px solid var(--control-rose-focus);outline-offset:-2px }
+  #eventPopover[data-glass-popup] { --event-edge:var(--control-rose-edge); --event-ink:var(--control-rose-ink) }
+  #eventEditor { --couple-edge:var(--control-rose-edge); --couple-focus:var(--control-rose-focus); --couple-sheet:var(--control-rose-paper); --couple-shade:rgb(158 83 114 / .05) }
+  #app #profile .profile-field :is(input,select), #app #dailyBody:has(.tool-presence-settings) #visitDay {
+    --couple-edge:var(--control-rose-edge); --couple-focus:var(--control-rose-focus); --couple-sheet:var(--control-rose-paper); --couple-shade:rgb(158 83 114 / .05);
+  }
+  #eventPopover[data-glass-popup][data-glass-off] { --event-paper:rgb(255 249 251 / .96) }
+  #eventPopover[data-glass-tone=dark]:not([data-glass-off]) { --event-ink:#f9e9ef }
+
+  #app #profile .profile-property-list,#app #profile .profile-property-list > div,
+  #app #profile #profileEditDialog :is(.space-dialog-head,#profileEditStatus,.profile-sheet>form),
+  #app #dailyBody .tool-presence-row {
+    border-color:var(--control-rose-rule);
+  }
+  #app #profile #profileEditDialog { border-color:var(--control-rose-edge) }
+  #app #profile :is(#profileEdit,#profileCopyPublicId,#profileRetry,.profile-actions .space-button:not(#profileRemoveAvatar)),
+  #app #accountMoodForm #accountMoodSave,
+  :is(#eventDialog,#eventPopover) #eventEditor .timeline-editor-actions > button {
+    background-color:var(--control-rose-tint);
+    background-image:var(--control-rose-wash);
+    border-color:var(--control-rose-edge);
+    color:var(--control-rose-ink);
+    box-shadow:inset 0 1px 0 var(--control-rose-rim),0 3px 10px -8px var(--control-rose-ink);
+  }
+  #app #profile :is(#profileEdit,#profileCopyPublicId,#profileRetry,.profile-actions .space-button:not(#profileRemoveAvatar)):enabled:hover,
+  #app #accountMoodForm #accountMoodSave:enabled:hover,
+  :is(#eventDialog,#eventPopover) #eventEditor .timeline-editor-actions > button:enabled:hover {
+    background-color:var(--control-rose-hover);
+    background-image:var(--control-rose-wash);
+  }
+  #app #profile .profile-back-link:is(:hover,:focus-visible) { color:var(--control-rose-ink);background:var(--control-rose-tint) }
+  #app #profile .profile-field :is(input,select),
+  #app #dailyBody:has(.tool-presence-settings) #visitDay,
+  :is(#eventDialog,#eventPopover) #eventEditor :is(input,textarea) {
+    color:var(--control-rose-ink);border-color:var(--control-rose-edge);
+    background-color:var(--control-rose-paper);
+    background-image:linear-gradient(to bottom,rgb(158 83 114 / .05),transparent 55%);
+  }
+  #app #profile :is(#profileEdit,#profileCopyPublicId,#profileRetry,.profile-back-link,.profile-actions .space-button:not(#profileRemoveAvatar),.profile-field :is(input,select)):focus-visible,
+  #app #accountMoodForm #accountMoodSave:focus-visible,
+  #app #dailyBody:has(.tool-presence-settings) #visitDay:focus-visible,
+  #app button.couple-glass-switch:focus-visible,
+  :is(#eventDialog,#eventPopover) #eventEditor :is(input,textarea,.timeline-editor-actions>button):focus-visible {
+    outline:2px solid var(--control-rose-focus);outline-offset:2px;
+  }
+  #app button.couple-glass-switch {
+    --switch-fill:#d2c6ca;--switch-muted:#f4edf0;--switch-outline:var(--control-rose-rule);
+  }
+  #app button.couple-glass-switch[aria-checked=true] {
+    --switch-fill:#a66180;--switch-muted:#ce9ab1;
+  }
+  #app button.couple-glass-switch .couple-switch-track::after {
+    box-shadow:inset 0 0 0 1px rgb(255 255 255 / .85),0 1px 4px rgb(80 39 58 / .26);
+  }
+  #app #dailyBody .tool-login {
+    border-color:var(--control-rose-rule);background:var(--control-rose-tint);
+  }
+  #app #dailyBody .tool-login summary:focus-visible { outline-color:var(--control-rose-focus) }
+  #app #spaceHeader:not([data-mood-theme]) .identity-mood-heading { border-block-end-color:var(--control-rose-rule) }
+  #app #spaceHeader:not([data-mood-theme]) .identity-mood-operation-zone {
+    border-color:var(--control-rose-rule);background:var(--control-rose-tint);
+  }
+}
+
+#app #daily > :is(#travelChecklistOpen,#legacySignEntrance)[hidden] { display:none!important }

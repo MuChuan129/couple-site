@@ -52,7 +52,7 @@ function fixture(t,{legacy=false}={}) {
   const act=(actor,action,patch={},view)=>together(actor,{action,pair:read(actor).pair,...patch},view);
   const share=(actor,on,patch={})=>act(actor,'moodShare',{on,...shareVersion(read(actor).mood),...patch});
   const connect=(a,b)=>{
-    act(a,'invite',{username:read(b).me.username});
+    act(a,'invite',{publicId:read(b).me.publicId});
     act(b,'accept',{username:read(a).me.username});
     return read(a).pair;
   };
@@ -254,7 +254,7 @@ test('真实 HTTP 登录身份、停用/恢复及旧配对自声明保持心情�
     assert.equal((await mood()).status,401);
     assert.equal((await declare('alice','female')).status,200);
     assert.equal((await declare('bob','male')).status,200);
-    assert.equal((await act('alice','invite',null,{username:'bob'})).status,200);
+    assert.equal((await act('alice','invite',null,{publicId:(await mood('bob')).json.me.publicId})).status,200);
     const accept=await act('bob','accept',null,{username:'alice'});
     assert.equal(accept.status,200);
     const pair=accept.json.pair;

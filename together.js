@@ -1,7 +1,8 @@
 'use strict';
 const { randomUUID } = require('node:crypto');
+const { initializeAccountIds } = require('./account-ids');
 const DAY = 86400000;
-const ONLINE = 65000;
+const {setupActivity}=require('./presence-activity');
 const MOOD_VALUES = new Set(['happy','calm','down','ward','miss','rest','study','meeting','game','slack','late','idle','busy','meal','hero','tired','stomach','sleepy','headache','custom']);
 const MOOD_LIFETIME = DAY;
 const POKE_COOLDOWN = 30_000;
@@ -82,7 +83,7 @@ function normalizeMood(body) {
   return {value:body.value,text};
 }
 
-module.exports = function createTogether(db, transaction, {clock=Date.now,autoPrune=true}={}) {
+module.exports = function createTogether(db, transaction, {clock=Date.now,autoPrune=true,accountIds=initializeAccountIds(db,transaction)}={}) {
   db.exec(`
     CREATE TABLE IF NOT EXISTS pair_requests (
       sender TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
@@ -136,6 +137,8 @@ module.exports = function createTogether(db, transaction, {clock=Date.now,autoPr
       DELETE FROM pair_pokes WHERE pair IN (SELECT id FROM pairs WHERE a=NEW.id OR b=NEW.id);
     END;
   `);
+  let activity;transaction(()=>{activity=setupActivity(db);});
+  const syntheticSlots=new Map();
   initializeMoodStorage(db,transaction);
   const get = (sql,...args) => db.prepare(sql).get(...args);
   const all = (sql,...args) => db.prepare(sql).all(...args);
@@ -143,8 +146,8 @@ module.exports = function createTogether(db, transaction, {clock=Date.now,autoPr
   const pairFor = id => get('SELECT * FROM pairs WHERE a=? OR b=?',id,id);
   const genderFor = id => get('SELECT gender FROM users WHERE id=?',id)?.gender ?? null;
   const confirmed = gender => gender==='male' || gender==='female';
-  const identity = id => get('SELECT username, display_name AS name, active FROM users WHERE id=?',id);
-  const consent = (pair,id) => get('SELECT periods,presence FROM pair_consent WHERE pair=? AND owner=?',pair,id) || {};
+  const identity = id => get('SELECT username, display_name AS name, active, code AS publicId FROM users LEFT JOIN public_account_ids ON owner=users.id AND retired=0 WHERE id=? AND active=1',id);
+  const consent = (pair,id) => get('SELECT periods,presence,activity FROM pair_consent WHERE pair=? AND owner=?',pair,id) || {};
   const sign = id => get('SELECT sign FROM signs WHERE owner=?',id)?.sign ?? null;
   const periods = owner => all('SELECT id,start,end,note FROM period_log WHERE owner=? ORDER BY start DESC',owner);
   function context(me) {
@@ -158,11 +161,8 @@ module.exports = function createTogether(db, transaction, {clock=Date.now,autoPr
     const eligible=pairEligibility==='active';
     const mine = consent(pair,me), theirs = consent(pair,other);
     const mutual = eligible && Boolean(mine.presence && theirs.presence);
-    return {actor,pair,other,partner:eligible ? {...otherUser,gender:otherGender} : null,mine,theirs,mutual,eligible,pairEligibility,gender};
-  }
-  function history(pair,owner,now) {
-    const rows = all('SELECT started,seen FROM visits WHERE pair=? AND owner=? AND seen>=? ORDER BY seen DESC LIMIT 50',pair,owner,now-7*DAY);
-    return {online: !!rows.length && rows[0].seen >= now-ONLINE, rows};
+    return {actor,actorId:me,pair,other,partner:eligible ? {...otherUser,gender:otherGender} : null,mine,theirs,mutual,eligible,pairEligibility,gender,
+      activityMutual:mutual&&Boolean(mine.activity&&theirs.activity)};
   }
   function moodSnapshot(me,other,pair,eligible,now) {
     const mine=get('SELECT value,custom_text,expires_at,shared_pair,revision FROM current_moods WHERE owner=? AND expires_at>?',me,now);
@@ -183,7 +183,7 @@ module.exports = function createTogether(db, transaction, {clock=Date.now,autoPr
       retryAt:mine && mine.sent_at+POKE_COOLDOWN>now ? mine.sent_at+POKE_COOLDOWN : null};
   }
   function snapshot(me,now,view) {
-    const {actor,pair,other,partner,mine,theirs,mutual,eligible,pairEligibility,gender} = context(me);
+    const {actor,pair,other,partner,mine,theirs,mutual,eligible,pairEligibility,gender,activityMutual} = context(me);
     const request = get('SELECT recipient FROM pair_requests WHERE sender=?',me);
     return {
       me:actor, pair, partner, mutual, pairEligibility, canPair:confirmed(gender),
@@ -191,41 +191,49 @@ module.exports = function createTogether(db, transaction, {clock=Date.now,autoPr
       ...moodSnapshot(me,other,pair,eligible,now),
       poke:pokeSnapshot(me,other,pair,eligible,now),
       outgoing: request && identity(request.recipient),
-      incoming: all(`SELECT username,display_name AS name FROM pair_requests JOIN users ON users.id=sender
-          WHERE recipient=? AND active=1`,me),
+      incoming: all(`SELECT username,display_name AS name,code AS publicId FROM pair_requests JOIN users ON users.id=sender
+          JOIN public_account_ids ON owner=sender AND retired=0 WHERE recipient=? AND active=1`,me),
       sharing: eligible && gender==='female' && Boolean(mine.periods), enabled: eligible && Boolean(mine.presence),
       otherEnabled: eligible && Boolean(theirs.presence),
+      activityEnabled:eligible&&!!mine.activity,otherActivityEnabled:eligible&&!!theirs.activity,activityMutual,serverNow:now,
       periods: view === 'period' && gender==='female' ? periods(me) : [],
       shared: view === 'period' && eligible && gender==='male' && theirs.periods ? periods(other) : null,
       sign: sign(me), otherSign: partner?.active ? sign(other) : null,
       cityCount: get('SELECT count(DISTINCT city) AS n FROM places WHERE owner=? OR pair=?',me,partner?.active ? pair : null).n,
       places: view === 'place' ? all(`SELECT id,city,visited,note,owner=? AS mine,pair IS NOT NULL AS shared
         FROM places WHERE owner=? OR pair=? ORDER BY visited DESC,rowid DESC`,me,me,partner?.active ? pair : null) : [],
-      partnerOnline: mutual && !!get('SELECT 1 FROM visits WHERE pair=? AND owner=? AND seen>=?',pair,other,now-ONLINE),
-      presence: mutual && view === 'presence' ? [history(pair,me,now),history(pair,other,now)] : null,
+      partnerOnline: mutual && !!get('SELECT 1 FROM visits WHERE pair=? AND owner=? AND seen>? AND closed=0',pair,other,now-30_000),
+      presence: mutual && view === 'presence' ? [activity.history(pair,me,now,activityMutual),activity.history(pair,other,now,activityMutual)] : null,
     };
   }
-  function mutate(me,body,now) {
+  function mutate(me,body,now,slot) {
     check(body && typeof body === 'object','请求无效');
-    const {pair,other,mutual,eligible,gender} = context(me);
+    const current=context(me);
+    const {pair,other,mutual,eligible,gender} = current;
     check(body.pair === pair,'与另一半的关联已变化，请刷新后重试',409);
     const requirePartner = () => check(eligible, '与另一半的关联尚未生效，暂不能共享',409);
     const requirePokePartner = () => check(eligible,'只有已建立关联的另一半可以互戳',409);
     const requirePeriodOwner = () => check(gender==='female','只有已声明为女的账号可以管理自己的经期记录',403);
     switch (body.action) {
-      case 'invite':
+      case 'invite': {
+        const target=accountIds.resolve(body.publicId);
+        check(!pair && confirmed(gender) && target && target.active && target.id!==me && !pairFor(target.id) &&
+          confirmed(target.gender) && target.gender!==gender,'无法发送邀请，请核对对方 ID 或配对状态',409);
+        run('INSERT OR REPLACE INTO pair_requests(sender,recipient) VALUES(?,?)',me,target.id);
+        break;
+      }
       case 'accept':
       case 'decline': {
-        const target=get('SELECT id,gender,active FROM users WHERE username=?',field(body.username,32));
+        const target=body.publicId!==undefined ? (Number.isInteger(body.publicId) && body.publicId>=100 && body.publicId<=999 && get(
+          'SELECT id,gender,active FROM pair_requests JOIN users ON id=sender JOIN public_account_ids ON owner=sender AND retired=0 WHERE recipient=? AND code=?',
+          me,body.publicId)) : get(
+          'SELECT id,gender,active FROM users JOIN pair_requests ON users.id=sender WHERE recipient=? AND username=?',
+          me,typeof body.username==='string' ? body.username.slice(0,32).trim() : '');
         check(!pair && target && target.id!==me && !pairFor(target.id),'无法完成此邀请，请核对对方账号或关联状态',409);
         if(body.action!=='decline') {
           check(confirmed(gender),'请先在个人资料中设置自己的性别',409);
           check(target.active && confirmed(target.gender) && target.gender!==gender,
             '无法完成此邀请，请核对对方账号或关联状态',409);
-        }
-        if (body.action === 'invite') {
-          run('INSERT OR REPLACE INTO pair_requests(sender,recipient) VALUES(?,?)',me,target.id);
-          break;
         }
         check(run('DELETE FROM pair_requests WHERE sender=? AND recipient=?',target.id,me).changes,'邀请已失效',409);
         if (body.action === 'decline') break;
@@ -249,17 +257,23 @@ module.exports = function createTogether(db, transaction, {clock=Date.now,autoPr
           run('UPDATE pair_consent SET periods=? WHERE pair=? AND owner=?',+body.on,pair,me);
         } else {
           run('UPDATE pair_consent SET presence=? WHERE pair=? AND owner=?',+body.on,pair,me);
-          if (!body.on) run('DELETE FROM visits WHERE pair=?',pair);
+          if (!body.on) {
+            run('DELETE FROM visits WHERE pair=?',pair);
+            run('UPDATE pair_consent SET activity=0 WHERE pair=?',pair);
+          }
         }
         break;
       }
-      case 'pulse': {
-        if (!mutual) break;
-        const last = get('SELECT id,seen FROM visits WHERE pair=? AND owner=? ORDER BY seen DESC LIMIT 1',pair,me);
-        if (last && last.seen >= now-ONLINE) run('UPDATE visits SET seen=? WHERE id=?',now,last.id);
-        else run('INSERT INTO visits(pair,owner,started,seen) VALUES(?,?,?,?)',pair,me,now,now);
+      case 'activityConsent': {
+        check(pair&&typeof body.on==='boolean','请选择是否开启栏目活动记录');
+        if(body.on)check(mutual,'先由双方开启在线记录，再选择栏目停留记录',409);
+        run('INSERT OR IGNORE INTO pair_consent(pair,owner) VALUES(?,?)',pair,me);
+        run('UPDATE pair_consent SET activity=? WHERE pair=? AND owner=?',+body.on,pair,me);
+        if(!body.on)activity.clearDetails(pair);
         break;
       }
+      case 'pulse':
+        return activity.heartbeat(slot,current,body,now);
       case 'poke': {
         requirePokePartner();
         const last=get('SELECT sent_at,claimed FROM pair_pokes WHERE pair=? AND sender=? AND recipient=?',pair,me,other);
@@ -339,18 +353,29 @@ module.exports = function createTogether(db, transaction, {clock=Date.now,autoPr
   }
   function prune() {
     const now=clock();
-    run('DELETE FROM visits WHERE seen<?',now-7*DAY);
+    activity.prune(now);
     run('DELETE FROM current_moods WHERE expires_at<=?',now);
     run('DELETE FROM pair_pokes WHERE sent_at<=? OR (claimed=1 AND sent_at<=?)',now-DAY,now-POKE_COOLDOWN);
   }
   prune();
-  if(autoPrune)setInterval(prune,3600000).unref();
-  return (me,body,view) => {
+  if(autoPrune){
+    setInterval(prune,3600000).unref();
+    setInterval(()=>activity.prune(clock()),30_000).unref();
+  }
+  const service=(me,body,view,slot)=>{
     const now = clock();
     let received;
-    if (body !== undefined) transaction(() => { received=mutate(me,body,now); });
+    if (body?.action==='invite') accountIds.takeInviteAttempt(me,now);
+    if (body?.action==='pulse'&&!slot){
+      if(!syntheticSlots.has(me))syntheticSlots.set(me,{});
+      slot=syntheticSlots.get(me);
+    }
+    if(view==='presence')activity.prune(now);
+    if (body !== undefined) transaction(() => { received=mutate(me,body,now,slot); });
     const state=snapshot(me,now,view);
     if(body?.action==='takePoke') state.receivedPoke=received ?? null;
     return state;
   };
+  service.endActivity=activity.close;
+  return service;
 };

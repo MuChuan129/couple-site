@@ -34,12 +34,12 @@ function fixture(){
  const tx=fn=>{db.exec('BEGIN');try{const x=fn();db.exec('COMMIT');return x}catch(e){db.exec('ROLLBACK');throw e}};
  const together=createTogether(db,tx,{clock:now,autoPrune:false});
  const raw=(u,action,fields={})=>together(u.id,{pair:together(u.id).pair,action,...fields});
- function pair(x,y){raw(x,'invite',{username:y.username});raw(y,'accept',{username:x.username});}
+ function pair(x,y){raw(x,'invite',{publicId:together(y.id).me.publicId});raw(y,'accept',{username:x.username});}
  function consent(u,on=true){return raw(u,'presence',{on});}
  pair(A,B);consent(A);consent(B);
  const store=Object.freeze({
    MEDIA_DIR:'qa-no-media-access',IMAGE_EXTENSIONS:Object.freeze({}),
-   together,findUserByUsername:name=>[...people.values()].find(u=>u.username===name),
+   together,matchThreeLeaderboard:{settleExpired(){}},findUserByUsername:name=>[...people.values()].find(u=>u.username===name),
    getUserById:id=>people.get(id),getUserAvatar:()=>null,
    getPairIdentity:id=>{const peer=together(id).partner;const link=db.prepare('SELECT a,b FROM pairs WHERE a=? OR b=?').get(id,id);return peer&&link?{...peer,id:link.a===id?link.b:link.a}:null;},
    getSettings:()=>({}),readState:()=>({settings:{},photos:[],anniversaries:[]}),
@@ -53,7 +53,7 @@ function service(source,fx){
    constructor(...p){super(...(p.length?p:[fx.now()]));}
    static now(){return fx.now()}
  }
- const mockedHttp={createServer(handler){assert.equal(route,undefined);route=handler;return {listen(){/* No port is bound */}}}};
+ const mockedHttp={createServer(handler){assert.equal(route,undefined);route=handler;return {listen(){/* No port is bound */},once(){}}}};
  const denyFs=new Proxy({}, {get(){throw Error('unexpected fixture filesystem access')}});
  const allowed=new Map([['node:http',mockedHttp],['node:fs',denyFs],['node:path',path],['node:crypto',crypto],
    ['./database',fx.store],['./login-altcha',{createLoginAltcha:()=>({verify:(_source,proof)=>proof===loginProof?'ok':'invalid',issue:()=>{throw Error('no challenge issuing allowed')}})}]]);

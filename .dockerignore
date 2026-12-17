@@ -1,0 +1,24 @@
+# Deny by default: do not send Git, data/media, databases, credentials, private
+# game assets, local dependencies, backups, or synthetic fixtures to the builder.
+**
+!Dockerfile
+!.dockerignore
+!package.json
+!package-lock.json
+!server.js
+!database.js
+!account-ids.js
+!together.js
+!hero-messages.js
+!match-three.js
+!match-three-leaderboard.js
+!presence-activity.js
+!arcade-online.js
+!diary.js
+!travel-checklist.js
+!couple-wheel.js
+!login-altcha.js
+!login-math.js
+!init-admin.js
+!public/
+!public/**

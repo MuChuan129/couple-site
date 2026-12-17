@@ -1,6 +1,6 @@
 'use strict';
 const Together = (() => {
-  const titles = {pair:'邀请另一半', period:'姨妈助手', place:'点亮旅行地', sign:'我们的星座运势', presence:'在线记录'};
+  const titles = {pair:'邀请另一半', period:'姨妈助手', place:'点亮旅行地', sign:'我们的星座运势', presence:'近 3 天 · 站内活动'};
   const signs = '白羊 金牛 双子 巨蟹 狮子 处女 天秤 天蝎 射手 摩羯 水瓶 双鱼'.split(' ').map(s => s+'座');
   const dialog = document.querySelector('#dailyDialog');
   const body = dialog.querySelector('#dailyBody');
@@ -18,29 +18,40 @@ const Together = (() => {
   const button = (action,text,value='',kind='link') =>
     `<button type="button" class="${kind}" data-action="${action}" data-value="${esc(value)}">${text}</button>`;
   const primary = 'space-button primary', quiet = 'space-button quiet';
-  const submit = text => `<button type="submit" class="${primary}">${text}</button>`;
+  const submit = (text,variant='') => `<button type="submit" class="${primary}"${variant?' data-ui-button="'+variant+'"':''}>${text}</button>`;
+  // Pairing only: keep the original data-action, confirmation and API checks.
+  const pairButton=(action,text,value='',kind=quiet,variant='secondary')=>
+    `<button type="button" class="${kind}" data-ui-button="${variant}" data-action="${action}" data-value="${esc(value)}">${text}</button>`;
+  const validPublicId = value => Number.isInteger(value) && value>=100 && value<=999;
   function pairing() {
     const {me,partner,incoming=[],outgoing,pair,pairEligibility,canPair} = data;
-    const identity = '<p>我的账号 · '+name(me)+'</p>';
-    const settingsLink=()=>button('profile','打开个人资料','',quiet);
+    const byId = validPublicId(me.publicId);
+    const pairName = person => byId && validPublicId(person?.publicId)
+      ? esc(person.name)+'（ID '+person.publicId+'）' : name(person);
+    const target = person => byId && validPublicId(person?.publicId) ? person.publicId : person.username;
+    const identity = byId ? '<p>我的 ID · <strong>'+me.publicId+'</strong></p>' : '<p>我的账号 · '+name(me)+'</p>';
+    const inviteField=byId
+      ? '<label>对方 ID<input data-ui-field name="publicId" type="text" inputmode="numeric" pattern="[1-9][0-9]{2}" minlength="3" maxlength="3" title="输入 100–999 的三位数字" required autocomplete="off"></label>'
+      : '<label>对方账号<input data-ui-field name="username" maxlength="32" required autocomplete="off"></label>';
+    const settingsLink=()=>pairButton('profile','打开个人资料','',quiet);
     if (pair && pairEligibility!=='active') {
       const why=pairEligibility==='incompatible'?'只有分别填写为男、女的两人才能成为另一半。原关联仍保留，双方的私密内容暂不共享。':
         pairEligibility==='inactive'?'对方账号暂不可用。原关联和各自的记录仍保留。':
           '请双方分别在个人资料里确认性别。符合条件后才会恢复双人功能。';
       return identity+'<div class="well"><h3>与另一半的关联暂未生效</h3><p>'+why+'</p></div>'+
-        '<div class="inline">'+(pairEligibility==='inactive'?'':settingsLink())+button('unlink','解除关联','','link danger')+'</div>';
+        '<div class="inline">'+(pairEligibility==='inactive'?'':settingsLink())+pairButton('unlink','解除关联','','link danger','danger')+'</div>';
     }
-    if (pair && partner?.active) return identity+'<div class="well"><h3>我的另一半 · '+name(partner)+'</h3>'+
-      '<p>你们可以一起使用弹幕、星座和新增旅行地。经期分享由女方本人开启，在线记录需双方开启。</p></div>'+
-      button('unlink','解除关联','','link danger');
-    const invites=incoming.map(u=>'<div class="well"><h3>'+name(u)+' 邀请你成为另一半</h3><div class="inline">'+
-        (canPair?button('accept','接受邀请',u.username,primary):'')+button('decline','婉拒',u.username)+'</div></div>').join('');
-    const intro=canPair?'双方性别需分别为男、女。输入对方登录账号，等对方接受邀请。':
+    if (pair && partner?.active) return identity+'<div class="well"><h3>我的另一半 · '+pairName(partner)+'</h3>'+
+      '<p>你们可以一起使用弹幕、'+(document.documentElement.dataset.travelChecklist==='ready'?'出行清单':'星座')+'和日常记录。经期分享由女方本人开启，在线记录需双方开启。</p></div>'+
+      pairButton('unlink','解除关联','','link danger','danger');
+    const invites=incoming.map(u=>'<div class="well"><h3>'+pairName(u)+' 邀请你成为另一半</h3><div class="inline">'+
+        (canPair?pairButton('accept','接受邀请',target(u),primary,'primary'):'')+pairButton('decline','婉拒',target(u))+'</div></div>').join('');
+    const intro=canPair?(byId?'输入对方的三位 ID（可在个人资料中查看），等对方接受邀请。':'双方性别需分别为男、女。输入对方登录账号，等对方接受邀请。'):
       '请先在个人资料中填写性别。只有双方分别填写为男、女，才能成为另一半。';
     return identity+'<p>'+intro+'</p>'+(!canPair?settingsLink():'')+invites+
-      (outgoing?'<div class="well">等待 '+name(outgoing)+' 确认'+button('cancel','撤回邀请')+'</div>':
-        canPair?'<form class="space-event-form" data-action="invite"><label>对方账号<input name="username" maxlength="32" required autocomplete="off"></label>'+submit('发送邀请')+'</form>':'')+
-      button('refresh','刷新邀请');
+      (outgoing?'<div class="well">等待 '+pairName(outgoing)+' 确认'+pairButton('cancel','撤回邀请')+'</div>':
+        canPair?'<form class="space-event-form" data-action="invite">'+inviteField+submit('发送邀请','primary')+'</form>':'')+
+      pairButton('refresh','刷新邀请');
   }
   function logRows(records,readonly=false) {
     if (!records.length) return '<p>还没有经期记录。</p>';
@@ -286,33 +297,49 @@ const Together = (() => {
         <select name="sign" required><option value="">请选择星座</option>${signs.map((s,i)=>`<option value="${i}" ${i===sign?'selected':''}>${s}</option>`).join('')}</select></label>
         ${submit('保存星座')}</form>`;
   }
-  const time = ms => new Date(ms).toLocaleString('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hour12:false});
+const activityNames={home:'首页',daily:'日常',album:'相册',timeline:'时间线',play:'一起玩',profile:'个人资料'};
+  const activityTZ='Asia/Shanghai';
+  const dateFormat=new Intl.DateTimeFormat('en-CA',{timeZone:activityTZ,year:'numeric',month:'2-digit',day:'2-digit'});
+  const visitDate=ms=>{const parts=Object.fromEntries(dateFormat.formatToParts(ms).map(p=>[p.type,p.value]));return parts.year+'-'+parts.month+'-'+parts.day;};
+  const time=new Intl.DateTimeFormat('zh-CN',{timeZone:activityTZ,month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+  const timeOnly=new Intl.DateTimeFormat('zh-CN',{timeZone:activityTZ,hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
   function presence() {
-    const {partner,enabled,otherEnabled,presence} = data;
-    return `<section class="well"><h3>近 7 天 · 站内活动</h3><p>${presence?'按日期查看上线与最后活跃时间。':enabled?'等待另一半开启。双方同意前不会记录。':'双方开启后才能查看。只记录本站页面可见时的活动。'}</p>
-      <small>超过 30 秒未更新视为离线。每人最多显示 50 条，任一方关闭即清除双方记录。</small></section>
-      <div class="well">${partner ? `<h3>${name(partner)} · ${otherEnabled?'已开启':'未开启'}</h3>
-      <div class="inline">我 · ${enabled?'已开启':'未开启'}${button('presence',enabled?'关闭并清空':'开启在线记录',enabled?'off':'on',quiet)}</div>`:'<p>先邀请另一半，再一起开启。</p>'}</div>
-      ${presence ? '<label>查看日期<select id="visitDay">'+visitOptions()+'</select></label>' : ''}
-      <div id="history">${presence ? visits() : ''}</div>`;
+    const {partner,enabled,otherEnabled,presence}=data;
+    const canDetail=typeof data.activityEnabled==='boolean';
+    const canToggleDetail=Boolean(partner&&canDetail&&(data.mutual||data.activityEnabled));
+    const switchFor=(action,on,disabled,id)=>`<button type="button" class="couple-glass-switch" role="switch"
+      data-action="${action}" data-value="${on?'off':'on'}" aria-checked="${Boolean(on)}" aria-labelledby="${id}Title" aria-describedby="${id}Note"
+      ${disabled?'disabled':''}><span class="couple-switch-track" aria-hidden="true"></span></button>`;
+    const basicStatus=partner?'另一半'+(otherEnabled?'已开启':'未开启'):'关联另一半后可开启';
+    const detailStatus=partner&&canDetail
+      ? ('另一半'+(data.otherActivityEnabled?'已同意':'未同意')+' · '+(data.activityMutual?'正在记录':data.mutual?'未记录':'待双方开启基础记录'))
+      : (partner?'当前版本不支持明细':'关联另一半后可开启');
+    return `<section class="tool-presence-settings" aria-label="站内记录授权">
+      <div class="tool-presence-caption"><p>近 3 天 · 北京时间</p>
+        <details class="tool-presence-explainer"><summary>记录说明</summary>
+          <p>只记录本站。基础记录含登录开始及最后活跃时间；明细标出首页、日常、相册、时间线、一起玩和个人资料六个板块。</p>
+          <p>停留时间为估算，仅统计可确认的前台时段。后台或断网不计时，不记录访问内容、其他网页、设备或位置。</p>
+        </details>
+      </div>
+      <div class="tool-presence-row"><div><h3 id="presenceBasicTitle">基础在线状态</h3><p id="presenceBasicNote">双方开启后互看在线与登录时间。<span>${basicStatus}</span></p></div>${switchFor('presence',enabled,!partner,'presenceBasic')}</div>
+      <div class="tool-presence-row tool-activity-consent"><div><h3 id="presenceDetailTitle">板块访问明细</h3><p id="presenceDetailNote">双方另行同意才记板块停留时长。<span>${detailStatus}</span></p></div>${switchFor('activityConsent',data.activityEnabled,!canToggleDetail,'presenceDetail')}</div>
+    </section>
+      ${Array.isArray(presence)?'<label for="visitDay">查看日期</label><select id="visitDay">'+visitOptions()+'</select>':''}
+      <div id="history">${Array.isArray(presence)?visits():''}</div>`;
   }
-  const dayLabel = ms => new Intl.DateTimeFormat('zh-CN',{month:'long',day:'numeric',weekday:'short'}).format(ms);
-  const timeOnly = ms => new Intl.DateTimeFormat('zh-CN',{hour:'2-digit',minute:'2-digit',hour12:false}).format(ms);
-  function visitGroups(rows) {
-    const groups = new Map();
-    for(const row of rows) {
-      const key=new Date(row.started).toDateString();
-      if(!groups.has(key)) groups.set(key,[]);
-      groups.get(key).push(row);
-    }
-    return [...groups.values()].map(group=>'<section class="tool-day-group"><h4>'+dayLabel(group[0].started)+'</h4>'+
-      group.map(r=>'<p>打开本站 · '+timeOnly(r.started)+' → '+(new Date(r.started).toDateString()===new Date(r.seen).toDateString()?timeOnly(r.seen):time(r.seen))+'</p>').join('')+'</section>').join('');
+  function duration(ms){
+    const seconds=Math.floor(Math.max(0,Number(ms)||0)/1000),h=Math.floor(seconds/3600), m=Math.floor(seconds%3600/60), s=seconds%60;
+    if(!seconds)return ms>0?'不足 1 秒':'0 秒';
+    return (h?h+' 小时 ':'')+(m?m+' 分 ':'')+(s?s+' 秒':'');
   }
-  const visitDate = ms => new Date(ms).toDateString();
+  function datesFor(row){
+    const result=Array.isArray(row.days)?row.days.flatMap(d=>typeof d?.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d.date)?[d.date]:[]):[];
+    return result.length?result:[visitDate(row.started)];
+  }
+  const recentRows=rows=>rows.filter(row=>row.seen>(data.serverNow||Date.now())-259200000);
   function visitOptions() {
-    const stamps=data.presence.flatMap(member=>member.rows.map(row=>row.started)).sort((a,b)=>b-a);
-    const days=new Map(stamps.map(stamp=>[visitDate(stamp),dayLabel(stamp)]));
-    return '<option value="">全部日期</option>'+[...days].map(([key,label])=>'<option value="'+key+'">'+label+'</option>').join('');
+    const dates=[...new Set(data.presence.flatMap(member=>recentRows(member.rows).flatMap(datesFor)))].sort().reverse();
+    return '<option value="">全部日期</option>'+dates.map(d=>'<option value="'+d+'">'+d+'</option>').join('');
   }
   function historyUnavailable() {
     return presenceConnection==='disconnected'?'暂时无法获取在线状态':'正在确认在线状态…';
@@ -324,21 +351,39 @@ const Together = (() => {
     const filter=body.querySelector('#visitDay'), value=filter?.value||'';
     if(filter) {
       const options=visitOptions();
-      if (filter.innerHTML!==options) {
-        filter.innerHTML=options;
-        if([...filter.options].some(option=>option.value===value)) filter.value=value;
+      if(filter.dataset.options!==options){
+        filter.dataset.options=options;filter.innerHTML=options;
+        if([...filter.options].some(option=>option.value===value))filter.value=value;
       }
     }
-    history.innerHTML=visits(filter?.value);
+    const html=visits(filter?.value);
+    if(history.dataset.rendered===html&&history.querySelector('.tool-activity-member'))return;
+    const expanded=new Set([...history.querySelectorAll('details[open]')].map(d=>d.dataset.login));
+    const focused=document.activeElement?.closest('summary')?.parentElement;
+    const focusKey=history.contains(focused)?focused.dataset.login:null;
+    history.innerHTML=html;history.dataset.rendered=html;
+    for(const details of history.querySelectorAll('details[data-login]')){
+      details.open=expanded.has(details.dataset.login);
+      if(details.dataset.login===focusKey)details.querySelector('summary').focus({preventScroll:true});
+    }
+  }
+  function visitRow(row,i,date){
+    const day=date&&row.days?.find(v=>v.date===date), times=day?day.sections:row.sections;
+    const sections=data.activityMutual&&Array.isArray(times)?times.filter(s=>Object.hasOwn(activityNames,s.key)&&Number.isFinite(s.ms)&&s.ms>0):[];
+    const total=day?day.activeMs:row.activeMs, sameDay=visitDate(row.started)===visitDate(row.seen);
+    const state=typeof row.active==='boolean'?(row.active?'当前在线':'当前离线'):'';
+    const status=state?'<span class="tool-login-state'+(row.active?' live':'')+'">'+state+'</span>':'';
+    const detail=sections.length?'<p class="tool-activity-total">'+(day?'所选日累计':'可见时长累计')+' · 约 '+duration(total)+'</p><dl>'+sections.map(s=>'<div><dt>'+activityNames[s.key]+'</dt><dd>'+duration(s.ms)+'</dd></div>').join('')+'</dl>':
+      '<p class="tool-activity-empty">'+(data.activityMutual?'这次登录没有可用的板块明细。':'开启双方板块授权后，只会记录新发生的访问。')+'</p>';
+    return '<details class="tool-login" data-login="'+i+'-'+row.started+'"><summary><span class="tool-login-main"><span>登录 '+time.format(row.started)+'</span><span>最后活跃 '+(sameDay?timeOnly.format(row.seen):time.format(row.seen))+'</span></span>'+status+'</summary><div class="tool-login-details">'+detail+'</div></details>';
   }
   function visits(date) {
     if(!data?.mutual||!Array.isArray(data.presence))return '';
     if(presenceConnection!=='ok')return '<p>'+historyUnavailable()+'</p>';
     return data.presence.map(({online,rows},i)=>{
-      const shown=date ? rows.filter(row=>visitDate(row.started)===date) : rows;
-      return '<div class="line"><h3>'+(i?esc(data.partner.name):'我')+' · <span class="'+(online?'live':'')+'">'+(online?'当前在线':'当前离线')+'</span></h3>'+
-        (shown.length?'<small>共 '+shown.length+' 条 · 上线 → 最后活跃</small>':'<p>这段时间暂无上线记录</p>')+
-        visitGroups(shown)+'</div>';
+      const shown=recentRows(rows).filter(row=>!date||datesFor(row).includes(date));
+      return '<section class="line tool-activity-member"><h3>'+(i?esc(data.partner?.name||'另一半'):'我')+' · <span class="'+(online?'live':'')+'">'+(online?'当前在线':'当前离线')+'</span></h3>'+
+        (shown.length?'<small>共 '+shown.length+' 次登录</small>':'<p>这段时间暂无上线记录。</p>')+shown.map(r=>visitRow(r,i,date)).join('')+'</section>';
     }).join('');
   }
   function publishHeader() {
@@ -420,8 +465,8 @@ const Together = (() => {
     summary();
     if (!dialog.open) return;
     const changed = !before || before.pair!==next.pair || before.pairEligibility!==next.pairEligibility || before.periodAccess!==next.periodAccess || before.canPair!==next.canPair || before.partner?.active!==next.partner?.active;
-    if (changed || force || body.querySelector('.loading,[data-action=refresh]:only-child') || (tool==='presence' && (next.mutual!==before.mutual || next.enabled!==before.enabled || next.otherEnabled!==before.otherEnabled)) ||
-        (tool==='pair' && JSON.stringify([before.me.username,before.me.name,before.partner?.username,before.partner?.name,before.incoming,before.outgoing])!==JSON.stringify([next.me.username,next.me.name,next.partner?.username,next.partner?.name,next.incoming,next.outgoing])) ||
+    if (changed || force || body.querySelector('.loading,[data-action=refresh]:only-child') || (tool==='presence' && (next.mutual!==before.mutual || next.enabled!==before.enabled || next.otherEnabled!==before.otherEnabled || next.activityEnabled!==before.activityEnabled || next.activityMutual!==before.activityMutual || next.otherActivityEnabled!==before.otherActivityEnabled)) ||
+        (tool==='pair' && JSON.stringify([before.me.username,before.me.name,before.me.publicId,before.partner?.username,before.partner?.name,before.partner?.publicId,before.incoming,before.outgoing])!==JSON.stringify([next.me.username,next.me.name,next.me.publicId,next.partner?.username,next.partner?.name,next.partner?.publicId,next.incoming,next.outgoing])) ||
         (tool==='sign' && next.otherSign!==before.otherSign) ||
         (tool==='period' && (JSON.stringify(before.shared)!==JSON.stringify(next.shared) || before.sharing!==next.sharing)) ||
         (tool==='place' && JSON.stringify(before.places)!==JSON.stringify(next.places))) {
@@ -429,8 +474,14 @@ const Together = (() => {
       const draft = !force && !changed && form ? new FormData(form) : null;
       const search = body.querySelector('#placeSearch')?.value;
       const region = selectedRegion();
+      const openedInfo=tool==='presence'&&body.querySelector('.tool-presence-explainer')?.open;
+      const focused=tool==='presence'&&body.contains(document.activeElement)?document.activeElement:null;
+      const focusedSwitch=focused?.getAttribute('role')==='switch'?focused.dataset.action:null;
       if (changed) editing='';
       draw();
+      if(openedInfo){const details=body.querySelector('.tool-presence-explainer');if(details)details.open=true;}
+      if(!force&&focusedSwitch)body.querySelector('button[data-action="'+focusedSwitch+'"]:enabled')?.focus({preventScroll:true});
+      if(!force&&focused?.matches('.tool-presence-explainer summary'))body.querySelector('.tool-presence-explainer summary')?.focus({preventScroll:true});
       if (!changed && body.querySelector('#placeSearch')) {
         body.querySelector('#placeSearch').value=search||'';
         if(region) body.querySelector('.tool-province.lit[data-value="'+region+'"]')?.setAttribute('aria-pressed','true');
@@ -472,6 +523,50 @@ const Together = (() => {
     return reply.partner?.username||partner.username;
   }
   const visibleForPresence = () => started && !pageLeaving && !document.hidden && navigator.onLine!==false;
+
+  const visitSections=[['overview','home'],['daily','daily'],['memories','album'],['timeline','timeline'],['play','play']];
+  const visitDialogs={dailyDialog:'daily',diaryDialog:'daily',playDialog:'play',homeRoom:'play',photoViewer:'album',photoRenameDialog:'album',eventDialog:'timeline',heroDanmakuDialog:'home',profileEditDialog:'profile'};
+  const trackingAllowed=()=>data?.mutual===true&&data.activityMutual===true&&Boolean(activePair(data))&&typeof data.me?.id==='string';
+  let visitTab=null,lastVisit=null,visitTimer=0,lastRoutePulse=0,visitResume=true;
+  const visitId=()=>{
+    if(visitTab)return visitTab;
+    if(typeof crypto.randomUUID==='function')return visitTab=crypto.randomUUID();
+    if(typeof crypto.getRandomValues!=='function')return null;
+    const bytes=crypto.getRandomValues(new Uint8Array(16));bytes[6]=(bytes[6]&15)|64;bytes[8]=(bytes[8]&63)|128;
+    const hex=Array.from(bytes,x=>x.toString(16).padStart(2,'0')).join('');
+    return visitTab=hex.replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/,'$1-$2-$3-$4-$5');
+  };
+  function actualVisit(){
+    const foreground=document.activeElement?.closest('dialog[open]')||[...document.querySelectorAll('dialog[open]')].at(-1);
+    if(foreground)return Object.hasOwn(visitDialogs,foreground.id)?visitDialogs[foreground.id]:null;
+    const profile=document.getElementById('profile');
+    if(profile&&!profile.hidden&&profile.getClientRects().length)return 'profile';
+    const viewport=window.visualViewport,top=viewport?.offsetTop||0,height=viewport?.height||window.innerHeight;
+    const line=top+height*.43;
+    let key=null,best=0;
+    for(const [id,label] of visitSections){
+      const node=document.getElementById(id);if(!node?.getClientRects().length)continue;
+      const r=node.getBoundingClientRect(), overlap=Math.max(0,Math.min(top+height,r.bottom)-Math.max(top,r.top));
+      if(r.top<=line&&r.bottom>line)return label;
+      if(overlap>best){best=overlap;key=label;}
+    }
+    return key;
+  }
+  function suspendVisit(){
+    clearTimeout(visitTimer);visitTimer=0;visitResume=true;
+    if(!lastVisit?.visible||!trackingAllowed()||!visitTab){lastVisit=null;return;}
+    lastVisit=null;
+    void api(endpoint(''),{method:'POST',keepalive:true,cache:'no-store',
+      body:JSON.stringify({pair:data.pair,action:'pulse',expectedUserId:data.me.id,activity:{tab:visitTab,section:null,visible:false}})}).catch(()=>{});
+  }
+  function sectionMaybeChanged(){
+    if(!visibleForPresence()||!trackingAllowed())return;
+    clearTimeout(visitTimer);
+    visitTimer=setTimeout(()=>{
+      if(!visibleForPresence()||!trackingAllowed())return;
+      if(!lastVisit||actualVisit()!==lastVisit.section||visitResume)void sync();
+    },Math.max(220,520-(performance.now()-lastRoutePulse)));
+  }
   function clearPresencePoll(){
     clearTimeout(presenceTimer);
     presenceTimer=0;
@@ -483,6 +578,8 @@ const Together = (() => {
     presenceTimer=setTimeout(sync,interval);
   }
   function refreshPresence() {
+    visitResume=true;
+    if(document.hidden||pageLeaving||navigator.onLine===false)suspendVisit();
     clearPresencePoll();
     presenceNeedsProbe=true;lastPulse=0;revision++;
     syncAgain=visibleForPresence();
@@ -501,20 +598,25 @@ const Together = (() => {
     if(busy){schedulePresencePoll();return Promise.resolve();}
     const currentView=tool||'';
     if(presenceFlight){
-      if(presenceFlight.view!==currentView)syncAgain=true;
+      if(presenceFlight.view!==currentView||trackingAllowed()&&(!lastVisit||actualVisit()!==lastVisit.section))syncAgain=true;
       return presenceFlight.done;
     }
     syncAgain=false;
     const seq=++revision, id=data?.me?.id;
-    const pulse=!presenceNeedsProbe&&data?.mutual===true&&activePair(data)&&typeof id==='string'&&id.length>0&&
-      (!lastPulse || performance.now()-lastPulse>=18000);
+    const due=performance.now(),canSend=!presenceNeedsProbe&&data?.mutual===true&&activePair(data)&&typeof id==='string'&&id.length>0;
+    const tab=canSend&&trackingAllowed()?visitId():null;
+    const section=tab?actualVisit():null;
+    const routeChange=tab&&(!lastVisit||section!==lastVisit.section||visitResume)&&due-lastRoutePulse>=500;
+    const pulse=canSend&&(!lastPulse||due-lastPulse>=18000||routeChange);
+    const activity=pulse&&tab?{tab,section,visible:true,...(visitResume?{resume:true}:{})}:null;
+    if(activity){lastVisit=activity;lastRoutePulse=due;}
     const request={view:currentView,controller:new AbortController()};
     presenceFlight=request;
     const timeout=setTimeout(()=>request.controller.abort(),5200);
     const opts={signal:request.controller.signal,cache:'no-store'};
     request.done=(async()=>{
       try {
-        const next=await (pulse?send({action:'pulse',expectedUserId:id},data.pair,currentView,opts):api(endpoint(currentView),opts));
+        const next=await (pulse?send({action:'pulse',expectedUserId:id,...(activity?{activity}:{})},data.pair,currentView,opts):api(endpoint(currentView),opts));
         if(seq!==revision||!visibleForPresence())return;
         if(request.controller.signal.aborted)throw Error('在线状态验证超时');
         if(currentView!==(tool||'')){syncAgain=true;return;}
@@ -523,13 +625,16 @@ const Together = (() => {
         presenceNeedsProbe=false;
         if(pulse)lastPulse=Math.max(1,performance.now());
         if(next.mutual!==true||!activePair(next))lastPulse=0;
+        if(activity?.resume)visitResume=false;
+        if(next.activityMutual!==true){lastVisit=null;visitResume=true;}
         presenceConnection='ok';
         update(next);
         if(next.mutual===true&&activePair(next)&&!lastPulse)syncAgain=true;
+        else if(next.activityMutual===true)sectionMaybeChanged();
       } catch(error) {
         if(seq!==revision||!visibleForPresence())return;
         if(error.status===401||(error.status===409&&error.data?.code==='presence-session-changed'))return reloadPresenceSession();
-        presenceNeedsProbe=true;lastPulse=0;
+        presenceNeedsProbe=true;lastPulse=0;lastVisit=null;visitResume=true;
         setPresenceConnection('disconnected');
         if(dialog.open){
           if(!data||body.querySelector('.loading'))body.innerHTML=button('refresh','重新加载','',quiet);
@@ -559,6 +664,9 @@ const Together = (() => {
       if(!partner)return;
       prompt={title:'分享经期记录？',copy:'将过去和之后的经期日期及备注只读分享给 '+partner.name+'（@'+partner.username+'）。你可以随时撤回。',accept:'开启只读分享',variant:'standard'};
     }
+    if(action==='activityConsent')prompt=fields.on
+      ? {title:'同意记录板块时长？',copy:'双方同意后，会互相看到近 3 天内六个站内板块的停留时长。不会记录浏览的内容，后台停留不计时。',accept:'同意记录',variant:'standard'}
+      : {title:'撤回板块访问授权？',copy:'双方的板块访问明细会被清除；保留基础在线状态和登录时间。',accept:'撤回并清除明细'};
     if(action==='presence'&&!fields.on)prompt={title:'关闭在线记录？',copy:'关闭后会清除两个人的在线记录。另一半将不再看到你的在线状态。',accept:'关闭并清除'};
     const perform=async()=>{
       if(busy||!data||tool!==current||data.pair!==expectedPair)throw Error('当前关联或页面已变化，请关闭后重试。');
@@ -580,12 +688,18 @@ const Together = (() => {
       }
     }
     editing='';
-    if(action==='presence'||action==='unlink')lastPulse=0;
+    if(action==='presence'||action==='activityConsent'||action==='unlink')lastPulse=0;
     if(tool===current)update(next,true);
     else{data=next;summary();}
     if(dialog.open&&current===tool){
       message(({invite:'邀请已发送',accept:'已互为另一半',place:'已点亮旅行地',period:'经期记录已保存',sign:'今日星语已更新',share:fields.on?'已分享':'已撤回分享',removePeriod:'记录已删除',removePlace:'足迹已删除'})[action]||'设置已更新');
-      dialog.scrollTop=0;$('#dailyTitle').focus({preventScroll:true});
+      dialog.scrollTop=0;
+      const toggled=(action==='presence'||action==='activityConsent')?body.querySelector('button[data-action="'+action+'"]'):null;
+      if(toggled){
+        toggled.dataset.justSwitched=fields.on?'on':'off';
+        toggled.querySelector('.couple-switch-track')?.addEventListener('animationend',()=>delete toggled.dataset.justSwitched,{once:true});
+      }
+      (toggled&&!toggled.disabled?toggled:$('#dailyTitle')).focus({preventScroll:true});
     }
     if(current!==tool||(data.mutual&&!lastPulse))sync();
   }
@@ -620,6 +734,10 @@ const Together = (() => {
     e.preventDefault();
     const fields=Object.fromEntries(new FormData(e.target));
     if ('sign' in fields) fields.sign=Number(fields.sign);
+    if (e.target.dataset.action==='invite' && 'publicId' in fields) {
+      if(!/^[1-9][0-9]{2}$/.test(fields.publicId))return;
+      fields.publicId=Number(fields.publicId);
+    }
     act(e.submitter||e.target.querySelector('[type=submit]'),{...fields,action:e.target.dataset.action});
   });
   body.addEventListener('click',e=>{
@@ -663,6 +781,13 @@ const Together = (() => {
     }
     if(action==='edit') { editing=value; message(''); draw(); body.querySelector('[name=start]').focus(); return }
     if(action==='finish') return act(btn,{...data.periods.find(p=>p.id===value),action:'period',end:localDay()});
+    if (['accept','decline'].includes(action)) {
+      const byId=validPublicId(data.me?.publicId);
+      const from=data.incoming?.find(u=>String(byId&&validPublicId(u.publicId)?u.publicId:u.username)===value);
+      if(!from)return;
+      if(byId&&validPublicId(from.publicId))return act(btn,{action,publicId:from.publicId});
+    }
+    if(action==='activityConsent')return act(btn,{action,on:value==='on'});
     act(btn,{action,id:value,username:value,on:value==='on'});
   });
   dialog.addEventListener('close',()=>{
@@ -693,6 +818,11 @@ const Together = (() => {
     started=true;
     sync();
     document.addEventListener('visibilitychange',refreshPresence);
+    window.addEventListener('scroll',sectionMaybeChanged,{passive:true});
+    window.addEventListener('hashchange',sectionMaybeChanged);
+    window.addEventListener('resize',sectionMaybeChanged,{passive:true});
+    document.addEventListener('focusin',e=>{if(e.target.closest?.('dialog'))sectionMaybeChanged();});
+    new MutationObserver(records=>{if(records.some(r=>r.target.matches?.('dialog,#profile')))sectionMaybeChanged();}).observe(document.querySelector('#app'),{subtree:true,attributes:true,attributeFilter:['open','hidden']});
     window.addEventListener('online',refreshPresence);
     window.addEventListener('offline',refreshPresence);
     window.addEventListener('pagehide',()=>{pageLeaving=true;refreshPresence();});

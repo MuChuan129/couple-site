@@ -106,3 +106,57 @@
   }
   :where([data-glass-component]) > canvas[aria-hidden=true] { display:none }
 }
+
+/* Approved shared native control variants. */
+/* Only an explicit opt-in overrides old high-specificity page paint; geometry/behavior and official canvases stay with the feature. */
+@media not (forced-colors:active) {
+  [data-glass-page=space] :is(button,a)[data-ui-button]:not([data-glass-ready]) {
+    --ui-action-ink:var(--control-rose-ink,#69374c);
+    --ui-action-edge:var(--control-rose-edge,#bc8ea1);
+    --ui-action-surface:var(--control-rose-tint,rgb(252 233 241 / .49));
+    color:var(--ui-action-ink) !important;border:1px solid var(--ui-action-edge) !important;border-radius:var(--ui-glass-pill,999px);
+    background-color:var(--ui-action-surface) !important;background-image:var(--control-rose-wash,linear-gradient(169deg,#fffe,transparent 54%,#8d3a5c13)) !important;
+    box-shadow:inset 0 1px 0 var(--control-rose-rim,#fffd),0 3px 10px -8px var(--ui-action-ink) !important;
+  }
+  [data-glass-page=space] :is(button,a)[data-ui-button=primary]:not([data-glass-ready]) {
+    --ui-action-surface:rgb(245 213 227 / .72);font-weight:650;
+  }
+  [data-glass-page=space] :is(button,a)[data-ui-button=danger]:not([data-glass-ready]) {
+    --ui-action-surface:var(--couple-danger-surface,#f9e9e6);--ui-action-edge:#c58c94;--ui-action-ink:var(--couple-danger,#893b43);
+  }
+  [data-glass-page=space] :is(button,a)[data-ui-button=icon]:not([data-glass-ready]) {
+    --ui-action-surface:transparent;border-color:transparent !important;background-image:none !important;box-shadow:none !important;
+  }
+  @media(hover:hover){
+    [data-glass-page=space] :is(button,a)[data-ui-button]:not([data-glass-ready],:disabled,[aria-disabled=true]):hover {
+      background-color:var(--control-rose-hover,rgb(245 217 230 / .7)) !important;
+    }
+  }
+  [data-glass-page=space] :is(button,a)[data-ui-button][aria-pressed=true]:not([data-glass-ready]){
+    --ui-action-surface:#f2cedf;--ui-action-edge:#9f627d;box-shadow:inset 0 0 0 1px var(--ui-action-edge) !important;
+  }
+  [data-glass-page=space] :is(input,select,textarea)[data-ui-field]{
+    color:var(--control-rose-ink,#69374c) !important;border-color:var(--control-rose-edge,#bc8ea1) !important;
+    background-color:var(--control-rose-paper,#fff9fb) !important;background-image:linear-gradient(to bottom,#9e53720d,transparent 55%) !important;
+  }
+  [data-glass-page=space] [data-ui-field][aria-invalid=true]{border-color:var(--couple-danger,#893b43) !important;}
+  [data-glass-page=space] [data-ui-error]:not(:empty){color:var(--couple-danger,#893b43) !important;font-size:.82rem;line-height:1.4;}
+  [data-glass-page=space] :is(#photoRenameError,#eventError)[data-ui-error]:not(:empty){
+    box-sizing:border-box;width:fit-content;max-width:100%;padding:.27rem .66rem;
+    border:1px solid #dfa4b3 !important;border-radius:.8rem;color:#572037 !important;background:rgb(255 242 246 / .92) !important;
+    box-shadow:inset 0 1px 0 #fff9,0 2px 5px #3c16260d !important;overflow-wrap:anywhere;
+  }
+  [data-glass-page=space] :is([data-ui-button],[data-ui-field]):focus-visible {
+    outline:2px solid var(--control-rose-focus,#8b4e68) !important;outline-offset:2px !important;
+  }
+  [data-glass-page=space] [data-ui-button]:is(:disabled,[aria-disabled=true]){opacity:.59;cursor:not-allowed;}
+}
+@media(prefers-reduced-motion:reduce) {
+  [data-glass-page] :is([data-ui-button],[data-ui-field]){transition:none;animation:none;}
+}
+@media(forced-colors:active) {
+  [data-glass-page] [data-ui-button]{color:ButtonText !important;background:ButtonFace !important;border:1px solid ButtonText !important;box-shadow:none !important;}
+  [data-glass-page] [data-ui-button][aria-pressed=true]{color:HighlightText !important;background:Highlight !important;border-color:Highlight !important;}
+  [data-glass-page] [data-ui-button]:is(:disabled,[aria-disabled=true]){color:GrayText !important;border-color:GrayText !important;}
+  [data-glass-page] :is([data-ui-button],[data-ui-field]):focus-visible{outline:2px solid Highlight !important;outline-offset:2px !important;}
+}

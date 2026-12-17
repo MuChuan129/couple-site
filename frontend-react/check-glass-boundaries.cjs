@@ -65,10 +65,14 @@ test('21 upstream APIs plus 1 packaging item; installed file hashes and shared d
     assert.equal(npm.packages['node_modules/' + item].version, pkg.dependencies[item]);
     assert.match(npm.packages['node_modules/' + item].integrity, /^sha512-/);
   }
+  // Upstream pins remain unchanged; the two audited local forks have separate digests.
+  assert.deepEqual(Object.keys(lock.siteAdaptedSha256 || {}).sort(), ['glass-badge.tsx','glass-toast.tsx']);
   for (const [relative, digest] of Object.entries(lock.sha256)) {
     assert.ok(!path.isAbsolute(relative) && !relative.split(/[\\/]/).includes('..'));
     const file = fs.readFileSync(here('src/vendor/liquid-glass/' + relative));
-    assert.equal(sha256(file), digest, relative + ' must match its pinned official source');
+    const adapted = lock.siteAdaptedSha256?.[relative];
+    assert.match(digest, /^([0-9a-f]{64})$/);
+    assert.equal(sha256(file), adapted || digest, relative + ' must match its '+(adapted?'pinned local adapter':'pinned official source'));
   }
   assert.equal(lock.license, 'MIT');
   assert.ok(lock.sources.every(uri => /^https:\/\/liquidglass\.onemorethink\.dev\/r\/[a-z-]+\.json$/.test(uri)));

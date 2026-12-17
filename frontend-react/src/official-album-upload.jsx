@@ -20,11 +20,11 @@ function copyState(from, to) {
 
 export function mountOfficialAlbumUpload() {
   const section = document.querySelector('body[data-glass-page="space"] #app #memories[data-album-upload-bridge]');
-  const heading = section?.querySelector(':scope > .space-heading');
-  if (!heading || typeof IntersectionObserver !== 'function') return noop;
-  if (installed.has(heading)) return installed.get(heading);
-  const native = heading.querySelector(':scope > button#uploadPhoto[type="button"]');
-  const file = heading.querySelector(':scope > input#file[type="file"][multiple]');
+  const toolbar = section?.querySelector(':scope > [data-album-filter-row]');
+  if (!toolbar || typeof IntersectionObserver !== 'function') return noop;
+  if (installed.has(toolbar)) return installed.get(toolbar);
+  const native = toolbar.querySelector(':scope > button#uploadPhoto[type="button"]');
+  const file = toolbar.querySelector(':scope > input#file[type="file"][multiple]');
   if (!native || !file || typeof native.onclick !== 'function') return noop;
   const nativeClick = native.onclick;
   const options = ['(prefers-reduced-motion: reduce)','(forced-colors: active)'].map(q => matchMedia(q));
@@ -54,8 +54,8 @@ export function mountOfficialAlbumUpload() {
     if (removed) {
       copyState(removed, native);
       removed.removeAttribute('id');
-      heading.insertBefore(native, removed.parentElement === heading ? removed :
-        (before?.parentElement === heading ? before : null));
+      toolbar.insertBefore(native, removed.parentElement === toolbar ? removed :
+        (before?.parentElement === toolbar ? before : null));
     }
     releaseOptics?.();releaseOptics=null;
     try { react.unmount(); }
@@ -80,7 +80,7 @@ export function mountOfficialAlbumUpload() {
     }
   }
   function mount() {
-    if (native.parentElement !== heading || heading.querySelector('[data-official-album-upload]')) return;
+    if (native.parentElement !== toolbar || toolbar.querySelector('[data-official-album-upload]')) return;
     before = native.nextSibling;
     root = createRoot(document.createElement('div'), {onUncaughtError: fallback});
     try {
@@ -90,9 +90,9 @@ export function mountOfficialAlbumUpload() {
             aria-hidden="true" focusable="false"><use href="#site-plus" /></svg>}
           className={native.className + ' official-album-upload'} style={paintStyle} data-official-album-upload="">
           上传照片
-        </GlassButton>, heading,
+        </GlassButton>, toolbar,
       )));
-      const node = heading.querySelector(':scope > button[data-official-album-upload][type="button"]');
+      const node = toolbar.querySelector(':scope > button[data-official-album-upload][type="button"]');
       if (!node) throw new Error('Official upload button did not mount');
       decorated = node;
       releaseOptics=registerAlbumOptics(node,{useSelf:true});
@@ -100,7 +100,7 @@ export function mountOfficialAlbumUpload() {
       // The already-installed native handler still receives the genuine click and calls
       // input.click() synchronously, within the original browser user activation.
       node.onclick = nativeClick;
-      heading.insertBefore(node, native);
+      toolbar.insertBefore(node, native);
       native.remove();
       node.id = 'uploadPhoto';
       readyTimer = setTimeout(() => { if (!decorated?.hasAttribute('data-glass-ready')) fallback(); }, 3200);
@@ -118,7 +118,7 @@ export function mountOfficialAlbumUpload() {
     preparing = false;
   }
   function canStart() {
-    return !stopping && !failed && near && !document.hidden && !heading.closest('[hidden],[inert]') &&
+    return !stopping && !failed && near && !document.hidden && !toolbar.closest('[hidden],[inert]') &&
       options.every(mode => !mode.matches);
   }
   function warm() {
@@ -142,7 +142,7 @@ export function mountOfficialAlbumUpload() {
       clearTimeout(settlePicker);
       for (const mode of options) mode.removeEventListener('change', schedule);
       unmount();
-      installed.delete(heading);
+      installed.delete(toolbar);
       return;
     }
     if (!canStart()) {
@@ -173,7 +173,7 @@ export function mountOfficialAlbumUpload() {
   file.addEventListener('cancel', endPicker, {signal});
   const onButton = event => event.target instanceof Node && current().contains(event.target);
   const keyBit = key => key === 'Enter' ? 1 : key === ' ' ? 2 : 0;
-  heading.addEventListener('pointerdown', event => {
+  toolbar.addEventListener('pointerdown', event => {
     if (event.isPrimary && event.button === 0 && onButton(event)) pointer = event.pointerId;
   }, {capture:true, passive:true, signal});
   const endPointer = event => {
@@ -181,13 +181,13 @@ export function mountOfficialAlbumUpload() {
   };
   window.addEventListener('pointerup', endPointer, {passive:true, signal});
   window.addEventListener('pointercancel', endPointer, {passive:true, signal});
-  heading.addEventListener('keydown', event => {
+  toolbar.addEventListener('keydown', event => {
     if (onButton(event)) keys |= keyBit(event.key);
   }, {capture:true, signal});
   window.addEventListener('keyup', event => {
     if (keyBit(event.key)) { keys &= ~keyBit(event.key); schedule(); }
   }, {signal});
-  heading.addEventListener('focusout', schedule, {signal});
+  toolbar.addEventListener('focusout', schedule, {signal});
   window.addEventListener('blur', () => {
     pointer = null;
     keys = 0;
@@ -205,14 +205,14 @@ export function mountOfficialAlbumUpload() {
   document.addEventListener('visibilitychange', schedule, {signal});
   for (const mode of options) mode.addEventListener('change', schedule);
   const watch = new MutationObserver(() => { followPaint(); schedule(); });
-  watch.observe(heading, {subtree:true, attributes:true, attributeFilter:['disabled','aria-busy','data-glass-ready']});
+  watch.observe(toolbar, {subtree:true, attributes:true, attributeFilter:['disabled','aria-busy','data-glass-ready']});
   const view = new IntersectionObserver(entries => {
     near = entries.some(entry => entry.isIntersecting);
     schedule();
   });
-  view.observe(heading);
+  view.observe(toolbar);
 
   const dispose = () => { stopping = true; schedule(); };
-  installed.set(heading, dispose);
+  installed.set(toolbar, dispose);
   return dispose;
 }

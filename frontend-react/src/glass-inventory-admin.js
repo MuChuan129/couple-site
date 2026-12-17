@@ -104,6 +104,9 @@ export const adminGlassInventory = Object.freeze([
   native('admin-event-delete', '#eventsTable button[data-event]', 'GlassButton',
     'Keep delegated id and SpaceConfirm, row deletion semantics, live message and #pageTitle fallback.'),
 
+  native('admin-wheel-theme','#wheelAdminName','Input','Keep existing admin-only form, label and validation.'),
+  native('admin-wheel-prompt','#wheelAdminPrompt','Textarea','One source for wheel wording; no duplication or DOM sampling.'),
+  native('admin-wheel-dialog','dialog#wheelAdminEditor','GlassDialog','Native modal, focus return and Escape stay with the admin component.'),
   native('admin-confirm-dialog', 'dialog#siteConfirmDialog', 'GlassDialog',
     'Preserve existing native dialog, SpaceConfirm lifecycle, title and description, cancel-first focus, busy rejection, Escape, error text and fallback focus.',
     'Do not create a second modal/focus trap or use the official clear backdrop over the admin workspace; tint/CSS on the existing dialog only.'),

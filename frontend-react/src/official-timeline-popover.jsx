@@ -1,17 +1,18 @@
 
-import {useEffect,useLayoutEffect,useRef,useState} from 'react';
+import {useContext,useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {createPortal,flushSync} from 'react-dom';
 import {createRoot} from 'react-dom/client';
 import {
   GlassPopover,GlassPopoverTrigger,GlassPopoverContent,GlassPopoverTitle,GlassPopoverClose
 } from './vendor/liquid-glass/glass-popover';
+import {GlassPopupAnchor,GlassPopupContext} from './vendor/liquid-glass/glass-popup';
 import {getGlassEngine,prepareAlbumGlassEngine} from './vendor/liquid-glass/engine';
 
 const installed=new WeakSet();
 const symbol=(id)=><svg className="site-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><use href={'#site-'+id}/></svg>;
 
 
-function keepTimelineInView(panel){
+function keepTimelineInView(panel,editTarget){
   let x=0,y=0,frame=0,height=0,layoutTimer=0;
   const viewport=window.visualViewport;
   const margin=12;
@@ -40,7 +41,7 @@ function keepTimelineInView(panel){
   const onScroll=event=>{if(!(event.target instanceof Node)||!panel.contains(event.target))afterLayout();};
   const boundary=new IntersectionObserver(afterLayout,{threshold:[0,.85,1]});
   boundary.observe(panel);
-  const trigger=document.getElementById('addEvent');
+  const trigger=editTarget||document.getElementById('addEvent');
   if(trigger)boundary.observe(trigger);
   const resize=new ResizeObserver(next);
   const position=new MutationObserver(next);
@@ -59,7 +60,7 @@ function keepTimelineInView(panel){
   };
 }
 
-function TimelineEditorSlot({form}){
+function TimelineEditorSlot({form,editTarget}){
   const slot=useRef(null);
   useLayoutEffect(()=>{
     const parent=form.parentNode,after=form.nextSibling;
@@ -67,35 +68,62 @@ function TimelineEditorSlot({form}){
     if(!host||!parent)return;
     host.append(form);
     const panel=host.closest('#eventPopover');
-    const stop=panel?keepTimelineInView(panel):()=>{};
+    const stop=panel?keepTimelineInView(panel,editTarget):()=>{};
+    // A pencil opens a new portal already open, without a second trigger.
+    const focus=editTarget?requestAnimationFrame(()=>{
+      if(panel?.matches('[data-open]')&&!form.contains(document.activeElement))
+        form.querySelector('#eventTitleNew')?.focus({preventScroll:true});
+    }):0;
     return ()=>{
+      cancelAnimationFrame(focus);
       stop();
       if(after?.parentNode===parent)parent.insertBefore(form,after);
       else parent.append(form);
     };
-  },[form]);
+  },[form,editTarget]);
   return <div ref={slot} data-event-editor-slot=""/>;
 }
 
+function EditorOpticalAnchor({target}){
+  const popup=useContext(GlassPopupContext);
+  if(!popup)return null;
+  const layer=<GlassPopupAnchor popup={popup}/>;
+  return target?createPortal(layer,target):layer;
+}
 function TimelinePopover({form,notify}){
+  const [editTarget,setEditTarget]=useState(null);
+  const activePencil=useRef(null);
   const [open,setOpen]=useState(false);
   const state=useRef({open:false,after:[],fallback:0});
   const err=form.querySelector('#eventError');
   const submit=form.querySelector('button[type=submit]');
-  const closeDone=()=>{
-    if(state.current.open)return;
+  const closeDone=(isEdit=Boolean(activePencil.current))=>{
+    if(state.current.open||isEdit!==Boolean(activePencil.current))return;
     clearTimeout(state.current.fallback);
+    const target=activePencil.current;
+    if(target){
+      activePencil.current=null;
+      target.setAttribute('aria-expanded','false');target.removeAttribute('aria-controls');
+      form.dispatchEvent(new Event('couple:timeline-edit-closed'));
+      setEditTarget(null);
+      requestAnimationFrame(()=>{if(target.isConnected&&!state.current.open)target.focus({preventScroll:true});});
+    }
     notify(false);
     const when=state.current.after.splice(0);
     when.forEach(done=>done());
   };
-  function change(next,details,confirmed=false){
+  function change(next,details,confirmed=false,pencil=null){
     if(next===state.current.open)return;
     if(!next&&submit?.disabled&&!confirmed){details?.cancel?.();return;}
     if(next){
       clearTimeout(state.current.fallback);
       const previous=state.current.after.splice(0);previous.forEach(done=>done());
-      form.reset();if(err)err.textContent='';
+      if(!pencil){
+        const previous=activePencil.current;
+        if(previous){previous.setAttribute('aria-expanded','false');previous.removeAttribute('aria-controls');activePencil.current=null;setEditTarget(null);}
+        form.dispatchEvent(new Event('couple:timeline-add'));
+      }
+      if(err)err.textContent='';
       notify(true);
     }else{
       clearTimeout(state.current.fallback);
@@ -110,35 +138,56 @@ function TimelinePopover({form,notify}){
       event.detail.waitFor(new Promise(resolve=>state.current.after.push(resolve)));
       change(false,null,true);
     };
+    const edit=event=>{
+      const trigger=event.detail?.trigger;
+      if(event.target!==form||!(trigger instanceof HTMLButtonElement)||!trigger.isConnected||state.current.open||form.hasAttribute('aria-busy'))return;
+      event.preventDefault();
+      const previous=activePencil.current;
+      if(previous&&previous!==trigger){previous.setAttribute('aria-expanded','false');previous.removeAttribute('aria-controls');}
+      trigger.setAttribute('aria-expanded','true');trigger.setAttribute('aria-controls','eventPopover');
+      activePencil.current=trigger;
+      setEditTarget(trigger);
+      change(true,null,false,trigger);
+    };
     const hideForOtherSection=()=>{if(state.current.open)change(false,null);};
     form.addEventListener('couple:timeline-dismiss',dismiss);
+    form.addEventListener('couple:timeline-edit-open',edit);
     window.addEventListener('hashchange',hideForOtherSection);
     return ()=>{
       clearTimeout(state.current.fallback);
       state.current.after.splice(0).forEach(done=>done());
       form.removeEventListener('couple:timeline-dismiss',dismiss);
+      form.removeEventListener('couple:timeline-edit-open',edit);
       window.removeEventListener('hashchange',hideForOtherSection);
     };
   },[form]);
-  return (
-    <GlassPopover modal from="top" open={open} onOpenChange={change} onOpenChangeComplete={isOpen=>{if(!isOpen)closeDone()}}>
-      <GlassPopoverTrigger id="addEvent" type="button" className="space-button primary timeline-glass-trigger"
-        data-event-popover-trigger="">
-        {symbol('plus')}{'添加纪念日'}
+  function editorSurface(target){
+    return <GlassPopoverContent id="eventPopover" className="timeline-glass-surface" over="edge" side="top" align="end"
+      sideOffset={-44} collisionPadding={12} initialFocus="#eventTitleNew" anchor={target||undefined}
+      finalFocus={target||"#addEvent"}>
+      <div className="timeline-glass-heading">
+        <GlassPopoverTitle>{target?'\u7f16\u8f91\u7eaa\u5ff5\u65e5':'\u6dfb\u52a0\u7eaa\u5ff5\u65e5'}</GlassPopoverTitle>
+        <GlassPopoverClose type="button" data-event-popover-close="" className="timeline-glass-close" aria-label="\u5173\u95ed\u7eaa\u5ff5\u65e5\u8868\u5355">
+          {symbol('x')}
+        </GlassPopoverClose>
+      </div>
+      <TimelineEditorSlot form={form} editTarget={target}/>
+    </GlassPopoverContent>;
+  }
+  // Keep the original Add lens mounted and independently closed while editing.
+  return <>
+    <GlassPopover modal from="top" open={open&&!editTarget} onOpenChange={change} onOpenChangeComplete={isOpen=>{if(!isOpen)closeDone(false)}}>
+      <GlassPopoverTrigger id="addEvent" type="button" className="space-button primary timeline-glass-trigger" data-event-popover-trigger="">
+        {symbol('plus')}{'\u6dfb\u52a0\u7eaa\u5ff5\u65e5'}
       </GlassPopoverTrigger>
-      <GlassPopoverContent id="eventPopover" className="timeline-glass-surface" over="edge" side="top" align="end" sideOffset={-44} collisionPadding={12}
-        initialFocus="#eventTitleNew" finalFocus="#addEvent">
-        <div className="timeline-glass-heading">
-          <GlassPopoverTitle>添加纪念日</GlassPopoverTitle>
-          <GlassPopoverClose type="button" data-event-popover-close="" className="timeline-glass-close"
-            aria-label="关闭纪念日表单">
-            {symbol('x')}
-          </GlassPopoverClose>
-        </div>
-        <TimelineEditorSlot form={form}/>
-      </GlassPopoverContent>
+      {!editTarget&&editorSurface(null)}
     </GlassPopover>
-  );
+    {editTarget&&<GlassPopover modal from="top" open={open} onOpenChange={change}
+      onOpenChangeComplete={isOpen=>{if(!isOpen)closeDone(true)}}>
+      <EditorOpticalAnchor target={editTarget}/>
+      {editorSurface(editTarget)}
+    </GlassPopover>}
+  </>;
 }
 
 export function mountOfficialTimelinePopover(){

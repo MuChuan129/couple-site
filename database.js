@@ -166,6 +166,7 @@ function mapUser(row) {
     salt: row.salt,
     hash: row.password_hash,
     gender: row.gender || null,
+    publicId: accountIds.get(row.id),
   };
 }
 
@@ -234,10 +235,13 @@ function findUserByUsername(username) {
 }
 
 function addUser(user) {
-  db.prepare(`
+  inTransaction(() => {
+    db.prepare(`
     INSERT INTO users (id, username, display_name, role, active, salt, password_hash)
     VALUES (?, ?, ?, ?, ?, ?, ?)
   `).run(user.id, user.username, user.displayName, user.role, user.active ? 1 : 0, user.salt, user.hash);
+    accountIds.allocate(user.id);
+  });
   return getUserById(user.id);
 }
 
@@ -270,13 +274,26 @@ function setUserAvatar(id,file) {
 
 function getPairIdentity(id) {
   return db.prepare(`
-    SELECT u.id,u.username,u.display_name AS name,u.active,u.gender
+    SELECT u.id,u.username,u.display_name AS name,u.active,u.gender,x.code AS publicId
     FROM pairs p
     JOIN users me ON me.id=? AND me.active=1
     JOIN users u ON u.id=CASE WHEN p.a=me.id THEN p.b ELSE p.a END
+    JOIN public_account_ids x ON x.owner=u.id AND x.retired=0
     WHERE (p.a=me.id OR p.b=me.id) AND u.active=1
       AND me.gender IN ('male','female') AND u.gender IN ('male','female') AND me.gender<>u.gender
   `).get(id) || null;
+}
+
+function getArcadePair(id){
+  const rows=db.prepare(`
+    SELECT p.id,peer.id AS other,me.gender
+    FROM pairs p JOIN users me ON me.id=? AND me.active=1
+    JOIN users peer ON peer.id=CASE WHEN p.a=me.id THEN p.b ELSE p.a END AND peer.active=1
+    WHERE (p.a=me.id OR p.b=me.id) AND me.gender IN ('male','female') AND peer.gender IN ('male','female')
+      AND me.gender<>peer.gender LIMIT 2
+  `).all(id);
+  if(rows.length!==1)return null;
+  return db.prepare('SELECT count(*) AS n FROM pairs WHERE a=? OR b=?').get(rows[0].other,rows[0].other).n===1?rows[0]:null;
 }
 
 function changeOwnProfile(id,changes) {
@@ -318,6 +335,13 @@ function addAnniversary(item) {
   return item;
 }
 
+function updateAnniversary(id, {title,date,note}) {
+  const row=db.prepare(
+    'UPDATE anniversaries SET title=?,date=?,note=? WHERE id=? RETURNING id,title,date,note'
+  ).get(title,date,note,id);
+  return row ? mapAnniversary(row) : null;
+}
+
 function deleteAnniversary(id) {
   return db.prepare('DELETE FROM anniversaries WHERE id = ?').run(id).changes > 0;
 }
@@ -345,6 +369,7 @@ function deletePhoto(id) {
 }
 
 migrateLegacyJsonOnce();
+const accountIds = require('./account-ids').initializeAccountIds(db,inTransaction);
 
 // Only explicitly listed columns may appear in results, metadata or searches.
 const visibleTables = new Map([
@@ -391,12 +416,16 @@ function browseDatabase(params) {
   return { tables, columns, rows, total, pages, page };
 }
 
-const together = require('./together')(db, inTransaction);
+const together = require('./together')(db, inTransaction,{accountIds});
 const heroMessages = require('./hero-messages')(db, inTransaction);
 
 module.exports = {
   together,
   heroMessages,
+  matchThreeLeaderboard: require('./match-three-leaderboard')(db),
+  diary: require('./diary')(db,inTransaction),
+  travelChecklist: require('./travel-checklist')(db,inTransaction),
+  coupleWheel: require('./couple-wheel')(db,inTransaction),
   browseDatabase,
   DATA_DIR,
   MEDIA_DIR,
@@ -415,9 +444,11 @@ module.exports = {
   getUserAvatar,
   setUserAvatar,
   getPairIdentity,
+  getArcadePair,
   changeOwnProfile,
   readState,
   addAnniversary,
+  updateAnniversary,
   deleteAnniversary,
   getPhoto,
   addPhoto,

@@ -851,7 +851,7 @@ const altchaRun=process.argv.includes('--altcha'),altchaStaged=process.argv.incl
 const aa=name=>process.argv.find(a=>a.startsWith('--'+name+'='))?.split('=')[1];
 const qaAssets=new Map([
  ['/',['index.html','check-altcha-html.html','index']],['/space.css',['space.css','check-altcha-css.css','css']],
- ['/motion.js',['motion.js',null,'motion']],['/together.js',['together.js',null,'together']],
+ ['/motion.js',['motion.js',null,'motion']],['/together.js',['together.js',null,'together']],['/diary.js',['diary.js',null,null]],
  ['/album-glass.js',['album-glass.js','check-altcha-glass.js','bundle']],['/lake.svg',['lake.svg',null,null]],
  ['/login-altcha.js',['login-altcha.js','check-altcha-verifier.js','adapter']],
  ['/altcha-local.js',['altcha-local.js','check-altcha-widget.js','official']],
@@ -1020,6 +1020,17 @@ async function qaAltchaSuccess(browser,a,c){
   assert.ok(f.steps.indexOf('accepted')<f.steps.indexOf('state')&&f.steps.indexOf('accepted')<f.steps.indexOf('me'));
   if(c.reduced||c.forced)await seeNoLoginTransition(p,'Accessibility successful direct home');
   else assert.deepEqual(await p.evaluate(()=>window.__qaLoginSweep.events.map(x=>[x.active,x.secretCleared])),[[true,true],[false,true]]);
+  const landing=p.locator('#siteSubtitle');
+  assert.equal(await landing.evaluate(el=>getComputedStyle(el).outlineStyle),'none','Arrival focus must not outline the decorative heading');
+  assert.equal(await landing.getAttribute('data-login-arrival-focus'),'');
+  await p.keyboard.press('Tab');
+  assert.equal(await landing.getAttribute('data-login-arrival-focus'),null,'Heading blur clears the arrival-only marker');
+  const tabbed=await p.evaluate(()=>{const f=document.activeElement;return [f.matches('button, a[href], summary, input'),f.matches(':focus-visible'),getComputedStyle(f).outlineStyle,getComputedStyle(f).outlineWidth]});
+  assert.ok(tabbed[0]&&tabbed[1]&&tabbed[2]!=='none'&&parseFloat(tabbed[3])>=1,JSON.stringify(tabbed));
+  const home=p.locator('.space-nav a[href="#overview"]');
+  await home.press('Enter');
+  await p.waitForURL(/#overview$/);
+  assert.equal(await p.locator('#overview').isVisible(),true);
   console.log('PASS',c.official?'official signed synthetic challenge':'mock interface challenge',qaGetWidth(c),'one submit, true double auth gate, direct homepage');
  }finally{await f.end()}
 }
@@ -1079,6 +1090,7 @@ async function qaAltchaMatrix(browser){
  const a=await qaStatic(),only=aa('altcha-only');
  if(!only||only==='official')await qaAltchaSuccess(browser,a,{width:390,official:true,reduced:true});
  if(!only||only==='success'){
+   await qaAltchaSuccess(browser,a,{width:1280});
    await qaAltchaSuccess(browser,a,{width:1280,mouse:true});
    await qaAltchaSuccess(browser,a,{width:320,forced:true,hash:'#profile'});
  }

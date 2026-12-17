@@ -41,7 +41,7 @@ function fixture(t) {
   const together=createTogether(db,transaction,{clock,autoPrune:false});
   const act=(actor,action,extra={})=>together(actor,{pair:together(actor).pair,action,...extra});
   const pair=(a,b)=>{
-    act(a,'invite',{username:usernames[b]});
+    act(a,'invite',{publicId:together(b).me.publicId});
     act(b,'accept',{username:usernames[a]});
     return together(a).pair;
   };
@@ -255,7 +255,7 @@ test('真实 HTTP 并发只产生一次提示和领取；匿名、其他关联�
   }
   const act=(id,pair,action,extra={})=>ok(id,ENDPOINT,{action,pair,...extra});
   async function pair(a,b) {
-    await act(a,null,'invite',{username:usernames[b]});
+    await act(a,null,'invite',{publicId:(await ok(b,ENDPOINT)).me.publicId});
     return (await act(b,null,'accept',{username:usernames[a]})).pair;
   }
   for(const [actor,,,,gender] of actorRows) await ok(actor,'/api/profile',{gender},'PATCH');

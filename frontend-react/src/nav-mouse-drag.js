@@ -2,12 +2,13 @@
 // Native anchor clicks, modifiers, keyboard and all touch gestures remain native.
 export function bindNavigationDrag(root, {available, follow, release}) {
   let session, blockUntil = 0;
-  const links=()=>Array.from(root.children).filter(node=>node instanceof HTMLAnchorElement && node.hash && node.parentElement===root);
+  const selector=root.hasAttribute('data-album-mode-picker')?'button[data-album-mode]':'a[href^="#"]';
+  const links=()=>Array.from(root.children).filter(node=>node.matches(selector));
   const modified=e=>e.ctrlKey||e.metaKey||e.shiftKey||e.altKey;
   const here=(e, r=root.getBoundingClientRect())=>({x:e.clientX-r.left, y:e.clientY-r.top});
   const inside=(e, r=root.getBoundingClientRect())=>e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom;
   const atPoint = e => {
-    const hit=root.ownerDocument.elementFromPoint(e.clientX,e.clientY)?.closest('a[href]');
+    const hit=root.ownerDocument.elementFromPoint(e.clientX,e.clientY)?.closest(selector);
     return links().includes(hit) ? hit : null;
   };
   function onClick(e) {
@@ -20,7 +21,7 @@ export function bindNavigationDrag(root, {available, follow, release}) {
     if(session)return;
     blockUntil=0;
     if(!e.isTrusted||!e.isPrimary||e.pointerType!=='mouse'||e.button!==0||modified(e)||!available())return;
-    const anchor=e.target instanceof Element ? e.target.closest('a[href]') : null;
+    const anchor=e.target instanceof Element ? e.target.closest(selector) : null;
     if(!anchor || !links().includes(anchor))return;
     session={id:e.pointerId, origin:here(e), sx:e.clientX, sy:e.clientY, dragging:false};
     window.addEventListener('pointermove',onMove,{passive:false});
@@ -55,7 +56,7 @@ export function bindNavigationDrag(root, {available, follow, release}) {
     // A fresh physical pointerdown clears this guard even within this interval.
     blockUntil=performance.now()+280;
     const hit=commit&&e&&inside(e) ? atPoint(e) : null;
-    const destination=hit&&!hit.hasAttribute('aria-current')&&!modified(e) ? hit : null;
+    const destination=hit&&!hit.hasAttribute('aria-current')&&hit.getAttribute('aria-pressed')!=='true'&&!modified(e) ? hit : null;
     release(destination);
     try{if(root.hasPointerCapture(last.id)) root.releasePointerCapture(last.id);}catch{}
     if(destination&&destination.isConnected){

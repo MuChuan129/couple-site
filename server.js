@@ -4,12 +4,28 @@ const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 const store = require('./database');
+let matchThree,arcadeOnline;
+function arcadeApi(){
+  return arcadeOnline??=require('./arcade-online').createArcadeOnline({
+    pairFor:user=>store.getArcadePair(user),
+    sessionValid:({userId,sessionId})=>{const item=sessions.get(sessionId);return item?.userId===userId&&item.expires>Date.now();},
+    createGame:async()=>{const {createArcade}=await import('./public/arcade-engine.js');return createArcade({mode:'local'});},
+  });
+}
+function matchThreeApi(){return matchThree ??= require('./match-three').createMatchThree(store.matchThreeLeaderboard);}
 
 const ROOT = __dirname;
 const MEDIA = store.MEDIA_DIR;
 const PORT = Number(process.env.COUPLE_PORT || 3010);
 const sessions = new Map();
 const PRESENCE_LEASE_MS = 30_000;
+
+function dropSession(id) {
+  const slot=sessions.get(id);
+  sessions.delete(id);
+  if(slot)try{store.together?.endActivity?.(slot);}catch(error){console.error('Could not close activity lease:',error.code||error.name);}
+  if(slot)arcadeOnline?.recheck();
+}
 
 function clearPairPresence(pair) {
   for (const item of sessions.values()) if (item.presence?.pair === pair) delete item.presence;
@@ -27,14 +43,27 @@ function onlineInPair(pair, now, mine, other) {
 const loginAltcha = require('./login-altcha').createLoginAltcha();
 const MAX_LOGIN_BODY = 8 * 1024;
 
+// Caddy terminates TLS before the loopback HTTP listener. Pin an operator-supplied
+// canonical origin instead of using client-supplied proxy headers as authority.
+const PUBLIC_LOGIN_ORIGIN = (() => {
+  const value = process.env.COUPLE_PUBLIC_ORIGIN;
+  if (!value) return null;
+  const u = new URL(value);
+  if (u.protocol !== 'https:' || value !== u.origin) {
+    throw new Error('COUPLE_PUBLIC_ORIGIN must be a canonical HTTPS origin');
+  }
+  return u;
+})();
+
 function loginSource(req) {
   const site = req.headers['sec-fetch-site'];
   if (site !== undefined && site !== 'same-origin' && site !== 'none') return null;
   const host = req.headers.host;
   if (typeof host !== 'string' || host.length > 255 || !/^[a-z0-9.\[\]:-]+$/i.test(host)) return null;
-  const protocol = req.socket.encrypted ? 'https:' : 'http:';
+  const protocol = PUBLIC_LOGIN_ORIGIN ? 'https:' : (req.socket.encrypted ? 'https:' : 'http:');
   let expected;
   try { expected = new URL(protocol + '//' + host).origin; } catch { return null; }
+  if (PUBLIC_LOGIN_ORIGIN && expected !== PUBLIC_LOGIN_ORIGIN.origin) return null;
   if (req.headers.origin !== undefined && req.headers.origin !== expected) return null;
   // No forwarded address or forwarded scheme is trusted on the local listener.
   return (req.socket.remoteAddress || 'unknown') + '\0' + expected;
@@ -42,8 +71,43 @@ function loginSource(req) {
 const assets = new Map([
   ['/space.css', 'text/css'], ['/together.js', 'text/javascript'],
   ['/motion.js', 'text/javascript'], ['/lake.svg', 'image/svg+xml'],
+  ['/match-three.js', 'text/javascript'], ['/match-three.css', 'text/css'],
+  ['/diary.js', 'text/javascript'], ['/diary.css', 'text/css'],
+  ['/travel-checklist.js', 'text/javascript'], ['/travel-checklist.css', 'text/css'],
+  ['/travel-checklist-manage.js', 'text/javascript'], ['/travel-checklist-manage.css', 'text/css'],
+  ['/travel-note-gestures.js', 'text/javascript'],
+  ['/arcade-engine.js', 'text/javascript'], ['/arcade.js', 'text/javascript'], ['/arcade.css', 'text/css'], ['/arcade-rig.js','text/javascript'], ['/arcade-sprites.js','text/javascript'],
   ['/album-glass.js', 'text/javascript'],
   ['/login-altcha.js', 'text/javascript'], ['/altcha-local.js', 'text/javascript'],
+]);
+// Public game-shell code and original, non-personal wheel backgrounds. Exact files only.
+const gameShellAssets = new Map([
+  ['/couple-wheel.js','text/javascript; charset=utf-8'], ['/couple-wheel.css','text/css; charset=utf-8'],
+  ['/admin-couple-wheel.js','text/javascript; charset=utf-8'],
+  ['/mobile-games.js','text/javascript; charset=utf-8'], ['/mobile-games.css','text/css; charset=utf-8'],
+  ['/couple-wheel-art/neon.webp','image/webp'], ['/couple-wheel-art/castle.webp','image/webp'],
+  ['/couple-wheel-art/dream.webp','image/webp'], ['/couple-wheel-art/mint.webp','image/webp'],
+]);
+// Derived fighter portraits contain personal likenesses and live in ignored private data.
+const arcadeArt = new Map([
+  ['/arcade-art/fighter-rose.webp','fighter-rose.webp'],
+  ['/arcade-art/fighter-blue.webp','fighter-blue.webp'],
+  ['/arcade-art/qq-poses.webp','qq-poses.webp'],
+  ['/arcade-art/zhou-poses.webp','zhou-poses.webp'],
+]);
+// The home geometry and all of its loaders are private; no wildcard static root.
+const playFiles = new Map([
+  ['/api/home-game/WalkHome.glb','data/home-game/WalkHome.glb'],
+  ['/api/home-game/Cat.glb','data/home-game/Cat.glb'],
+  ['/api/home-game/HomeQiuqiu.glb','data/home-game/HomeQiuqiu.glb'],
+  ['/api/home-game/WalkHomeSun.glb','data/home-game/WalkHomeSun.glb'],
+  ['/api/home-game/home-daylight.mjs','public/home-daylight.mjs'],
+  ['/api/home-game/home-play.mjs','public/home-play.mjs'],
+  ['/api/home-game/home-walk.mjs','public/home-walk.mjs'],
+  ['/api/home-game/three.module.min.js','node_modules/three/build/three.module.min.js'],
+  ['/api/home-game/three.core.min.js','node_modules/three/build/three.core.min.js'],
+  ['/api/home-game/loaders/GLTFLoader.js','node_modules/three/examples/jsm/loaders/GLTFLoader.js'],
+  ['/api/home-game/utils/BufferGeometryUtils.js','node_modules/three/examples/jsm/utils/BufferGeometryUtils.js'],
 ]);
 // Base64 adds about one third to an upload. Keep this above the 30 MB media limit.
 const MAX_BODY = 42 * 1024 * 1024;
@@ -63,13 +127,23 @@ function readBody(req, maxBytes=MAX_BODY) {
     req.on('error', reject);
   });
 }
+function sameOriginWrite(req) {
+  const fetchSite=req.headers['sec-fetch-site'], origin=req.headers.origin;
+  if(fetchSite!==undefined&&fetchSite!=='same-origin'&&fetchSite!=='none')return false;
+  if(origin===undefined)return true;
+  try {
+    const source=new URL(origin);
+    return ['https:','http:'].includes(source.protocol)&&source.host===req.headers.host&&
+      !source.username&&!source.password&&source.origin===origin;
+  } catch {return false;}
+}
 function passwordRecord(password) { const salt = crypto.randomBytes(16).toString('hex'); return { salt, hash: crypto.scryptSync(password, salt, 64).toString('hex') }; }
 function cookie(res, value, maxAge) { res.setHeader('Set-Cookie', `couple_session=${value}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=${maxAge}`); }
 function session(req) {
   const raw = (req.headers.cookie || '').split(';').map(s => s.trim()).find(s => s.startsWith('couple_session='));
   const id = raw?.slice('couple_session='.length);
   const item = id && sessions.get(id);
-  if (!item || item.expires < Date.now()) { if (id) sessions.delete(id); return null; }
+  if (!item || item.expires < Date.now()) { if (id) dropSession(id); return null; }
   item.expires = Date.now() + 12 * 60 * 60 * 1000;
   return id;
 }
@@ -87,7 +161,7 @@ function mimeFromBytes(buf) {
 function fail(res, error) { json(res, error.status || 500, { error: error.status ? error.message : '服务器暂时无法处理请求' }); }
 
 function publicProfile(user) {
-  return { id:user.id, username:user.username, displayName:user.displayName, role:user.role, gender:user.gender, avatarUrl:avatarUrl(user.id) };
+  return { id:user.id, username:user.username, displayName:user.displayName, role:user.role, gender:user.gender, publicId:user.publicId, avatarUrl:avatarUrl(user.id) };
 }
 function avatarUrl(id) {
   const file = store.getUserAvatar(id);
@@ -197,7 +271,7 @@ function saveProfile(req,res,body) {
   if (!saved) return json(res,401,{error:'请先登录'});
   if(sensitive) {
     const keep=session(req);
-    for(const [sid,item] of sessions) if(item.userId===user.id && sid!==keep) sessions.delete(sid);
+    for(const [sid,item] of sessions) if(item.userId===user.id && sid!==keep) dropSession(sid);
   }
   return json(res,200,publicProfile(saved));
 }
@@ -272,9 +346,53 @@ function updateHeroFile(bytes, mime) {
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://localhost');
+    if (req.method === 'GET' && gameShellAssets.has(url.pathname)) {
+      const type=gameShellAssets.get(url.pathname);
+      const file=path.join(ROOT,'public',url.pathname.slice(1));
+      let fileHandle;
+      try {
+        fileHandle=await fs.promises.open(file,'r');
+        const meta=await fileHandle.stat();
+        let readable=meta.isFile();
+        if(readable&&type==='image/webp'){
+          const header=Buffer.alloc(16);
+          readable=(await fileHandle.read(header,0,header.length,0)).bytesRead===header.length&&
+            mimeFromBytes(header)==='image/webp'&&['VP8 ','VP8L','VP8X'].includes(header.toString('ascii',12,16));
+        }
+        if(!readable){await fileHandle.close();return json(res,404,{error:'没有找到这个游戏资源'});}
+        const stream=fileHandle.createReadStream({start:0});
+        stream.on('error',()=>res.destroy());
+        res.on('close',()=>stream.destroy());
+        res.writeHead(200,{'Content-Type':type,'Content-Length':meta.size,'Cache-Control':'no-cache',
+          'X-Content-Type-Options':'nosniff','Cross-Origin-Resource-Policy':'same-origin'});
+        return stream.pipe(res);
+      }catch(error){
+        if(fileHandle)await fileHandle.close().catch(()=>{});
+        if(['ENOENT','ENOTDIR','EISDIR'].includes(error.code))return json(res,404,{error:'没有找到这个游戏资源'});
+        throw error;
+      }
+    }
     if (req.method === 'GET' && assets.has(url.pathname)) {
       res.writeHead(200, { 'Content-Type': assets.get(url.pathname) + '; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' });
       return fs.createReadStream(path.join(ROOT, 'public', url.pathname.slice(1))).pipe(res);
+    }
+
+    if (['GET','HEAD'].includes(req.method) && url.pathname === '/__layout-preview') {
+      const host=String(req.headers.host||'').toLowerCase();
+      const remote=String(req.socket.remoteAddress||'');
+      const proxied=Object.keys(req.headers).some(k=>k==='forwarded'||k==='x-real-ip'||k.startsWith('x-forwarded-'));
+      const fetchSite=req.headers['sec-fetch-site'];
+      const local=/^(?:localhost|127\.0\.0\.1|\[::1\]):3010$/.test(host)&&
+        ['127.0.0.1','::1','::ffff:127.0.0.1'].includes(remote)&&!proxied&&
+        (!fetchSite||fetchSite==='same-origin'||fetchSite==='none');
+      if(!local)return json(res,404,{error:'没有找到这个页面'});
+      res.writeHead(200,{
+        'Content-Type':'text/html; charset=utf-8','Cache-Control':'private, no-store','Referrer-Policy':'same-origin',
+        'X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','X-Layout-Preview':'iphone15pro',
+        'Content-Security-Policy':"default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; frame-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+      });
+      if(req.method==='HEAD')return res.end();
+      return fs.createReadStream(path.join(ROOT,'public','layout-preview.html')).pipe(res);
     }
     if (req.method === 'GET' && url.pathname === '/health') return json(res, 200, { ok: true });
     if (req.method === 'GET' && url.pathname === '/api/site-logo') {
@@ -325,14 +443,126 @@ const server = http.createServer(async (req, res) => {
       const candidate = crypto.scryptSync(String(body.password || ''), salt, 64).toString('hex');
       if (!user?.active || !safeEqual(candidate, user.hash)) return json(res,401,{error:'账号或暗号不正确'});
       const replaced = session(req);
-      if (replaced) sessions.delete(replaced);
+      if (replaced) dropSession(replaced);
       const sessionId = crypto.randomBytes(32).toString('hex');
       sessions.set(sessionId, { userId: user.id, expires: Date.now() + 12 * 60 * 60 * 1000 });
       cookie(res, sessionId, 12 * 60 * 60);
       return json(res, 200, { ok: true });
     }
-    if (req.method === 'POST' && url.pathname === '/api/logout') { const id = session(req); if (id) sessions.delete(id); cookie(res, '', 0); return json(res, 200, { ok: true }); }
+    if (req.method === 'POST' && url.pathname === '/api/logout') { const id = session(req); if (id) dropSession(id); cookie(res, '', 0); return json(res, 200, { ok: true }); }
     if (!isAuthed(req)) return json(res, 401, { error: '请先登录' });
+    if (url.pathname.startsWith('/api/arcade/')) {
+      const action=url.pathname.slice('/api/arcade/'.length);
+      const user=currentUser(req),sid=session(req);
+      if(!user||!sid)return json(res,401,{error:'请先登录'});
+      if(!sameOriginWrite(req))return json(res,403,{error:'不能跨站访问联机'});
+      const actor={userId:user.id,sessionId:sid};
+      if(req.method==='GET'&&action==='state')return json(res,200,arcadeApi().state(actor,{passive:url.searchParams.get('passive')==='1'}));
+      if(req.method==='GET'&&action==='events'){
+        if(!/\btext\/event-stream\b/i.test(req.headers.accept||''))return json(res,406,{error:'需要事件流请求'});
+        const open=()=>{if(!res.headersSent)res.writeHead(200,{'Content-Type':'text/event-stream; charset=utf-8',
+          'Cache-Control':'private, no-store','Connection':'keep-alive','X-Accel-Buffering':'no','X-Content-Type-Options':'nosniff',
+          'Cross-Origin-Resource-Policy':'same-origin',Vary:'Cookie'});};
+        const detach=arcadeApi().subscribe(actor,{
+          write:state=>{open();return !res.destroyed&&res.write('event: state\ndata: '+JSON.stringify(state)+'\n\n');},
+          keep:()=>!res.destroyed&&res.write(': keepalive\n\n'),
+          close:()=>res.end(),
+        });
+        res.once('close',detach);return;
+      }
+      if(req.method!=='POST'||!['invite','accept','decline','cancel','input','leave'].includes(action))
+        return json(res,404,{error:'没有这个联机接口'});
+      if(!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']||''))return json(res,415,{error:'请用 JSON 提交联机操作'});
+      const limit=1024;
+      if(Number(req.headers['content-length'])>limit)return json(res,413,{error:'联机操作太大'},{Connection:'close'});
+      const data=await readBody(req,limit);
+      if(session(req)!==sid||currentUser(req)?.id!==user.id)return json(res,401,{error:'请先登录'});
+      return json(res,200,await arcadeApi().act(actor,action,data));
+    }
+    if (url.pathname.startsWith('/api/match-three/')) {
+      if (req.method==='GET' && url.pathname==='/api/match-three/leaderboard') {
+        const minutes=url.searchParams.getAll('duration');
+        const duration=minutes.length===1&&/^(3|5|10)$/.test(minutes[0])?Number(minutes[0]):null;
+        return json(res,200,matchThreeApi().leaderboard(duration));
+      }
+      if(req.method==='GET' && url.pathname==='/api/match-three/current')return json(res,200,matchThreeApi().current(currentUser(req).id));
+      if (req.method==='POST' && ['/api/match-three/start','/api/match-three/move','/api/match-three/finish'].includes(url.pathname)) {
+        if(!sameOriginWrite(req))return json(res,403,{error:'不接受跨站游戏请求'});
+        if (!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']||''))return json(res,415,{error:'请用 JSON 提交游戏请求'});
+        if (Number(req.headers['content-length'])>1024)return json(res,413,{error:'游戏请求内容太长'},{Connection:'close'});
+        const body=await readBody(req,1024);
+        const viewer=currentUser(req);
+        if(!viewer)return json(res,401,{error:'请先登录'});
+        const operation=url.pathname.slice('/api/match-three/'.length);
+        return json(res,200,matchThreeApi()[operation](viewer.id,body));
+      }
+      return json(res,404,{error:'没有这个游戏接口'});
+    }
+    if(url.pathname.startsWith('/api/diary/')){
+      const viewer=currentUser(req), diary=store.diary;
+      if(!viewer)return json(res,401,{error:'请先登录'});
+      const action=url.pathname.slice('/api/diary/'.length);
+      const method=req.method;
+      const params=url.searchParams;
+      if(method==='GET'&&action==='calendar')return json(res,200,diary.calendar(viewer.id,params.get('month')));
+      if(method==='GET'&&action==='entry')return json(res,200,diary.entry(viewer.id,params.get('date'),params.get('side')));
+      const writes=(method==='PUT'&&action==='entry')||
+        (method==='DELETE'&&['entry','comments','annotations'].includes(action))||
+        (method==='POST'&&['comments','annotations','reactions'].includes(action));
+      if(!writes)return json(res,404,{error:'没有这个日记接口'});
+      if(!sameOriginWrite(req))return json(res,403,{error:'不接受跨站日记请求'});
+      if(method==='DELETE')return json(res,200,action==='entry'?diary.remove(viewer.id,params.get('date')):
+        diary.removeNote(viewer.id,action==='comments'?'comment':'annotation',params.get('id')));
+      if(!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']||''))return json(res,415,{error:'请用 JSON 提交日记'});
+      const limit=32*1024;
+      if(Number(req.headers['content-length'])>limit)return json(res,413,{error:'日记请求内容太长'},{Connection:'close'});
+      const body=await readBody(req,limit), current=currentUser(req);
+      if(current?.id!==viewer.id)return json(res,401,{error:'请先登录'});
+      return json(res,200,method==='PUT'?diary.save(current.id,body):
+        action==='reactions'?diary.react(current.id,body):diary.addNote(current.id,action==='comments'?'comment':'annotation',body));
+    }
+    if (req.method==='GET' && arcadeArt.has(url.pathname) && req.url.split('?')[0]===url.pathname) {
+      const file=path.join(ROOT,'data','arcade-art',arcadeArt.get(url.pathname));
+      let handle;
+      try {
+        const resolved=await fs.promises.realpath(file);
+        if(path.relative(file,resolved)!=='')return json(res,404,{error:'角色图片尚未准备好'});
+        handle=await fs.promises.open(file,'r');
+        const facts=await handle.stat();
+        const bytes=Buffer.alloc(16);
+        const image=facts.isFile()&&facts.size>=20&&
+          (await handle.read(bytes,0,bytes.length,0)).bytesRead===bytes.length&&
+          mimeFromBytes(bytes)==='image/webp'&&['VP8 ','VP8L','VP8X'].includes(bytes.toString('ascii',12,16));
+        if(!image){await handle.close();return json(res,404,{error:'角色图片尚未准备好'});}
+        if(!currentUser(req)){await handle.close();return json(res,401,{error:'请先登录'});}
+        const stream=handle.createReadStream({start:0});
+        stream.on('error',()=>res.destroy());
+        res.on('close',()=>stream.destroy());
+        res.writeHead(200,{'Content-Type':'image/webp','Content-Length':facts.size,'Cache-Control':'private, no-store',
+          'X-Content-Type-Options':'nosniff','Cross-Origin-Resource-Policy':'same-origin',Vary:'Cookie'});
+        return stream.pipe(res);
+      }catch(error){
+        if(handle)await handle.close().catch(()=>{});
+        if(['ENOENT','ENOTDIR','EISDIR'].includes(error.code))return json(res,404,{error:'角色图片尚未准备好'});
+        throw error;
+      }
+    }
+    if (req.method === 'GET' && playFiles.has(url.pathname)) {
+      const file = path.join(ROOT, playFiles.get(url.pathname));
+      const type = file.endsWith('.glb') ? 'model/gltf-binary' : 'text/javascript; charset=utf-8';
+      let handle;
+      try { handle = await fs.promises.open(file, 'r'); }
+      catch (error) {
+        if (error.code === 'ENOENT') return json(res,404,{error:'本地场景还没有准备好'});
+        throw error;
+      }
+      const stream = handle.createReadStream();
+      stream.on('error', () => res.destroy());
+      res.on('close', () => stream.destroy());
+      res.writeHead(200, { 'Content-Type':type, 'Cache-Control':'private, no-store',
+        'X-Content-Type-Options':'nosniff', 'Cross-Origin-Resource-Policy':'same-origin', Vary:'Cookie' });
+      return stream.pipe(res);
+    }
     if (url.pathname === '/api/danmaku' && ['GET','POST'].includes(req.method)) {
       if (req.method==='GET') return json(res,200,store.heroMessages.list(currentUser(req).id));
       if (Number(req.headers['content-length'])>4096) return json(res,413,{error:'弹幕请求内容太长'});
@@ -379,27 +609,64 @@ const server = http.createServer(async (req, res) => {
       res.writeHead(200, { 'Content-Type': mime, 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff', Vary: 'Cookie' });
       return stream.pipe(res);
     }
+    if(url.pathname==='/api/couple-wheel'){
+      if(req.method!=='GET')return json(res,405,{error:'游戏端只读'},{Allow:'GET'});
+      if(!sameOriginWrite(req))return json(res,403,{error:'不能跨站访问转盘'});
+      return json(res,200,store.coupleWheel.player(),{'Cache-Control':'private, no-store','Cross-Origin-Resource-Policy':'same-origin',Vary:'Cookie'});
+    }
+    if (url.pathname === '/api/travel-checklist' && ['GET', 'POST'].includes(req.method)) {
+      const sid = session(req);
+      const actor = currentUser(req);
+      if (!sid || !actor) return json(res,401,{error:'请先登录'});
+      if (!sameOriginWrite(req)) return json(res,403,{error:'不能跨站访问旅行清单'});
+      let body;
+      if(req.method==='POST'){
+        if(!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']||''))return json(res,415,{error:'请用 JSON 提交清单操作'});
+        const limit=32*1024;
+        if(Number(req.headers['content-length'])>limit)return json(res,413,{error:'清单请求内容过大'},{Connection:'close'});
+        body=await readBody(req,limit);
+        if(session(req)!==sid||currentUser(req)?.id!==actor.id)return json(res,401,{error:'请先登录'});
+      }
+      const privateHeaders={'Cache-Control':'private, no-store','Cross-Origin-Resource-Policy':'same-origin',Vary:'Cookie'};
+      try {
+        const view=req.method==='POST'?store.travelChecklist.mutate(actor.id,body):store.travelChecklist.read(actor.id);
+        view.me={...view.me,avatarUrl:avatarUrl(actor.id)};
+        if(view.partner)view.partner={...view.partner,avatarUrl:avatarUrl(view.partner.id)};
+        return json(res,200,view,privateHeaders);
+      } catch(error) {
+        if(!error.status)throw error;
+        const extras=error.code==='travel-delete-confirmation'?{confirmToken:error.confirmToken,noteCount:error.noteCount}:{};
+        return json(res,error.status,{error:error.message,...(error.code?{code:error.code}:{}),...extras},privateHeaders);
+      }
+    }
     if (url.pathname === '/api/together' && ['GET', 'POST'].includes(req.method)) {
-      const body = req.method === 'POST' ? await readBody(req) : undefined;
       const id = session(req);
       const actorSession = id && sessions.get(id);
       const user = actorSession && store.getUserById(actorSession.userId);
       if (!user?.active) return json(res, 401, { error: '请先登录' });
+      if (req.method==='POST' && !sameOriginWrite(req)) return json(res,403,{error:'不能跨站发送邀请或修改配对'});
+      const togetherLimit=32*1024;
+      if(req.method==='POST'&&Number(req.headers['content-length'])>togetherLimit)return json(res,413,{error:'请求内容过大'},{Connection:'close'});
+      const body = req.method === 'POST' ? await readBody(req,togetherLimit) : undefined;
+      if (req.method==='POST' && currentUser(req)?.id!==user.id) return json(res,401,{error:'请先登录'});
       const pulse = body?.action === 'pulse';
       if (pulse && body.expectedUserId !== user.id) {
         return json(res,409,{error:'登录账号已变化，请刷新后重试',code:'presence-session-changed'});
       }
-      const view=store.together(user.id, body, url.searchParams.get('view'));
+      const view=store.together(user.id, body, url.searchParams.get('view'),actorSession);
       view.me={...view.me,id:user.id,avatarUrl:avatarUrl(user.id)};
       const partner=view.partner?.active && store.getPairIdentity(user.id);
       if(partner) view.partner={...partner,avatarUrl:avatarUrl(partner.id)};
       else view.partner=view.partner || null;
+      if(body?.action==='unlink')arcadeOnline?.recheck();
       if (body?.pair && (body.action === 'unlink' || (body.action === 'presence' && body.on === false))) {
         clearPairPresence(body.pair);
       }
       const allowed = Boolean(view.mutual && view.pair && partner?.id);
       const now = Date.now();
-      if (pulse && allowed) actorSession.presence = { pair:view.pair, until:now + PRESENCE_LEASE_MS };
+      if(body?.action==='activityConsent'&&body.on===false&&view.pair)
+        for(const slot of sessions.values())if(slot.activityLog?.pair===view.pair)slot.activityLog.last=null;
+      if (pulse && body.activity?.visible!==false && allowed) actorSession.presence = { pair:view.pair, until:now + PRESENCE_LEASE_MS };
       if (!allowed && view.pair) clearPairPresence(view.pair);
       // Visits remain the shared history; only a live authenticated session
       // can contribute to its and the header's current online indicator.
@@ -412,6 +679,26 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'GET' && url.pathname === '/api/me') { const u = currentUser(req); return json(res, 200, publicProfile(u)); }
     if (url.pathname.startsWith('/api/admin/')) {
       if (!isAdmin(req)) return json(res, 403, { error: '只有管理员可以使用后台' });
+      if(url.pathname==='/api/admin/couple-wheel'){
+        const headers={'Cache-Control':'private, no-store','Cross-Origin-Resource-Policy':'same-origin',Vary:'Cookie'};
+        if(!sameOriginWrite(req))return json(res,403,{error:'不能跨站管理转盘'},headers);
+        if(req.method==='GET')return json(res,200,store.coupleWheel.admin(),headers);
+        if(req.method!=='POST')return json(res,405,{error:'没有这个转盘操作'},{...headers,Allow:'GET, POST'});
+        if(!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']||''))return json(res,415,{error:'请用 JSON 提交转盘编辑'},headers);
+        const sid=session(req), admin=currentUser(req);
+        const limit=16*1024;
+        if(Number(req.headers['content-length'])>limit)return json(res,413,{error:'转盘请求内容过大'},{...headers,Connection:'close'});
+        const body=await readBody(req,limit);
+        const current=currentUser(req);
+        if(!sid||session(req)!==sid||!current||current.id!==admin?.id)return json(res,401,{error:'请先登录'},headers);
+        if(current.role!=='admin')return json(res,403,{error:'只有管理员可以使用后台'},headers);
+        try{
+          return json(res,200,store.coupleWheel.change(body),headers);
+        }catch(error){
+          if(!error.status)throw error;
+          return json(res,error.status,{error:error.message,...(error.code?{code:error.code}:{})},headers);
+        }
+      }
       if (req.method === 'GET' && url.pathname === '/api/admin/database') {
         return json(res, 200, store.browseDatabase(url.searchParams));
       }
@@ -458,7 +745,7 @@ const server = http.createServer(async (req, res) => {
         if (!/^[a-z0-9_-]{3,32}$/.test(username)) return json(res, 400, { error: '账号使用 3–32 位英文字母、数字、下划线或短横线' });
         if (password.length < 6) return json(res, 400, { error: '初始暗号至少 6 位' });
         if (store.findUserByUsername(username)) return json(res, 409, { error: '这个账号已存在' });
-        const auth = passwordRecord(password); const user = { id: crypto.randomUUID(), username, displayName, role: 'user', active: true, ...auth }; store.addUser(user); return json(res, 201, { id: user.id, username, displayName, role: user.role, active: user.active });
+        const auth = passwordRecord(password); const user = { id: crypto.randomUUID(), username, displayName, role: 'user', active: true, ...auth }; const saved=store.addUser(user); return json(res, 201, { id: user.id, username, displayName, role: user.role, active: user.active, publicId:saved.publicId });
       }
       const match = /^\/api\/admin\/users\/([^/]+)$/.exec(url.pathname);
       if (match && req.method === 'PATCH') {
@@ -467,7 +754,7 @@ const server = http.createServer(async (req, res) => {
         if (typeof body.active === 'boolean') updates.active = body.active;
         if (body.displayName !== undefined) updates.displayName = String(body.displayName).trim().slice(0, 60);
         if (body.password !== undefined) { const password = String(body.password); if (password.length < 6) return json(res, 400, { error: '新暗号至少 6 位' }); Object.assign(updates, passwordRecord(password)); }
-        const updated = store.updateUser(user.id, updates); if (!updated.active) for (const [sid, item] of sessions) if (item.userId === user.id) sessions.delete(sid);
+        const updated = store.updateUser(user.id, updates); if (!updated.active) for (const [sid, item] of sessions) if (item.userId === user.id) dropSession(sid);
         return json(res, 200, { id: updated.id, username: updated.username, displayName: updated.displayName, role: updated.role, active: updated.active });
       }
       if (match && req.method === 'DELETE') {
@@ -476,7 +763,7 @@ const server = http.createServer(async (req, res) => {
         const avatar=store.getUserAvatar(user.id);
         store.deleteUser(user.id);
         if (avatar) { try { fs.unlinkSync(path.join(MEDIA,avatar)); } catch {} }
-        for (const [sid, item] of sessions) if (item.userId === user.id) sessions.delete(sid); return json(res, 200, { ok: true });
+        for (const [sid, item] of sessions) if (item.userId === user.id) dropSession(sid); return json(res, 200, { ok: true });
       }
       if (req.method === 'PATCH' && url.pathname === '/api/admin/settings') {
         const body = await readBody(req);
@@ -494,6 +781,29 @@ const server = http.createServer(async (req, res) => {
       const body = await readBody(req); const title = String(body.title || '').trim().slice(0, 80); const date = String(body.date || ''); const note = String(body.note || '').trim().slice(0, 300);
       if (!title || !/^\d{4}-\d\d-\d\d$/.test(date) || Number.isNaN(Date.parse(date))) return json(res, 400, { error: '请填写名称和有效日期' });
       const item = { id: crypto.randomUUID(), title, date, note }; store.addAnniversary(item); return json(res, 201, item);
+    }
+    const anniversaryRoute=req.method==='PATCH' && /^\/api\/anniversaries\/([^/]+)$/.exec(url.pathname);
+    if (anniversaryRoute) {
+      if(!sameOriginWrite(req))return json(res,403,{error:'不能跨站编辑纪念日'});
+      let id;
+      try{id=decodeURIComponent(anniversaryRoute[1]);}
+      catch{return json(res,400,{error:'纪念日编号无效'});}
+      if(!id||id.length>256||/[\x00-\x1f\x7f/\\]/.test(id))return json(res,400,{error:'纪念日编号无效'});
+      if(!/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']||''))return json(res,415,{error:'请用 JSON 提交纪念日'});
+      const limit=8192, actor=currentUser(req), sid=session(req);
+      if(Number(req.headers['content-length'])>limit)return json(res,413,{error:'纪念日内容太大'},{Connection:'close'});
+      const body=await readBody(req,limit);
+      if(!actor||!sid||session(req)!==sid||currentUser(req)?.id!==actor.id)return json(res,401,{error:'请先登录'});
+      if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).length!==3||
+        !['title','date','note'].every(key=>Object.hasOwn(body,key)&&typeof body[key]==='string'))
+        return json(res,400,{error:'请填写名称、日期与备注'});
+      const title=body.title.trim(),date=body.date,note=body.note.trim();
+      const time=/^\d{4}-\d{2}-\d{2}$/.test(date)&&!date.startsWith('0000')?Date.parse(date+'T00:00:00Z'):NaN;
+      if(!title||title.length>80||/[\x00-\x1f\x7f]/.test(title)||note.length>300||
+        /[\x00-\x08\x0b-\x0c\x0e-\x1f\x7f]/.test(note)||!Number.isFinite(time)||new Date(time).toISOString().slice(0,10)!==date)
+        return json(res,400,{error:'请填写有效日期，名称最多 80 字，备注最多 300 字'});
+      const updated=store.updateAnniversary(id,{title,date,note});
+      return updated?json(res,200,updated):json(res,404,{error:'该纪念日不存在或已删除'});
     }
     if (req.method === 'DELETE' && url.pathname.startsWith('/api/anniversaries/')) {
       const id = url.pathname.split('/').pop(); store.deleteAnniversary(id); return json(res, 200, { ok: true });
@@ -547,4 +857,12 @@ const server = http.createServer(async (req, res) => {
     return json(res, 404, { error: '没有找到这个页面' });
   } catch (error) { if (!res.headersSent) fail(res, error); else res.destroy(); }
 });
+const settleTimedMatchThree=()=>{
+  try{store.matchThreeLeaderboard.settleExpired(Date.now());}
+  catch(error){console.error('Timed match-three settlement:',error.code||error.name);}
+};
+settleTimedMatchThree();
+const timedMatchThreeTimer=setInterval(settleTimedMatchThree,5000);
+timedMatchThreeTimer.unref();
+server.once('close',()=>{clearInterval(timedMatchThreeTimer);arcadeOnline?.close();});
 server.listen(PORT, '127.0.0.1', () => console.log(`Couple site listening on 127.0.0.1:${PORT}`));

@@ -1,6 +1,6 @@
 {
   "name": "couple-private-space",
-  "version": "1.0.0",
+  "version": "2.0.1",
   "private": true,
   "description": "Private couple website with a small admin CMS",
   "main": "server.js",
@@ -23,6 +23,7 @@
     "playwright": "^1.66.0"
   },
   "dependencies": {
-    "altcha-lib": "2.10.0"
+    "altcha-lib": "2.10.0",
+    "three": "0.180.0"
   }
 }

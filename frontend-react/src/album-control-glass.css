@@ -1,0 +1,40 @@
+#app #memories [data-album-gallery-controls] > button{position:relative;isolation:isolate;border-radius:999px;min-block-size:42px;color:var(--deep);background:rgb(255 255 255/.38);border-color:rgb(82 105 94/.26);box-shadow:inset 0 1px 0 rgb(255 255 255/.80),0 2px 5px rgb(45 54 47/.10);backdrop-filter:blur(4px)}
+#app #memories [data-album-gallery-controls] > button[data-space-delete]{color:var(--deep)}
+#app #memories [data-album-gallery-controls] > button[data-glass-ready]{color:var(--deep)}
+#app #memories[data-album-view=ink] [data-album-gallery-controls] > [data-album-gallery-step]:not([data-glass-ready]){background:rgb(255 255 255/.72)}
+@media (forced-colors:active){
+ #app #memories [data-album-gallery-controls] > button{background:ButtonFace;color:ButtonText;border:1px solid ButtonText}
+}
+#app .space-tools > label[hidden],.album-basic-select-slot[hidden]{display:none!important}
+.album-basic-select{display:flex;width:auto;align-items:center;gap:8px;color:var(--deep,#2a443d);font-size:.9rem}
+.album-basic-select [role=combobox]{display:flex;position:relative;isolation:isolate;align-items:center;justify-content:space-between;gap:.65rem;min-inline-size:6.75rem;min-block-size:42px;padding:0 .75rem;background:rgb(255 255 255/.65);border:1px solid rgb(82 105 94/.29);border-radius:999px;color:inherit;text-align:start;white-space:nowrap;cursor:pointer}
+.album-basic-select [role=combobox] > svg{height:14px;width:14px;flex:none}
+.album-basic-select [role=combobox]:focus-visible{outline:2px solid #52796e;outline-offset:2px}
+[data-album-basic-popup]{isolation:isolate;min-inline-size:var(--anchor-width,8rem);padding:5px;border-radius:19px;background:#f9f7ef;color:#2c4941;box-shadow:0 6px 20px #122e212a;z-index:82}
+[data-album-basic-popup] [role=listbox]{max-block-size:min(18rem,48dvh);overflow-y:auto;outline:none;border-radius:14px}
+[data-album-basic-popup] [role=option]{position:relative;display:flex;align-items:center;min-block-size:40px;padding:0 .65rem;border-radius:13px;white-space:nowrap;cursor:pointer;outline:none}
+[data-album-basic-popup] [role=option][data-highlighted]{background:#52796e20}
+[data-album-basic-popup] [role=option][data-selected]{font-weight:650}
+[data-album-basic-popup] [role=option][data-disabled]{opacity:.45;cursor:default}@media(max-width:560px){
+ #app #memories{overflow-x:clip}
+ #app #memories [data-album-gallery-controls]{contain:inline-size}
+ #app .album-basic-select-slot{overflow:clip;overflow-clip-margin:4px}
+}
+/* Keep the persistent trigger from showing a second tinted rim under the moving glass. */
+.album-basic-select [role=combobox]:is([aria-expanded=true],[data-popup-open],[data-glass-morphing]){border-color:transparent;transition-property:none}
+.album-basic-select [role=combobox]:is([aria-expanded=true],[data-popup-open],[data-glass-morphing]):focus-visible{outline-color:#61584e}
+[data-album-basic-popup][data-glass-popup]{border-color:transparent;outline:none}
+[data-album-basic-popup][data-glass-popup] [role=listbox],
+[data-album-basic-popup][data-glass-popup] [role=option]:not([data-disabled]){opacity:1}
+[data-album-basic-popup][data-glass-popup] [role=listbox]{filter:none}
+[data-album-basic-popup][data-glass-popup] [role=option]{translate:none}
+/* Travel uses the same official trigger/list; no second renderer or capture surface. */
+.travel-select-field > select[hidden],.ui-select-slot--travel[hidden]{display:none!important;}
+.ui-select-slot--travel,.ui-select-slot--travel .ui-select--travel{inline-size:100%;min-inline-size:0;}
+.ui-select--travel>[id$="-label"]{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
+.ui-select--travel [role=combobox]{inline-size:100%;min-inline-size:0;min-block-size:44px;box-sizing:border-box;color:var(--control-rose-ink,#69374c);background-color:var(--control-rose-tint,#fcf0f5);border-color:var(--control-rose-edge,#bc8ea1);}
+.ui-select--travel [role=combobox] > span:not([aria-hidden]){overflow:hidden;text-overflow:ellipsis;}
+.ui-select--travel [role=combobox]:focus-visible{outline-color:var(--control-rose-focus,#8b4e68);}
+[data-travel-basic-popup]{color:var(--control-rose-ink,#69374c);background-color:#fff9fb;}
+[data-travel-basic-popup] [role=option][data-highlighted]{background:#efcddd;}
+[data-travel-basic-popup] [role=option]{min-block-size:44px;}

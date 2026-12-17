@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const { chromium } = require('playwright');
 const createTogether = require('../together');
 const origin = 'http://localhost:3010';
-const staticAssets = new Set(['/', '/space.css', '/motion.js', '/together.js', '/lake.svg','/confirm.js','/confirm.css']);
+const staticAssets = new Set(['/', '/space.css', '/motion.js', '/together.js', '/lake.svg','/confirm.js','/confirm.css','/diary.js','/album-glass.js']);
 
 function pairFixture(paired, {aliceGender='female', bobGender='male',clock=Date.now}={}) {
   const storage = new DatabaseSync(':memory:');
@@ -23,7 +23,7 @@ function pairFixture(paired, {aliceGender='female', bobGender='male',clock=Date.
   },{clock});
   if(paired){
     const act=(id,action,username)=>together(id,{pair:together(id).pair,action,username});
-    act('alice-id','invite','bob'); act('bob-id','accept','alice');
+    together('alice-id',{pair:null,action:'invite',publicId:together('bob-id').me.publicId}); act('bob-id','accept','alice');
   }
   return {together,storage};
 }
@@ -68,15 +68,11 @@ async function setup(browser,width,paired,options={}) {
   ).get(options.actor||'alice-id');
   const user={id,username,displayName,gender,role:options.role||'member',
     avatarUrl:options.avatar?'/api/profile/avatar/'+id+'?v=fixture':null};
+  if(options.publicId!=null)user.publicId=options.publicId;
   let failure=null;
   const logs=[], errors=[], extra={loggedOut:false};
   page.on('pageerror',e=>errors.push(e.message));
-  const avatarBytes=await page.evaluate(()=>{
-    const c=document.createElement('canvas');c.width=32;c.height=32;
-    const ctx=c.getContext('2d');ctx.fillStyle='#ce4f78';ctx.fillRect(0,0,32,32);
-    return c.toDataURL().split(',')[1];
-  });
-  const png=Buffer.from(avatarBytes,'base64');
+  const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAIAAAD8GO2jAAAAKklEQVR4nGM4519BU8QwasGoBaMWjFowasGoBaMWjFowasGoBaMWDBULAOPAVFvPF4q8AAAAAElFTkSuQmCC','base64');
   await page.route('**/*',async route=>{
     const req=route.request(),url=new URL(req.url()),path=url.pathname,method=req.method();
     if(url.origin!==origin){errors.push('Unexpected cross-origin URL: '+url.origin);return route.abort();}
@@ -122,6 +118,7 @@ async function setup(browser,width,paired,options={}) {
       }
       if(path==='/api/profile'&&method==='GET')return respond(user);
       if(path==='/api/profile'&&method==='PATCH'){
+        if(extra.holdProfilePatch)await extra.holdProfilePatch;
         const sensitive=Object.hasOwn(body,'username')||Object.hasOwn(body,'newPassword');
         if(sensitive&&body.currentPassword!=='synthetic-current')return respond({error:'模拟：当前暗号不正确'},403);
         if(body.displayName)user.displayName=body.displayName.trim();
@@ -180,7 +177,7 @@ async function openApp(page) {
 
 
 async function showIdentityMenu(page,method='keyboard') {
-  const panel=page.locator('details#accountIdentity'), opener=page.locator('#accountIdentityToggle');
+  const panel=page.locator('details#accountIdentity'), opener=page.locator('#accountMoodTrigger');
   await opener.waitFor();
   if(!await panel.evaluate(el=>el.open)){
     if(method==='pointer')await opener.click();
@@ -192,7 +189,6 @@ async function showIdentityMenu(page,method='keyboard') {
 }
 
 async function navigateProfile(page) {
-  await showIdentityMenu(page);
   await page.locator('#profileEntry').press('Enter');
   await page.locator('section#profile').waitFor();
   await page.waitForFunction(()=>document.querySelector('#accountIdentity')?.open===false);
@@ -241,46 +237,116 @@ async function assertEditableSelection(page,field,replacement) {
 }
 
 
-async function assertProfile(fixture) {
-  const {page,user,logs,png,fail}=fixture;
+async function assertProfile(fixture, expectedPair) {
+  const {page,user,logs,png,fail,extra}=fixture;
   const profile=page.locator('section#profile');
   const home=page.locator('#spaceHome'), get=id=>profile.locator('#'+id);
   fail('/api/profile','GET',503,'模拟：暂时无法读取资料');
   await navigateProfile(page);
   await profile.getByText('模拟：暂时无法读取资料',{exact:true}).waitFor();
-  assert.ok(await get('profileGrid').isHidden(),'Failed profile load may not expose stale inputs');
+  assert.ok(await get('profileSummary').isHidden(),'Failed profile load may not expose stale summary');
   await get('profileRetry').press('Enter');
   assert.equal(new URL(page.url()).hash,'#profile');
   assert.ok(await home.isHidden());
   const nickname=get('profileDisplayName'), username=get('profileUsername'), current=get('profileCurrentPassword'), replacement=get('profileNewPassword');
+  await get('profileSummary').waitFor();
+  assert.ok(await page.locator('#spaceHeader').isHidden());
+  const edge=await profile.evaluate(el=>{
+    const a=getComputedStyle(el,'::before'), b=getComputedStyle(el,'::after');
+    return {wide:innerWidth>=720, a:a.content,b:b.content,width:a.width,height:parseFloat(a.height),pointer:a.pointerEvents,
+      symmetric:a.right===b.left, thin:a.backgroundSize.includes('1px'), overflow:document.documentElement.scrollWidth>innerWidth};
+  });
+  assert.equal(edge.overflow,false);
+  if(edge.wide)assert.ok(edge.a!=='none'&&edge.b!=='none'&&edge.width==='5px'&&edge.height>500&&edge.pointer==='none'&&edge.symmetric&&edge.thin);
+  else assert.deepEqual([edge.a,edge.b],['none','none']);
+  const back=profile.getByRole('link',{name:'返回首页'});
+  assert.equal(await back.textContent(),'');
+  assert.equal(await back.locator('use').getAttribute('href'),'#site-left');
+  const [arrowRect,headingRect]=await Promise.all([back.boundingBox(),get('profileTitle').boundingBox()]);
+  assert.ok(arrowRect.height>=44&&arrowRect.width>=44&&arrowRect.y+arrowRect.height<headingRect.y);
+  await get('profileTitle').focus();
+  await page.keyboard.press('Shift+Tab');
+  assert.ok(await back.evaluate(el=>el===document.activeElement));
+  await page.reload({waitUntil:'domcontentloaded',timeout:18000});
+  await get('profileSummary').waitFor();
+  assert.equal(new URL(page.url()).hash,'#profile');
+  assert.ok(await page.locator('#spaceHeader').isHidden());
+  assert.deepEqual(await profile.locator('.profile-property-list > div:not([hidden]) dt').allTextContents(),
+    ['头像','登录账号','昵称','性别',...(user.publicId!=null?['我的 ID']:[])]);
+  assert.ok(await profile.locator('.profile-property-list').evaluate(el=>{
+    const r=el.getBoundingClientRect(), edit=document.querySelector('#profileEdit').getBoundingClientRect();
+    const rows=[...el.children].filter(child=>!child.hidden).map(child=>child.getBoundingClientRect());
+    return Math.abs(edit.left-r.left)<2 && rows.every((row,i)=>row.width===rows[0].width && (!i||row.top>=rows[i-1].bottom-1));
+  }));
+  await get('profileGrid').waitFor({state:'hidden'});
+  assert.equal(await get('profileSummaryNickname').textContent(),'旧昵称');
+  assert.equal(await profile.locator('input:visible, select:visible').count(),0);
+  await get('profileEdit').press('Enter');
+  await get('profileGrid').waitFor();
+  assert.ok(await get('profileEditDialog').evaluate(el=>{const r=el.getBoundingClientRect();return r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight;}));
   await page.waitForFunction(()=>document.querySelector('#profileUsername')?.value==='alice');
   assert.equal(await nickname.inputValue(),'旧昵称');
   assert.equal(await username.inputValue(),user.username);
   assert.equal(await current.getAttribute('type'),'password');
   assert.equal(await replacement.getAttribute('type'),'password');
+  if(user.publicId!=null){
+    await get('profilePublicIdRow').waitFor();assert.equal(await get('profilePublicId').textContent(),String(user.publicId));
+    await page.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async value=>{window.qaCopiedId=value;}}}));
+    await get('profileEditClose').click();
+    await get('profileEditDialog').waitFor({state:'hidden'});
+    await page.locator('#profileCopyPublicId').press('Enter');
+    await get('profileEdit').click();
+    assert.equal(await page.evaluate(()=>window.qaCopiedId),String(user.publicId));
+  }
+  else assert.ok(await get('profilePublicIdRow').isHidden());
 
+  assert.equal(await profile.locator('#profileGrid.profile-sheet').count(),1);
+  assert.equal(await profile.locator('.profile-block').count(),0);
+  const gender=get('profileGender');
+  if(expectedPair)await page.waitForFunction(()=>document.querySelector('#profileGender').disabled);
+  const canEdit=!(await gender.isDisabled());
+  if(typeof expectedPair==='boolean')assert.equal(canEdit,!expectedPair);
+  let nextGender=null;
+  if(canEdit){nextGender=(await gender.inputValue())==='male'?'female':'male';await gender.selectOption(nextGender);}
+  else assert.match(await get('profileGenderHelp').textContent(),/不能更改/);
+  assert.equal(await current.getAttribute('required'),null);
+  assert.equal(await current.isHidden(),true);
+  assert.equal(await profile.locator('#profileGrid button[type=submit]').count(),1);
   await assertEditableSelection(page,nickname,'模拟新昵称');
-  await get('profileSaveDisplay').press('Enter');
+  assert.equal(await get('profileSummaryNickname').textContent(),'旧昵称');
+  let release; extra.holdProfilePatch=new Promise(r=>release=r);
+  try{
+    await get('profileSaveDisplay').press('Enter');
+    await page.waitForFunction(()=>document.querySelector('#profileGrid').getAttribute('aria-busy')==='true');
+    await page.keyboard.press('Escape');
+    assert.equal(await get('profileEditDialog').evaluate(el=>el.open),true);
+    assert.equal(await get('profileSummaryNickname').textContent(),'旧昵称');
+  }finally{release();delete extra.holdProfilePatch;}
   await page.waitForFunction(()=>document.querySelector('#profileSaveDisplay')?.disabled===false);
   assert.equal(user.displayName,'模拟新昵称');
+  assert.equal(await get('profileSummaryNickname').textContent(),'模拟新昵称');
   const display=logs.find(entry=>entry.method==='PATCH'&&entry.path==='/api/profile');
-  assert.deepEqual(display.body,{displayName:'模拟新昵称'});
+  assert.deepEqual(display.body,canEdit?{displayName:'模拟新昵称',gender:nextGender}:{displayName:'模拟新昵称'});
   assert.equal(await username.inputValue(),'alice');
 
   const changesBefore=logs.filter(entry=>entry.method==='PATCH'&&entry.path==='/api/profile').length;
-  await get('profileSaveAccount').press('Enter');
-  await profile.getByText('没有需要保存的登录信息。',{exact:true}).waitFor();
+  await get('profileSaveDisplay').press('Enter');
+  await profile.getByText('资料没有变化。',{exact:true}).waitFor();
   assert.equal(logs.filter(entry=>entry.method==='PATCH'&&entry.path==='/api/profile').length,changesBefore);
   await username.fill('verified-sender');
+  await current.waitFor();
+  assert.equal(await current.evaluate(el=>el.required),true);
+  await get('profileSaveDisplay').press('Enter');
+  assert.equal(logs.filter(entry=>entry.method==='PATCH'&&entry.path==='/api/profile').length,changesBefore);
   await current.fill('synthetic-wrong');
-  await get('profileSaveAccount').press('Enter');
+  await get('profileSaveDisplay').press('Enter');
   await profile.getByText('模拟：当前暗号不正确',{exact:true}).waitFor();
   assert.equal(user.username,'alice','Failed sensitive edits must not change the visible account identity');
   assert.deepEqual(logs.filter(entry=>entry.method==='PATCH'&&entry.path==='/api/profile').at(-1).body,
     {username:'verified-sender',currentPassword:'synthetic-wrong'});
   await username.fill('verified-sender');
   await current.fill('synthetic-current');
-  await get('profileSaveAccount').press('Enter');
+  await get('profileSaveDisplay').press('Enter');
   await page.waitForFunction(()=>document.querySelector('#profileCurrentPassword')?.value==='');
   assert.equal(user.username,'verified-sender');
   assert.deepEqual(logs.filter(entry=>entry.method==='PATCH'&&entry.path==='/api/profile').at(-1).body,
@@ -288,12 +354,20 @@ async function assertProfile(fixture) {
   assert.equal(await username.inputValue(),'verified-sender');
   assert.ok(await page.locator('#login').isHidden(),'Current session remains in use after own account change');
 
+  const shot=process.env.PROFILE_QA_DIR;
+  if(shot){await page.locator('.profile-edit-scroll').evaluate(el=>el.scrollTop=0);await page.screenshot({path:require('node:path').join(shot,'profile-editor-'+page.viewportSize().width+'.png')});}
+  await get('profileAvatarFile').setInputFiles({name:'synthetic.png',mimeType:'image/png',buffer:png});
+  await get('profileAvatarPreview').waitFor().catch(async e=>{throw Error((await get('profileEditStatus').textContent())+' '+e.message);});
+  assert.equal(logs.filter(entry=>entry.method==='POST'&&entry.path==='/api/profile/avatar').length,0);
+  await get('profileDiscardAvatar').press('Enter');
+  await get('profileAvatarPreview').waitFor({state:'hidden'});
+  assert.equal(await get('profileChooseAvatar').evaluate(el=>document.activeElement===el),true);
   fail('/api/profile/avatar','POST',400,'模拟：头像上传失败');
   await get('profileAvatarFile').setInputFiles({name:'synthetic.png',mimeType:'image/png',buffer:png});
   await get('profileSaveAvatar').press('Enter');
   await profile.getByText('模拟：头像上传失败',{exact:true}).waitFor();
   assert.equal(user.avatarUrl,null);
-  await get('profileAvatarFile').setInputFiles({name:'synthetic.png',mimeType:'image/png',buffer:png});
+  await get('profileAvatarPreview').waitFor();
   await get('profileSaveAvatar').press('Enter');
   await get('profileAvatarImage').waitFor();
   await page.waitForFunction(()=>document.querySelector('#profileAvatarImage')?.naturalWidth===32);
@@ -307,9 +381,34 @@ async function assertProfile(fixture) {
   await get('profileAvatarImage').waitFor({state:'hidden'});
   assert.equal(user.avatarUrl,null);
   assert.ok(logs.some(entry=>entry.method==='DELETE'&&entry.path==='/api/profile/avatar'));
-  await page.locator('.space-nav a[href="#overview"]').press('Enter');
+  await nickname.fill('discard-me');
+  await replacement.fill('synthetic-unused');
+  await current.fill('synthetic-secret');
+  await page.keyboard.press('Escape');
+  await page.locator('#siteConfirmAccept').waitFor();
+  await page.locator('#siteConfirmAccept').click();
+  await get('profileEditDialog').waitFor({state:'hidden'});
+  await page.waitForFunction(()=>document.activeElement?.id==='profileEdit');
+  assert.equal(await get('profileSummaryNickname').textContent(),'模拟新昵称');
+  assert.equal(await current.inputValue(),'');
+  if(shot)await page.screenshot({path:require('node:path').join(shot,'profile-summary-'+page.viewportSize().width+'.png'),fullPage:true});
+  await get('profileEdit').click();
+  assert.equal(await nickname.inputValue(),'模拟新昵称');
+  await page.keyboard.press('Escape');
+  await get('profileEditDialog').waitFor({state:'hidden'});
+  await back.press('Enter');
   await home.waitFor();
   assert.ok(await profile.isHidden());
+  await page.locator('#spaceHeader').waitFor();
+  assert.equal(new URL(page.url()).hash,'#overview');
+  await page.goBack();
+  await get('profileSummary').waitFor();
+  assert.equal(new URL(page.url()).hash,'#profile');
+  assert.ok(await page.locator('#spaceHeader').isHidden());
+  await page.goForward();
+  await home.waitFor();
+  await page.locator('#spaceHeader').waitFor();
+  assert.equal(new URL(page.url()).hash,'#overview');
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
 }
 
@@ -582,12 +681,14 @@ async function exerciseUndeclared(browser) {
     await closeDaily(f.page);
 
     await navigateProfile(f.page);
+    await f.page.locator('#profileEdit').press('Enter');
     const select=f.page.locator('#profileGender');
     await select.waitFor();
     await select.selectOption('female');
-    await f.page.locator('#profileSaveGender').press('Enter');
+    await f.page.locator('#profileSaveDisplay').press('Enter');
     await f.page.waitForFunction(()=>/已|成功/.test(document.querySelector('#profileStatus').textContent));
     assert.deepEqual(f.logs.filter(entry=>entry.path==='/api/profile'&&entry.method==='PATCH').at(-1).body,{gender:'female'});
+    await f.page.locator('#profileEditClose').press('Enter');
     await f.page.locator('section#profile a[href="#overview"]').press('Enter');
     await f.page.locator('#spaceHome').waitFor();
     await openDaily(f.page,'period',writePeriod);
@@ -649,7 +750,7 @@ async function waitHeaderText(page,selector,match) {
     new RegExp(source).test(document.querySelector(selector)?.textContent||''),{selector,source:match.source});
 }
 async function clearIdentityMenu(page,via='Escape'){
-  const panel=page.locator('#accountIdentity'),opener=page.locator('#accountIdentityToggle');
+  const panel=page.locator('#accountIdentity'),opener=page.locator('#accountMoodTrigger');
   if(via==='Escape')await page.keyboard.press('Escape');
   else await page.locator('header.space-top').click({position:{x:2,y:6}});
   await page.waitForFunction(()=>document.querySelector('#accountIdentity')?.open===false);
@@ -717,8 +818,8 @@ async function assertMoodArtwork(page,selector,label) {
   const cluster=page.locator(selector);
   await cluster.waitFor();
   assert.ok((await cluster.innerText()).includes(label));
-  const icon=cluster.locator('svg').first();
-  assert.ok(await icon.isVisible(),'The status icon is visible, not a hidden semantic placeholder');
+  const icon=cluster.locator('.self-mood-badge-native svg').first();
+  assert.match(await icon.locator('use').getAttribute('href'),/^#mood-/);
   assert.equal(await icon.getAttribute('aria-hidden'),'true','The readable mood text is the sole accessible description');
 }
 async function recordMood(page,value) {
@@ -830,7 +931,7 @@ const moodSharing=page=>page.locator('button#accountMoodShare');
 async function waitMoodShare(page,pressed,disabled=false){
   await page.waitForFunction(({pressed,disabled})=>{
     const button=document.querySelector('button#accountMoodShare');
-    return button?.getAttribute('aria-pressed')===String(pressed)&&button.disabled===disabled;
+    return button?.getAttribute('aria-checked')===String(pressed)&&button.disabled===disabled;
   },{pressed,disabled});
 }
 async function assertMoodPanelFrame(page) {
@@ -842,11 +943,11 @@ async function assertMoodPanelFrame(page) {
   assert.match(await section.locator('#accountMood legend').textContent(),/选择.*状态/);
   assert.equal((await operation.getByRole('heading',{name:'保存与分享',exact:true}).textContent()).trim(),'保存与分享');
   assert.equal(await section.locator('#accountMoodShare').count(),1,'Only one real share control exists');
-  assert.equal(await button.getAttribute('aria-describedby'),'accountMoodPrivacy');
-  assert.equal(await button.locator('#accountMoodVisibility').count(),1);
+  assert.equal(await button.getAttribute('aria-describedby'),'accountMoodVisibility accountMoodPrivacy');
+  assert.equal(await head.locator('#accountMoodVisibility').count(),1);
   assert.equal(await operation.locator('#accountMoodShare,input[type=checkbox],button[aria-pressed],[role=switch]').count(),0,
     'The old bottom share checkbox and any duplicate toggle are absent');
-  for(const id of ['accountMoodSave','accountMoodPrivacy','accountMoodExpiry','accountMoodStatus','profileEntry'])
+  for(const id of ['accountMoodSave','accountMoodPrivacy','accountMoodExpiry','accountMoodStatus'])
     assert.equal(await operation.locator('#'+id).count(),1);
   assert.equal(await operation.locator('input[name=accountMood][value=""]').count(),1);
   const geom=await section.evaluate(el=>{
@@ -875,7 +976,7 @@ async function checkAccountMood(browser) {
   const mine=()=>shared.together('alice-id'),peer=()=>shared.together('bob-id');
   const share=moodSharing(page);
   let releaseShare;
-  const peerMood=page.locator('#accountPeerMood'),peerOnline=page.locator('#accountPeerOnline');
+  const peerMood=page.locator('#partnerMoodBadge'),peerOnline=page.locator('#accountPeerOnline');
   mockDanmaku(a,true,false);
   try{
     // The partner has a real mock mood, but hasn't allowed the caller to read it.
@@ -897,7 +998,7 @@ async function checkAccountMood(browser) {
     const tired=await moodChoiceText(page,'tired'),happy=await moodChoiceText(page,'happy');
     assert.ok(!(await peerMood.textContent()).includes(tired),'Do not show a partner mood before consent');
     await waitMoodShare(page,false,true);
-    assert.match(await share.innerText(),/仅自己可见/);
+    assert.match(await page.locator('#accountMoodVisibility').innerText(),/仅自己可见/);
     assert.equal(await peerMood.locator('input,button,select').count(),0,'Partner mood is strictly read-only');
     await assertMoodPalette(page);
     assert.equal(ownMoodActions(logs,'mood').length,0,'Moving selection with the keyboard must not send any mood');
@@ -920,8 +1021,9 @@ async function checkAccountMood(browser) {
     const sunny=await assertNavTheme(page,'happy');
     assert.notDeepEqual(sunny.paint,neutral.paint,'Saving a preset changes the whole bar');
     assert.deepEqual(sunny.board,neutral.board);
-    const identityName=await page.locator('#accountIdentityToggle').getAttribute('aria-label');
-    assert.ok(identityName?.includes(user.displayName)&&identityName?.includes(happy));
+    const identityName=await page.locator('#accountMoodTrigger').getAttribute('aria-label');
+    assert.ok(identityName?.includes('我的心情')&&identityName?.includes(happy));
+    assert.ok((await page.locator('#profileEntry').getAttribute('aria-label')).includes(user.displayName));
     assert.deepEqual(ownMoodActions(logs,'mood').at(-1).body,{pair:mine().pair,action:'mood',value:'happy'});
     assert.deepEqual(moodFields(mine().mood),{value:'happy',sharing:false});
     assert.equal(peer().partnerMood,null,'Partner cannot fetch privately saved mood automatically');
@@ -968,8 +1070,8 @@ async function checkAccountMood(browser) {
 
     post('bob-id','moodShare',{on:true,revision:peer().mood.revision});
     await snapshotRefresh(page);
-    await page.waitForFunction(label=>document.querySelector('#accountPeerMood')?.textContent.includes(label),tired);
-    await assertMoodArtwork(page,'#accountPeerMood',tired);
+    await page.waitForFunction(label=>document.querySelector('#partnerMoodBadge')?.textContent.includes(label),tired);
+    await assertMoodArtwork(page,'#partnerMoodBadge',tired);
     assert.deepEqual((await assertNavTheme(page,'happy')).paint,sunny.paint,'Your partner mood must not theme your header');
     const independent=await peerOnline.textContent();
     assert.doesNotMatch(independent.trim(),/^(?:当前)?(?:在线|离线|不在线)$/,
@@ -1031,7 +1133,7 @@ async function checkMoodExpiry(browser) {
   const b=await setup(browser,320,true,{shared,actor:'bob-id',reduced:true});
   const mine=()=>shared.together('alice-id'),other=()=>shared.together('bob-id');
   const share=a.page.locator('#accountMoodShare'),expiryNote=a.page.locator('#accountMoodExpiry');
-  const partner=b.page.locator('#accountPeerMood');
+  const partner=b.page.locator('#partnerMoodBadge');
   mockDanmaku(a,true,false);mockDanmaku(b,true,false);
   try {
     for(const {page} of [a,b]) {
@@ -1057,8 +1159,8 @@ async function checkMoodExpiry(browser) {
     await share.click();
     await waitMoodShare(a.page,true);
     await snapshotRefresh(b.page);
-    await b.page.waitForFunction(value=>document.querySelector('#accountPeerMood')?.textContent.includes(value),study);
-    await assertMoodArtwork(b.page,'#accountPeerMood',study);
+    await b.page.waitForFunction(value=>document.querySelector('#partnerMoodBadge')?.textContent.includes(value),study);
+    await assertMoodArtwork(b.page,'#partnerMoodBadge',study);
     assert.deepEqual((await assertNavTheme(b.page)).paint,neutralB.paint,'A shared partner preset is visible only within the menu');
     assert.equal(await partner.locator('input,button,select').count(),0,'Recipient cannot edit or reshare the sender state');
     const priorRevision=mine().mood.revision;
@@ -1076,7 +1178,7 @@ async function checkMoodExpiry(browser) {
     assert.throws(()=>shared.together('alice-id',{pair:mine().pair,action:'moodShare',on:true,revision:priorRevision}),
       error=>error.status===409,'A stale consent cannot expose the newly saved status');
     await snapshotRefresh(b.page);
-    await b.page.waitForFunction(value=>!document.querySelector('#accountPeerMood')?.textContent.includes(value),study);
+    await b.page.waitForFunction(value=>!document.querySelector('#partnerMoodBadge')?.textContent.includes(value),study);
     await waitMoodShare(a.page,false);
 
     await moodOption(a.page,'custom').click();
@@ -1096,7 +1198,7 @@ async function checkMoodExpiry(browser) {
     assert.equal(await custom.inputValue(),value);
     assert.deepEqual((await assertNavTheme(a.page)).paint,neutralA.paint,'A saved custom status returns the header to its original neutral design');
     assert.match(await expiryNote.textContent(),/有效至/);
-    assert.ok((await a.page.locator('#accountIdentityToggle').getAttribute('aria-label')).includes(value),
+    assert.ok((await a.page.locator('#accountMoodTrigger').getAttribute('aria-label')).includes(value),
       'Keep current status readable for the owner without a visible badge');
     assert.deepEqual(ownMoodActions(a.logs,'mood').at(-1).body,{pair:mine().pair,action:'mood',value:'custom',customText:value});
     const expiry=mine().mood.expiresAt;
@@ -1107,8 +1209,8 @@ async function checkMoodExpiry(browser) {
     await share.click();
     await waitMoodShare(a.page,true);
     await snapshotRefresh(b.page);
-    await b.page.waitForFunction(value=>document.querySelector('#accountPeerMood')?.textContent.includes(value),value);
-    await assertMoodArtwork(b.page,'#accountPeerMood',value);
+    await b.page.waitForFunction(value=>document.querySelector('#partnerMoodBadge')?.textContent.includes(value),value);
+    await assertMoodArtwork(b.page,'#partnerMoodBadge',value);
     assert.equal(await partner.locator('em').count(),0,'A shared custom status remains literal for the recipient');
     await assertNavTheme(b.page);
     await recordMood(b.page,'late');
@@ -1142,8 +1244,8 @@ async function checkMoodExpiry(browser) {
     await Promise.all([a.page.clock.fastForward(225_000),b.page.clock.fastForward(225_000)]);
     await expiryNote.waitFor({state:'hidden'});
     assert.deepEqual((await assertNavTheme(b.page)).paint,neutralB.paint,'The original header must return without a GET at expiry');
-    await b.page.waitForFunction(value=>!document.querySelector('#accountPeerMood')?.textContent.includes(value),value);
-    assert.ok(await b.page.locator('#accountPeerMoodArt').isHidden(),'An expired shared icon must also disappear');
+    await b.page.waitForFunction(value=>!document.querySelector('#partnerMoodBadge')?.textContent.includes(value),value);
+    assert.ok(await b.page.locator('#partnerMoodBadge .self-mood-badge-native svg').isHidden(),'An expired shared icon must also disappear');
     a.extra.pauseTogether=false;b.extra.pauseTogether=false;
     const staleArrives=[a,b].map(f=>f.page.waitForResponse(r=>new URL(r.url()).pathname==='/api/together' && r.ok()));
     await Promise.all([snapshotRefresh(a.page),snapshotRefresh(b.page),...staleArrives]);
@@ -1915,91 +2017,64 @@ async function assertPanelMotion(page,phase){
     'The panel must extend or contract, rather than just change color: '+JSON.stringify(frames));
 }
 async function checkAvatarHover(browser){
-  const shared=pairFixture(true);
-  const d=await setup(browser,1200,true,{shared,avatar:true,actor:'alice-id',reduced:false});
-  const m=await setup(browser,390,true,{shared,avatar:true,actor:'bob-id',reduced:true});
-  for(const f of [d,m]){
-    f.extra.photos=Array.from({length:5},(_,i)=>({id:'fixture-poke-photo-'+i,name:'悬浮合成照片 '+(i+1),
-      mime:'image/png',createdAt:new Date(Date.UTC(2026,3,20-i)).toISOString()}));
+  for(const width of [1280,390,320]){
+    const f=await setup(browser,width,true,{avatar:true,reduced:width===320});
+    const {page,logs}=f;
     mockDanmaku(f,true,false);
-  }
-  const {page}=d,toggle=page.locator('#accountIdentityToggle'),panel=page.locator('#accountIdentity .identity-panel');
-  const details=page.locator('#accountIdentity');
-  const outside=()=>page.mouse.move(1188,180);
-  const book=page.locator('#albumBook'),status=page.locator('#albumPageStatus');
-  try{
-    await openApp(page);
-    assert.ok(await page.evaluate(()=>matchMedia('(hover:hover) and (pointer:fine)').matches));
-    await page.locator('.space-nav a[href="#memories"]').press('Enter');
-    await page.waitForURL(url=>url.hash==='#memories');
-    await page.locator('.album-open').press('Enter');
-    await page.locator('#albumVolume[data-book-shape="open"]:not([aria-busy])').waitFor();
-    await book.press('ArrowRight');
-    await status.filter({hasText:'3–4 / 5'}).waitFor();
-    const before=await status.textContent();
-    for(const theme of ['happy','late']){
-      shared.together('alice-id',{pair:shared.together('alice-id').pair,action:'mood',value:theme});
-      await snapshotRefresh(page);
-      await assertNavTheme(page,theme);
-      await outside();
-      await toggle.hover();
-      await assertPanelMotion(page,'opening');
-      assert.equal(await details.getAttribute('data-identity-mode'),'hover');
-      await waitIdentityPhase(page,'open');
-      await assertSummaryContrast(page);
-      const t=await toggle.boundingBox(),p=await panel.boundingBox();
-      const x=Math.max(t.x,p.x)+Math.min(32,t.width*.35,p.width*.3);
-      await page.mouse.move(x,t.y+t.height-4);
-      for(let i=1;i<=7;i++){
-        await page.mouse.move(x,(t.y+t.height-4)+(p.y+16-(t.y+t.height-4))*i/7);
-        await new Promise(resolve=>setTimeout(resolve,17));
-      }
-      await page.waitForTimeout(240);
-      assert.ok(await details.evaluate(el=>el.open),'Moving from avatar into its panel must not close it');
-      assert.equal(await panel.getAttribute('data-phase'),'open');
-      await outside();
-      await page.waitForTimeout(65);
-      assert.ok(await details.evaluate(el=>el.open),'Brief pointer leave has a grace window');
-      await assertPanelMotion(page,'closing');
-      await panel.waitFor({state:'hidden'});
-      assert.ok(!await details.evaluate(el=>el.open));
-      assert.deepEqual([new URL(page.url()).hash,await status.textContent()],['#memories',before]);
-    }
-    await toggle.hover();await waitIdentityPhase(page,'open');
-    await toggle.click();
-    await page.waitForFunction(()=>document.querySelector('#accountIdentity')?.dataset.identityMode==='pinned');
-    await outside();await page.waitForTimeout(280);
-    assert.ok(await details.evaluate(el=>el.open),'Click pins the panel open even after leaving it');
-    await panel.locator('#profileEntry').focus();
-    await clearIdentityMenu(page);
-    await panel.waitFor({state:'hidden'});
-    await toggle.press('Enter');
-    await waitIdentityPhase(page,'open');
-    assert.equal(await details.getAttribute('data-identity-mode'),'pinned');
-    await clearIdentityMenu(page);
-    assert.equal(await status.textContent(),before);
-
-    await openApp(m.page);
-    const touchAvatar=m.page.locator('#accountIdentityToggle'),touchDetails=m.page.locator('#accountIdentity');
-    assert.ok(!await m.page.evaluate(()=>matchMedia('(hover:hover) and (pointer:fine)').matches));
-    const touch=await m.page.context().newCDPSession(m.page),box=await touchAvatar.boundingBox();
+    const trigger=page.locator('#accountMoodTrigger'), profile=page.locator('#profileEntry');
+    const details=page.locator('#accountIdentity'), panel=page.locator('#accountMoodPanel');
     try{
-      await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:box.x+box.width/2,y:box.y+box.height/2,id:0}]});
-      await m.page.waitForTimeout(85);
-      assert.ok(!await touchDetails.evaluate(el=>el.open),'A touch pointer entering the card cannot hover it open');
-      await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-    }finally{await touch.detach();}
-    await waitIdentityPhase(m.page,'open');
-    assert.equal(await touchDetails.getAttribute('data-identity-mode'),'pinned');
-    await touchAvatar.tap();
-    await m.page.locator('#accountIdentity .identity-panel').waitFor({state:'hidden'});
-    await touchAvatar.press('Enter');
-    await waitIdentityPhase(m.page,'open');
-    await clearIdentityMenu(m.page);
-    console.log('PASS light/dark hover contrast, real expand/retract, menu handoff grace, pointer pin, mobile taps, keyboard and unchanged album position');
-  }finally{await d.finish();await m.finish();shared.storage.close();}
+      await openApp(page);
+      assert.equal(await profile.getAttribute('href'),'#profile');
+      assert.equal(await trigger.getAttribute('aria-expanded'),'false');
+      assert.equal(await panel.locator('a[href="#profile"]').count(),0);
+      const a=await trigger.boundingBox(), b=await profile.boundingBox();
+      assert.ok(a.width>=44&&a.height>=16&&b.width>=44&&b.height>=44&&a.y+a.height/2<b.y+b.height/2);
+      assert.ok(await page.evaluate(()=>['#accountMoodTrigger','#profileEntry'].every(selector=>{const el=document.querySelector(selector),r=el.getBoundingClientRect();return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));})));
+      assert.ok(await page.evaluate(()=>{const r=document.querySelector('#accountIdentityToggle').getBoundingClientRect(),l=document.querySelector('#profileEntry').getBoundingClientRect();return l.right<=r.right+.5;}),'self label must fit within its painted surface');
+      if(process.env.HEADER_QA_DIR){
+        await page.screenshot({path:require('node:path').join(process.env.HEADER_QA_DIR,'header-targets-'+width+'.png'),clip:{x:0,y:0,width,height:120}});
+      }
+      assert.equal(await trigger.evaluate(el=>el.contains(document.getElementById('profileEntry'))),false);
+      if(width===1280){
+        await trigger.hover();await page.waitForTimeout(175);assert.equal(await details.evaluate(el=>el.open),false);
+        await profile.hover();await page.waitForTimeout(175);assert.equal(await details.evaluate(el=>el.open),false);
+        await trigger.click();
+      }else await trigger.tap();
+      await waitIdentityPhase(page,'open');
+      assert.equal(await trigger.getAttribute('aria-expanded'),'true');
+      assert.equal(new URL(page.url()).hash,'');
+      await page.locator('.identity-mood-option[data-mood=happy] input').focus();
+      await clearIdentityMenu(page);
+      assert.equal(await trigger.getAttribute('aria-expanded'),'false');
+      await trigger.press('Enter');
+      await waitIdentityPhase(page,'open');
+      if(width===1280)await profile.click(); else await profile.tap();
+      await page.locator('#profileSummary').waitFor();
+      assert.equal(await profile.getAttribute('aria-current'),'page');
+      await details.evaluate(el=>el.open) && await panel.waitFor({state:'hidden'});
+      assert.equal(await panel.isHidden(),true);
+      await page.locator('section#profile a[href="#overview"]').press('Enter');
+      await page.locator('#spaceHome').waitFor();
+      await page.locator('.space-nav a[href="#memories"]').press('Enter');
+      assert.equal(new URL(page.url()).hash,'#memories');
+      const peer=page.locator('#partnerIdentity');
+      await peer.waitFor();
+      const bond=await page.locator('#spacePairBond').boundingBox();
+      if(bond&&bond.width>0){
+        if(width===1280)await page.mouse.click(bond.x+bond.width/2,bond.y+bond.height/2);
+        else await page.touchscreen.tap(bond.x+bond.width/2,bond.y+bond.height/2);
+        assert.equal(logs.filter(x=>x.body?.action==='poke').length,0);
+        assert.equal(await details.evaluate(el=>el.open),false);
+      }
+      if(width===1280)await peer.click();else await peer.tap();
+      await page.waitForFunction(()=>document.querySelector('#pairPokeFloatText').textContent.includes('+1'));
+      assert.ok(logs.some(x=>x.path==='/api/together'&&x.body?.action==='poke'));
+      assert.equal(await details.evaluate(el=>el.open),false);
+      console.log('PASS dedicated mood badge + profile pill + partner touch: '+width);
+    }finally{await f.finish();}
+  }
 }
-
 
 
 async function presenceState(page,who,expected,text){
@@ -2239,9 +2314,103 @@ async function checkPresencePalette(browser){
 }
 
 
+async function checkMoodBadgeVectors(browser){
+  const codes='happy calm down ward miss rest study meeting game slack late idle busy meal hero tired stomach sleepy headache custom unset'.split(' ');
+  const svgSource=fs.readFileSync('public/index.html','utf8');
+  const {moodBadgeGlyph}=await import('../frontend-react/src/mood-badge-glyphs.js');
+  for(const mood of codes){
+    const {href,source}=moodBadgeGlyph(mood);
+    assert.equal(href,'#mood-'+mood);
+    const original=svgSource.match(new RegExp('<symbol id="mood-'+mood+'" viewBox="0 0 28 28">(.*?)</symbol>'))?.[1];
+    assert.ok(original&&decodeURIComponent(source).includes(original),'Exact original static vector for '+mood);
+  }
+  const out=process.env.HEADER_QA_DIR;
+  for(const width of [1280,390,320]){
+    const shared=pairFixture(true), actor='alice-id', other='bob-id';
+    const action=(id,action,payload={})=>shared.together(id,{pair:shared.together(id).pair,action,...payload});
+    action(actor,'mood',{value:'happy'});
+    action(other,'mood',{value:'calm'});
+    action(other,'moodShare',{on:true,revision:shared.together(other).mood.revision});
+    const f=await setup(browser,width,true,{shared,actor,reduced:width===320});
+    const {page}=f;
+    if(process.argv.includes('--require-gpu'))await page.addInitScript(()=>{
+      // Test-only software Chrome may omit the asynchronous completion extension.
+      // Use actual synchronous shader link status; do not stub WebGL drawing.
+      const proto=WebGL2RenderingContext.prototype, original=proto.getExtension;
+      proto.getExtension=function(name){
+        const native=original.call(this,name);
+        if(name!=='KHR_parallel_shader_compile'||native)return native;
+        window.__badgeSyncShaderLink=true;
+        return {COMPLETION_STATUS_KHR:this.LINK_STATUS};
+      };
+    });
+    mockDanmaku(f,true,false);
+    const own=page.locator('#selfMoodBadge'),peer=page.locator('#partnerMoodBadge');
+    try{
+      await openApp(page);
+      await page.waitForFunction(()=>document.querySelector('#partnerMoodBadge').dataset.moodGlyph==='calm');
+      assert.equal(await page.locator('#accountPeerMood').count(),0);
+      assert.equal(await own.locator('.self-mood-badge-native use').getAttribute('href'),'#mood-happy');
+      assert.equal(await peer.locator('.self-mood-badge-native use').getAttribute('href'),'#mood-calm');
+      assert.equal(await peer.evaluate(el=>getComputedStyle(el).pointerEvents),'none');
+      assert.equal((await page.locator('#partnerIdentity').getAttribute('aria-label')).split('悠哉哉').length,2);
+      assert.equal((await page.locator('#accountMoodTrigger').getAttribute('aria-label')).split('元气满满').length,2);
+      const size=async badge=>{const r=await badge.boundingBox();return [r.width,r.height];};
+      const initial=[await size(own),await size(peer)];
+      for(const badge of [own,peer]){
+        if(width===320){
+          assert.equal(await badge.locator('.self-mood-badge-native svg').isVisible(),true);
+        }else{
+          const gl=badge.locator('.self-mood-badge-optic');
+          await gl.waitFor();
+          await badge.locator('[data-glass-marquee] svg use').first().waitFor({state:'attached'});
+          await badge.evaluate(el=>{window.__moodGpu??=new Set();new MutationObserver(()=>{if(el.querySelector('[data-glass-glyph-visible]'))window.__moodGpu.add(el);}).observe(el,{subtree:true,childList:true,attributes:true,attributeFilter:['data-glass-glyph-visible']});});
+          if(await gl.evaluate(el=>el.hasAttribute('data-glass-ready'))||process.argv.includes('--require-gpu')){
+            await page.waitForFunction(el=>el.querySelector('[data-glass-glyph-visible]')||window.__moodGpu?.has(el),await badge.elementHandle(),{timeout:24000}).catch(async error=>{console.log('GPU badge state',width,await gl.evaluate(el=>({attrs:el.getAttributeNames(),canvas:Array.from(el.querySelectorAll('canvas'),c=>[c.width,c.height]),actual:!!document.createElement('canvas').getContext('webgl2'),fallback:window.__badgeSyncShaderLink})));throw error;});
+            const stats=await gl.locator('canvas').evaluate(canvas=>{
+              const ctx=canvas.getContext('2d'), p=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+              let samples=0;const unique=new Set();
+              for(let i=0;i<p.length;i+=4){if(p[i+3]>160){samples++;unique.add((p[i]<<16)|(p[i+1]<<8)|p[i+2]);}}
+              return [canvas.width,canvas.height,samples,unique.size];
+            });
+            assert.ok(stats[0]>16 && stats[1]>12 && stats[2]>30 && stats[3]>20,'Pixels must come from the real local glass canvas');
+            console.log('GPU icon painted',width,await badge.getAttribute('id'),stats);
+          }else assert.equal(await badge.locator('[data-glass-marquee] svg use').count(),4);
+        }
+      }
+      if(out)await page.screenshot({path:require('node:path').join(out,'mood-vector-'+width+'.png'),clip:{x:0,y:0,width,height:100},scale:'css'});
+      action(actor,'mood',{value:'custom',customText:'很长的合成文字只用来检查标签的固定尺寸'});
+      await snapshotRefresh(page); await page.waitForFunction(()=>document.querySelector('#selfMoodBadge').dataset.moodGlyph==='custom');
+      assert.deepEqual([await size(own),await size(peer)],initial);
+      if(width===1280)await page.locator('#accountMoodTrigger').click();else await page.locator('#accountMoodTrigger').tap();
+      await page.locator('#accountMoodPanel').waitFor();
+      await clearIdentityMenu(page);
+      action(other,'moodShare',{on:false,revision:shared.together(other).mood.revision});
+      await snapshotRefresh(page); await peer.waitFor({state:'hidden'});
+      assert.doesNotMatch(await page.locator('#partnerIdentity').getAttribute('aria-label'),/悠哉哉/);
+      console.log('PASS one row per identity, static glyph and privacy',width,initial);
+    }finally{await f.finish();shared.storage.close();}
+  }
+}
+
 async function main(){
-  const browser=await chromium.launch(fs.existsSync(chromium.executablePath())?{}:{channel:'chrome'});
+  const options=fs.existsSync(chromium.executablePath())?{}:{channel:'chrome'};
+  if(process.argv.includes('--require-gpu'))options.args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'];
+  const browser=await chromium.launch(options);
   try{
+    if(process.argv.includes('--mood-badges-only')){await checkMoodBadgeVectors(browser);return;}
+    if(process.argv.includes('--profile-only')){
+      for(const config of [{width:1280,paired:true,role:'admin'},{width:390,paired:true,role:'member',publicId:271},{width:320,paired:false,role:'member'}]){
+        const f=await setup(browser,config.width,config.paired,config);
+        mockDanmaku(f,config.paired,false);
+        try{
+          await openApp(f.page);
+          await assertProfile(f,config.paired);
+          console.log('PASS profile sheet: '+config.width+', paired='+config.paired);
+        }finally{await f.finish();}
+      }
+      return;
+    }
     if(process.argv.includes('--permanent-only')){await checkPermanentComposer(browser);return;}
     if(process.argv.includes('--outer-scroll-only')){await checkOuterScrollbars(browser);return;}
     if(process.argv.includes('--partner-header-only')){await checkPartnerHeaderPoke(browser);return;}

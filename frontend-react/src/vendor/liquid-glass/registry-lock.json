@@ -6,7 +6,11 @@
     "https://liquidglass.onemorethink.dev/r/tabs.json",
     "https://liquidglass.onemorethink.dev/r/action-button.json",
     "https://liquidglass.onemorethink.dev/r/popover.json",
-    "https://liquidglass.onemorethink.dev/r/input.json"
+    "https://liquidglass.onemorethink.dev/r/input.json",
+    "https://liquidglass.onemorethink.dev/r/select.json",
+    "https://liquidglass.onemorethink.dev/r/menu.json",
+    "https://liquidglass.onemorethink.dev/r/badge.json",
+    "https://liquidglass.onemorethink.dev/r/toast.json"
   ],
   "sha256": {
     "dom-snapshot.ts": "75ed63f359151153fd4e94258f3fb415180452d32b0ddb22adc629475f48b04a",
@@ -20,7 +24,15 @@
     "glass-wave-model.ts": "fc3783318dd216818719805ee6663a3c7fb0ded32fbbc8614b108ce2ea6d1404",
     "glass-popover.tsx": "24996955c33077faf5d89ebd3b4f23b3194a5b3ac46574d871c97ed4dd17bcd4",
     "glass-popup.tsx": "8fd1d10ee9276c042a3642d1336326b5a15f9959f0acf93dc43418fcd9c67d96",
-    "glass-input.tsx": "0916056573e6857833f7a98a24b94fec05415ce051176f62d8fb8ba129c0e561"
+    "glass-input.tsx": "0916056573e6857833f7a98a24b94fec05415ce051176f62d8fb8ba129c0e561",
+    "glass-select.tsx": "c8980ad251e0508c926aeef0f64af637309c491575e7dfa01da1f5a48f27a81f",
+    "glass-menu.tsx": "9e8d9e2726cb4c61b051b1067da73673c0fa055139bca3e8ea345af5901dea4f",
+    "glass-badge.tsx": "6ddc49e9e538bce5379dd4251117eb9ebaf9294e4c4df7a2149ba1e76350553f",
+    "glass-toast.tsx": "6e5bf343be7a9d6f1c199596bba4b336f6b32bcfba27f12fd8f59ccc370d79b3"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "siteAdaptedSha256": {
+    "glass-badge.tsx": "43e67407d64dc22960feba6134586fa25f5df74a2a8b205bd5d02c2005886548",
+    "glass-toast.tsx": "a98cdc536f1fd75f6bbcb7e68f17ef9cd5be9b31a9f7075bff9c37146e5a4012"
+  }
 }

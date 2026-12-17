@@ -32,7 +32,7 @@ function fixture(t) {
   const gender=(user,value)=>db.prepare('UPDATE users SET gender=? WHERE id=?').run(value,user);
   const active=(user,value)=>db.prepare('UPDATE users SET active=? WHERE id=?').run(value,user);
   const pair=(woman='a',man='b')=>{
-    send(woman,'invite',{username:read(man).me.username});
+    send(woman,'invite',{publicId:read(man).me.publicId});
     send(man,'accept',{username:read(woman).me.username});
     return read(woman).pair;
   };
@@ -43,10 +43,10 @@ function fixture(t) {
 test('配对邀请与接受均重新校验男女和已声明的性别', t=>{
   const {db,read,send,gender,active,pair} = fixture(t);
   for(const [who,target] of [['a','carol'],['b','dylan'],['a','unselected'],['e','alice']]) {
-    assert.throws(()=>send(who,'invite',{...untouched,username:target}),rejected);
+    assert.throws(()=>send(who,'invite',{...untouched,publicId:db.prepare('SELECT code FROM public_account_ids JOIN users ON owner=id WHERE username=?').get(target)?.code}),rejected);
   }
   assert.equal(db.prepare('SELECT count(*) AS n FROM pair_requests').get().n,0);
-  send('a','invite',{username:'bob'});
+  send('a','invite',{publicId:read('b').me.publicId});
   assert.equal(read('b').incoming[0].username,'alice');
   gender('b','female');
   assert.throws(()=>send('b','accept',{username:'alice',senderGender:'female',gender:'male'}),rejected);
@@ -168,9 +168,9 @@ test('HTTP 使用登录会话确定操作者，后台身份和请求体不能越
     assert.equal((await req('alice','/api/profile')).json.gender,'female');
     assert.equal((await req('bob','/api/profile')).json.gender,'male');
     assert.equal((await declare('carol','female')).status,200);
-    assert.equal((await send('alice','invite',null,{username:'carol'})).status,409);
+    assert.equal((await send('alice','invite',null,{publicId:(await read('carol')).json.me.publicId})).status,409);
     assert.equal((await send('alice','period',null,sample)).status,200);
-    assert.equal((await send('alice','invite',null,{username:'bob'})).status,200);
+    assert.equal((await send('alice','invite',null,{publicId:(await read('bob')).json.me.publicId})).status,200);
     const accepts=await send('bob','accept',null,{username:'alice'});
     assert.equal(accepts.status,200);
     const pair=accepts.json.pair, id=(await read('alice')).json.periods[0].id;

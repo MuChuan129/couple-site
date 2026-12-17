@@ -28,11 +28,11 @@ const restrictNavLens={
     once("      const s = engine.resolveColor(surfaceColorOf(root.parentElement))",
       "      const s = engine.resolveColor(navigationPaper(root))");
     range("              paintOptions(back, front, root, selectedColor, through,", "            refract: lerp(6, 37, pc)",
-      "              paintPublicNav(back, front, root, selectedColor, through)\n            },\n");
+      "              paintPublicNav(back, root)\n            },\n");
     range("              drawAround(around, document.body,", "          screenX: box.left + mx.x,",
       "              mirrorOnlyNavPaper(around, root, { width: root.offsetWidth + 2*padX, height: root.offsetHeight + padTop + padBottom }, reach)\n            },\n          },\n");
     once("      [...root.querySelectorAll<HTMLElement>('[role=\"radio\"], [role=\"tab\"]')].map((el) => {",
-      "      [...root.querySelectorAll<HTMLAnchorElement>(':scope > a[href^=\"#\"]')].map((el) => {");
+      "      [...root.querySelectorAll<HTMLElement>(':scope > a[href^=\"#\"], :scope > button[data-album-mode]')].map((el) => {");
     once('    let active = false', '    let active = false\n    let contextMissing = false');
     once('        if (!active || !target) return null\n        // Glass that appears',
       '        if (!target || contextMissing) return null\n        // Glass that appears');
@@ -101,6 +101,22 @@ const restrictNavLens={
   },
 };
 
+const markAlbumSelect={
+  name:'album-select-scoped-classes',
+  enforce:'pre',
+  transform(code,id){
+    if(!id.endsWith('glass-select.tsx'))return;
+    const anchor='      <SelectContent';
+    if(code.split(anchor).length!==2)throw Error('Official GlassSelect markup changed');
+    // Keep modal lists in their native dialog's top layer rather than portalling to inert body.
+    const signature="tempo, className = '' }: GlassSelectProps";
+    if(code.split(signature).length!==2)throw Error('Official Select props changed');
+    code=code.replace(signature,"tempo, className = '', container, travel }: GlassSelectProps");
+    code=code.replace('      <SelectContent','      <SelectContent container={container} data-travel-basic-popup={travel ? "" : undefined}');
+    return {code:code.replace(anchor,anchor+' data-album-basic-popup=""'),map:null};
+  },
+};
+
 const restrictLoginAction={
   name:'login-action-auth-and-privacy',
   enforce:'pre',
@@ -127,7 +143,7 @@ const restrictLoginAction={
 };
 await build({
   root:locate('./'),configFile:false,publicDir:false,envDir:false,
-  plugins:[asyncAlbumWebGL,restrictClearMaterial,restrictNavLens,restrictLoginAction,restrictTimelineGlass],
+  plugins:[asyncAlbumWebGL,restrictClearMaterial,restrictNavLens,restrictLoginAction,restrictTimelineGlass,markAlbumSelect],
   define:{'process.env.NODE_ENV':JSON.stringify('production')},
   esbuild:{jsx:'automatic',legalComments:'eof'},
   build:{

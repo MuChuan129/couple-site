@@ -5,7 +5,7 @@ const os = require('node:os');
 const path = require('node:path');
 
 const project = path.resolve(__dirname, '..');
-const serverSources = ['server.js', 'database.js', 'together.js', 'hero-messages.js', 'login-altcha.js'];
+const serverSources = ['server.js', 'database.js', 'together.js', 'hero-messages.js', 'login-altcha.js', 'match-three.js', 'match-three-leaderboard.js', 'diary.js', 'account-ids.js', 'presence-activity.js', 'arcade-online.js', 'travel-checklist.js', 'couple-wheel.js'];
 const copyExclusive = (from, to) => fs.copyFileSync(from, to, fs.constants.COPYFILE_EXCL);
 
 // The integration suites run the real handler from their own new temporary

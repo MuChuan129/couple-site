@@ -286,6 +286,10 @@
 #app #memories .album-ink-card [data-album-ink-press] {
   block-size: var(--album-ink-view-height, clamp(230px, 53vw, 500px));
 }
+/* The arrows stack within the gallery, behind the sticky phone header on scroll. */
+@media (max-width: 640px) {
+  #app #memories[data-album-view="ink"] [data-album-gallery]:has([data-album-ink]) { isolation: isolate }
+}
 /* These are the two existing shared controls, positioned over the ink frame only. */
 @media (min-width: 361px) {
   #app #memories[data-album-view="ink"] [data-album-gallery]:has([data-album-ink]) {
@@ -339,5 +343,20 @@
     color: ButtonText;
     border-color: ButtonText;
     box-shadow: none;
+  }
+}
+
+/* On phones the lead card stays square to the screen. Depth is an offset and scale,
+   never a shear that could distort either the actual photo or its touch target. */
+@media (max-width: 640px) {
+  #app #memories .album-swipe-stack { perspective:none;transform-style:flat }
+  #app #memories .album-swipe-card {
+    --album-swipe-pose:translate(
+      calc(var(--album-swipe-slot) * var(--album-swipe-step-x) + var(--album-swipe-drag-x, 0px)),
+      calc(var(--album-swipe-slot) * var(--album-swipe-step-up) * -1 + var(--album-swipe-drag-y, 0px))
+    ) scale(calc(1 - .043 * var(--album-swipe-slot)))
+      rotate(clamp(-5deg,var(--album-swipe-drag-angle, 0deg),5deg));
+    aspect-ratio:3 / 4;
+    transform-origin:top left;
   }
 }

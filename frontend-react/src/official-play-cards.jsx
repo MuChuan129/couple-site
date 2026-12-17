@@ -4,7 +4,8 @@ import {createRoot} from 'react-dom/client';
 import {GlassButton} from './vendor/liquid-glass/glass-button';
 import {getGlassEngine,prepareAlbumGlassEngine} from './vendor/liquid-glass/engine';
 
-const kinds=['match','date','talk'];
+// Stable launcher keys; the wheel progressively upgrades the talk slot in place.
+const kinds=['match','arcade','talk'];
 
 export function mountOfficialPlayCards(){
   const deck=document.querySelector('#app #play > .space-games');
@@ -17,7 +18,10 @@ export function mountOfficialPlayCards(){
   let near=false,preparing=false,available=false,failed=false,root=null,next=[];
   let busyPointer=null,busyKeys=0,scheduled=0,fallback=0,painted=false;
   let observed=null;
-  const modalled=()=>dialog.open||dialog.hasAttribute('open')||dialog.classList.contains('closing');
+  // Each game must retain its live opener (including the mobile shell and the wheel's own dialog).
+  const modalled=()=>dialog.classList.contains('closing')||Boolean(document.querySelector('dialog[open]'))||
+    document.body.matches('.couple-mobile-game-open,.couple-wheel-standalone')||
+    /^#(?:game-(?:match|arcade)|couple-wheel)$/.test(location.hash);
   const nowBlocked=()=>busyPointer!==null||busyKeys||modalled();
   const defer=()=>{if(!scheduled)scheduled=requestAnimationFrame(()=>{scheduled=0;sync()})};
 
@@ -92,7 +96,11 @@ export function mountOfficialPlayCards(){
   deck.addEventListener('keydown',e=>{busyKeys|=bit(e.key)});
   window.addEventListener('keyup',e=>{if(bit(e.key)){busyKeys&=~bit(e.key);defer()}});
   const attrs=new MutationObserver(defer);
-  attrs.observe(dialog,{attributes:true,attributeFilter:['open','class']});
+  attrs.observe(document.body,{subtree:true,attributes:true,attributeFilter:['open']});
+  const gameView=new MutationObserver(defer);
+  gameView.observe(document.body,{attributes:true,attributeFilter:['class']});
+  gameView.observe(dialog,{attributes:true,attributeFilter:['class']});
+  window.addEventListener('hashchange',defer);
   attrs.observe(deck.closest('#app'),{attributes:true,attributeFilter:['inert']});
   dialog.addEventListener('close',defer);
   document.addEventListener('visibilitychange',defer);

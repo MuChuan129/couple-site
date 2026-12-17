@@ -1,0 +1,152 @@
+/* Workbench for structural changes only. The reading sheet has its own styles. */
+.travel-management {
+  --manage-text: #263f50;
+  --manage-muted: #4c6273;
+  --manage-line: #cddae3;
+  display: grid;
+  gap: .85rem;
+  min-width: 0;
+  color: var(--manage-text);
+}
+.travel-management :where(h3,h4,h5,p,ul) { margin: 0 }
+.travel-manage-head {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) minmax(0, 1fr);
+  align-items: center;
+  gap: .75rem;
+}
+.travel-manage-head h3 {
+  font: 710 clamp(1.05rem, 4vw, 1.42rem)/1.25 system-ui, sans-serif;
+}
+.travel-manage-card {
+  min-width: 0;
+  background: #fbfdff;
+  border: 1px solid var(--manage-line);
+  border-radius: 10px;
+}
+.travel-manage-trip {
+  display: grid;
+  gap: .65rem;
+  padding: .7rem .8rem;
+}
+.travel-manage-trip-chooser,
+.travel-manage-actions {
+  display: flex;
+  align-items: end;
+  gap: .42rem;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.travel-manage-trip-label {
+  display: grid;
+  gap: .24rem;
+  flex: 1 1 12rem;
+  min-width: 0;
+  color: var(--manage-muted);
+  font-size: .79rem;
+}
+.travel-management .travel-manage-trip-label select {
+  min-width: 0;
+  width: 100%;
+  font-size: 1rem;
+}
+.travel-manage-privacy,
+.travel-manage-template-note {
+  color: var(--manage-muted);
+  font-size: .77rem;
+  line-height: 1.4;
+}
+.travel-manage-privacy {
+  align-self: center;
+  background: #edf4f8;
+  border-radius: .4rem;
+  padding: .2rem .4rem;
+}
+.travel-manage-template-note { align-self: center }
+.travel-management :is(.travel-button, select) {
+  color: var(--manage-text);
+  background: #f5f9fc;
+  border: 1px solid var(--manage-line);
+}
+.travel-management .travel-button {
+  min-height: 42px;
+  padding-inline: .65rem;
+  box-sizing: border-box;
+}
+:where(.travel-management .travel-button:enabled:hover) { background: #e8f1f7 }
+:where(.travel-management .travel-button,.travel-management select):focus-visible {
+  outline: 2px solid #3f7396;
+  outline-offset: 2px;
+}
+.travel-management .travel-manage-back {
+  border-color: transparent;
+  background: transparent;
+}
+.travel-manage-structure {
+  display: grid;
+  gap: .52rem;
+  min-width: 0;
+}
+.travel-manage-structure-head,
+.travel-manage-category-head,
+.travel-manage-item {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: .42rem;
+}
+.travel-manage-structure-head h4,
+.travel-manage-category-head h5,
+.travel-manage-item span {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: .93rem;
+  overflow-wrap: anywhere;
+}
+.travel-manage-category-head {
+  padding: .34rem .55rem;
+}
+.travel-manage-category-head h5 { font-weight: 680 }
+.travel-manage-items {
+  padding: 0;
+  list-style: none;
+}
+.travel-manage-item,
+.travel-manage-empty-item {
+  min-height: 42px;
+  padding: .18rem .55rem .18rem .76rem;
+  border-top: 1px solid #dbe6ee;
+}
+.travel-manage-item span {
+  font-size: .85rem;
+}
+.travel-management .travel-manage-more {
+  flex: 0 0 auto;
+  min-width: 44px;
+  min-height: 44px;
+  font-size: 1.05rem;
+  line-height: 1;
+}
+.travel-manage-empty,
+.travel-manage-empty-item {
+  color: var(--manage-muted);
+  font-size: .84rem;
+  overflow-wrap: anywhere;
+}
+.travel-manage-empty { padding: .55rem .1rem }
+.travel-manage-empty-item {
+  display: flex;
+  align-items: center;
+}
+@media (max-width: 460px) {
+  .travel-management { gap: .62rem }
+  .travel-manage-trip { padding: .55rem }
+  .travel-manage-trip-label { flex-basis: 100% }
+  .travel-manage-structure-head h4,
+  .travel-manage-category-head h5 { font-size: .85rem }
+  .travel-management .travel-button { min-height: 44px; padding-inline: .46rem }
+}
+@media (forced-colors: active) {
+  .travel-management { color: CanvasText }
+  .travel-management :is(.travel-manage-card,.travel-manage-item,.travel-button,select) { border-color: CanvasText }
+}

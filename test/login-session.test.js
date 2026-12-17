@@ -34,16 +34,20 @@ const storeStub={
  getUserById:id=>accounts.get(id),
  findUserByUsername:username=>{credentialLookups++;return accounts.get(username);},
  getUserAvatar:()=>null,
+ matchThreeLeaderboard:{settleExpired(){}},
  changeOwnProfile:(id,patch)=>Object.assign(accounts.get(id),patch),
  updateUser:(id,patch)=>Object.assign(accounts.get(id),patch),
  listUsers:()=>[...accounts.values()],
  readState:()=>({photos:[],anniversaries:[],settings:{}}),
 };
-const fakeHttp={createServer(fn){held.fn=fn;return {listen(){}}}};
+const fakeHttp={createServer(fn){held.fn=fn;return {listen(){},once(){}}}};
 const noDisk=new Proxy({},{get(){throw new Error('Unexpected disk access by auth-only fixture');}});
-vm.runInNewContext(source,{__dirname:path.resolve(__dirname,'..'),Buffer,Date:TestDate,URL,setInterval:()=>({unref(){}}),clearInterval(){},setTimeout,clearTimeout,process:{env:{COUPLE_PORT:'0'}},console:{log(){}},
+function installFixture(publicOrigin){
+vm.runInNewContext(source,{__dirname:path.resolve(__dirname,'..'),Buffer,Date:TestDate,URL,setInterval:()=>({unref(){}}),clearInterval(){},setTimeout,clearTimeout,process:{env:{COUPLE_PORT:'0',COUPLE_PUBLIC_ORIGIN:publicOrigin}},console:{log(){}},
  require(spec){if(spec==='node:http')return fakeHttp;if(spec==='./database')return storeStub;if(['./login-altcha','./login-altcha.js'].includes(spec))return {createLoginAltcha:makeLoginAltcha};if(spec==='node:fs')return noDisk;return require(spec);}},
  {filename:'server.js'});
+}
+installFixture();
 function request(url,{method='GET',body,ip='127.0.0.2',encrypted=false,cookie,headers={}}={}) {
  return new Promise((resolve,reject)=>{
   const req=Readable.from(body===undefined?[]:[Buffer.from(typeof body==='string'?body:JSON.stringify(body))]);
@@ -184,4 +188,24 @@ test('ALTCHA bounds CPU and state without evicting a browser’s still valid sig
  const proof=Buffer.from(JSON.stringify({challenge:original,solution:{counter:1000,derivedKey:'a'.repeat(64)}})).toString('base64');
  assert.equal(await fixture.verify('original-source',proof),'ok');
  assert.ok(await fixture.issue('replacement-after-a-slot-is-free'));
+});
+
+test('TLS-terminating proxy uses the pinned HTTPS origin for challenge and login',async()=>{
+ const saved=held.fn, production='https://release.example',host='release.example',ip='127.0.0.1';
+ try {
+  installFixture(production);
+  const issued=await issue(ip,{host});
+  const headers={host,origin:production,'sec-fetch-site':'same-origin'};
+  for(const rejected of [{...headers,origin:'http://'+host},{...headers,origin:'https://unrelated.example'},
+    {...headers,host:'unrelated.example'},{...headers,origin:'https://unrelated.example','x-forwarded-host':'unrelated.example','x-forwarded-proto':'https'},
+    {...headers,'sec-fetch-site':'cross-site'}]){
+   refused(await submit(member,passwords.get(member),payload(issued.body),{ip,headers:rejected}),403);
+  }
+  const accepted=check(await submit(member,passwords.get(member),payload(issued.body),{ip,headers}),200);
+  assert.match(accepted.headers['set-cookie'],/; Secure; SameSite=Strict;/);
+  assert.equal(check(await request('/api/me',{cookie:cookie(accepted),headers:{host}}),200).body.id,member);
+  for(const invalid of ['http://release.example','https://release.example/path','https://u:p@release.example']){
+   assert.throws(()=>installFixture(invalid),/canonical HTTPS origin/);
+  }
+ } finally {held.fn=saved;}
 });

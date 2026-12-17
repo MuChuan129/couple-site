@@ -21,7 +21,7 @@ function setup(t) {
   }
   const a=as('1'),b=as('2'),c=as('3');
   function pair() {
-    a.send('invite',{username:'bob'});
+    a.send('invite',{publicId:b.read().me.publicId});
     b.send('accept',{username:'alice'});
   }
   return {a,b,c,pair,db};
@@ -34,7 +34,7 @@ test('配对须经邀请和同意，解除后旧授权不可复用',t=>{
   const previous=a.read().pair;
   assert.ok(previous);
   assert.equal(b.read().pair,previous);
-  assert.throws(()=>c.send('invite',{username:'alice'}));
+  assert.throws(()=>c.send('invite',{publicId:a.read().me.publicId}));
   a.send('share',{on:true});
   b.send('unlink');
   pair();
@@ -81,7 +81,7 @@ test('在线记录须双方开启，合并连续活动，超时离线，任一�
   db.exec('UPDATE visits SET seen=seen-66000,started=started-66000');
   assert.equal(b.read().partnerOnline,false);
   a.send('pulse');
-  assert.equal(b.read('presence').presence[1].rows.length,2);
+  assert.equal(b.read('presence').presence[1].rows.length,1);
   db.exec('UPDATE visits SET seen=seen-8*86400000');
   assert.equal(b.read('presence').presence[1].rows.length,0);
   b.send('presence',{on:false});
