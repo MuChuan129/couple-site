@@ -61,7 +61,7 @@ module.exports=function createDiary(db,transaction,{now=Date.now}={}){
       "(owner=OLD.id OR partner=OLD.id); END;");
     ready=true;
   }
-  function context(me){
+  function context(me,partnerAllowed){
     initialize();
     const time=now(), local=time+ZONE;
     // Reject ambiguous membership as well as an inactive or incompatible pairing.
@@ -72,12 +72,12 @@ module.exports=function createDiary(db,transaction,{now=Date.now}={}){
     const other=row?(row.a===me?row.b:row.a):null;
     const mutual=other?get('SELECT count(*) AS n FROM pairs WHERE a=? OR b=?',other,other).n===1:false;
     const scope=mutual&&row.active===1&&row.otherActive===1&&['male','female'].includes(row.gender)&&
-      ['male','female'].includes(row.otherGender)&&row.gender!==row.otherGender?row:null;
+      ['male','female'].includes(row.otherGender)&&row.gender!==row.otherGender&&(!partnerAllowed||partnerAllowed(other))?row:null;
     const gender=id=>['male','female'].includes(id)?id:'unknown';
     const ownGender=gender(get('SELECT gender FROM users WHERE id=?',me)?.gender);
     const partnerGender=gender(scope?.otherGender);
     return {me,time,today:dayAt(local),unlocksThrough:dayAt(local-LOCKED_DAYS*DAY),
-      ownGender,partnerGender,pair:scope?.id??null,other:scope?(scope.a===me?scope.b:scope.a):null};
+      ownGender,partnerGender,pair:scope?.id??null,other:scope?(scope.a===me?scope.b:scope.a):null,restrictedRead:typeof partnerAllowed==='function'};
   }
   function visibleTo(c,row){
     return !!row&&(row.owner===c.me||!!c.pair&&row.owner===c.other&&row.partner===c.me&&row.pair===c.pair&&row.revoked_at===null);
@@ -88,8 +88,10 @@ module.exports=function createDiary(db,transaction,{now=Date.now}={}){
   }
   function project(c,row){
     const interactionsOpen=row.day<=c.unlocksThrough,shared=isShared(c,row);
+    // Native restricted reads never include an old or non-household participant's comments.
+    const visibleAuthors=c.restrictedRead?(shared?[c.me,c.other]:[c.me,c.me]):[];
     const notes=interactionsOpen?all("SELECT n.*,u.display_name AS display_name FROM diary_notes n LEFT JOIN users u ON u.id=n.author "+
-      "WHERE n.entry=? AND n.deleted_at IS NULL ORDER BY n.created_at,n.rowid",row.id):[];
+      "WHERE n.entry=? AND n.deleted_at IS NULL"+(visibleAuthors.length?" AND n.author IN (?,?)":"")+" ORDER BY n.created_at,n.rowid",row.id,...visibleAuthors):[];
     const note=n=>({id:n.id,text:n.content,byMe:n.author===c.me,author:n.display_name??'已注销账号',createdAt:new Date(n.created_at).toISOString()});
     const reactions=new Map();
     if(interactionsOpen&&shared){
@@ -122,8 +124,13 @@ module.exports=function createDiary(db,transaction,{now=Date.now}={}){
     return get('SELECT * FROM diary_entries WHERE id=? AND deleted_at IS NULL',id);
   }
   return {
-    calendar(me,month){
-      const c=context(me);
+    recentOwnSaves(me,cutoff,before){
+      if(!ready&&!get("SELECT 1 FROM sqlite_master WHERE type='table' AND name='diary_entries'"))return [];
+      return all('SELECT updated_at AS at FROM diary_entries WHERE owner=? AND deleted_at IS NULL AND updated_at>? AND updated_at<=? ORDER BY updated_at DESC LIMIT 6',
+        me,cutoff,before).map(r=>({kind:'diary-save',at:r.at}));
+    },
+    calendar(me,month,partnerAllowed){
+      const c=context(me,partnerAllowed);
       month=month??c.today.slice(0,7);
       check(typeof month==='string'&&/^\d{4}-\d{2}$/.test(month),'请选择有效月份');
       const first=month+'-01',start=timestamp(first);
@@ -139,8 +146,8 @@ module.exports=function createDiary(db,transaction,{now=Date.now}={}){
       });
       return {today:c.today,unlocksThrough:c.unlocksThrough,paired:!!c.pair,ownGender:c.ownGender,partnerGender:c.partnerGender,days};
     },
-    entry(me,date,side){
-      const c=context(me),day=validDay(date,c.today);
+    entry(me,date,side,partnerAllowed){
+      const c=context(me,partnerAllowed),day=validDay(date,c.today);
       check(side==='own'||side==='partner','请选择查看自己的或另一半的日记');
       if(side==='own'){
         const row=get('SELECT * FROM diary_entries WHERE owner=? AND day=? AND deleted_at IS NULL',me,day);

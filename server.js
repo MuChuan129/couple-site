@@ -3,6 +3,8 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
+const { normalizeAnniversary } = require('./anniversary-fields');
+const { normalizeProfileFields } = require('./profile-fields');
 const store = require('./database');
 let matchThree,arcadeOnline;
 function arcadeApi(){
@@ -228,16 +230,9 @@ function saveProfile(req,res,body) {
       Object.keys(body).some(k=>!['username','displayName','gender','currentPassword','newPassword'].includes(k))) {
     return json(res,400,{error:'只能修改自己的昵称、性别、账号和暗号'});
   }
-  const updates={};
-  if (Object.hasOwn(body,'gender')) {
-    if (![null,'male','female'].includes(body.gender)) return json(res,400,{error:'请选择男、女或未设置'});
-    updates.gender=body.gender;
-  }
-  if (Object.hasOwn(body,'displayName')) {
-    const name=typeof body.displayName==='string' && body.displayName.trim();
-    if (!name || name.length>60) return json(res,400,{error:'昵称使用 1–60 个字符'});
-    updates.displayName=name;
-  }
+  const parsed=normalizeProfileFields(body);
+  if(parsed.error)return json(res,400,{error:parsed.error});
+  const updates=parsed.fields;
   if (Object.hasOwn(body,'username')) {
     const name=typeof body.username==='string' && body.username.trim().toLowerCase();
     if (!/^[a-z0-9_-]{3,32}$/.test(name||'')) return json(res,400,{error:'账号使用 3–32 位英文字母、数字、下划线或短横线'});
@@ -343,9 +338,68 @@ function updateHeroFile(bytes, mime) {
   return { ok:true, heroImageUrl:next ? '/api/hero-image' : null };
 }
 
+const mini = require('./miniprogram-auth');
+const miniMedia = require('./miniprogram-media');
+const miniConfig=mini.readConfig();
+const miniHandler = mini.createApi({
+  config: miniConfig,
+  openStore: options => store.createMiniProgramStore(options),
+  readPhoto: miniMedia.createReader(MEDIA,mimeFromBytes),
+  writePhoto: miniMedia.createWriter(MEDIA,mimeFromBytes,(item,actor)=>store.addPhoto(item,actor)),
+  renamePhoto: (id,name) => store.renamePhoto(id,name),
+  diary: store.diary,
+  travelChecklist: store.travelChecklist,
+  wheelPlayer: () => store.coupleWheel.player(),
+  readHome: () => store.getMiniHomePresentation(),
+  readHomeActivity: (actor,scope,now,page) => store.together.recentNativeActivity(actor,scope,now,page),
+  readHomeSharedActions: (from,to) => store.getMiniHomeSharedActions(from,to),
+  getHomeHero: () => store.getHeroImage(),
+  writeHomeHero: (bytes,mime) => mimeFromBytes(bytes)===mime?updateHeroFile(bytes,mime):null,
+  nativeOwnMood: (id,body) => store.together.nativeOwnMood(id,body),
+  homeMessages: store.heroMessages,
+  updateProfile: (id,fields,identity)=>store.changeOwnProfile(id,fields,{keepRelations:true,expectedIdentity:identity}),
+  addAnniversary: (item,actor)=>store.addAnniversary(item,actor),
+  updateAnniversary: (id,fields)=>store.updateAnniversary(id,fields),
+  webSession: req => {
+    const sid = session(req), item = sessions.get(sid);
+    return item ? { sid, userId:item.userId } : null;
+  },
+  webSessionStillValid: ({sid,userId}) => {
+    const item = sessions.get(sid);
+    return item?.userId === userId && item.expires > Date.now();
+  },
+});
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://localhost');
+    if (url.pathname.startsWith(mini.API)) {
+      if (url.search) return json(res, 400, { error:'小程序接口不接收查询参数' });
+      const rawUpload=req.method==='POST'&&[mini.API+'album/upload',mini.API+'home/hero/upload'].includes(url.pathname);
+      const timelineWrite=req.method==='POST'&&(url.pathname===mini.API+'anniversaries/add'||url.pathname.startsWith(mini.API+'anniversaries/edit/'));
+      const largeNativeText=req.method==='POST'&&[mini.API+'diary/save',mini.API+'travel-checklist/note'].includes(url.pathname);
+      const bodyLimit=largeNativeText?32*1024:timelineWrite?8192:1024;
+      if (!rawUpload&&Number(req.headers['content-length'])>bodyLimit) return json(res, 413, { error:'请求内容过长' });
+      const [status,result,kind] = await miniHandler({ path:url.pathname.slice(mini.API.length), method:req.method,
+        headers:req.headers, request:req, body:() => readBody(req,bodyLimit), bytes:() => miniMedia.readUpload(req) });
+      if (status===200 && req.method==='GET' && url.pathname===mini.API+'link') {
+        const nonce=crypto.randomBytes(16).toString('base64');
+        res.writeHead(200,{
+          'Content-Type':'text/html; charset=utf-8','Cache-Control':'private, no-store',
+          'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',
+          'Content-Security-Policy':"default-src 'none'; script-src 'nonce-"+nonce+"'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+        });
+        return res.end(require('./miniprogram-link').page(nonce,result.bound,miniConfig?.localBridge===true));
+      }
+      if (kind==='photo') {
+        res.writeHead(status,{
+          'Content-Type':result.mime,'Content-Length':result.body.length,'Cache-Control':'private, no-store, max-age=0',
+          'Pragma':'no-cache','Vary':'Authorization','X-Content-Type-Options':'nosniff',
+          'Cross-Origin-Resource-Policy':'same-origin','Referrer-Policy':'no-referrer',
+        });
+        return res.end(result.body);
+      }
+      return json(res,status,result,{ 'Cache-Control':'private, no-store','Vary':'Authorization, Cookie' });
+    }
     if (req.method === 'GET' && gameShellAssets.has(url.pathname)) {
       const type=gameShellAssets.get(url.pathname);
       const file=path.join(ROOT,'public',url.pathname.slice(1));
@@ -780,7 +834,7 @@ const server = http.createServer(async (req, res) => {
     if (req.method === 'POST' && url.pathname === '/api/anniversaries') {
       const body = await readBody(req); const title = String(body.title || '').trim().slice(0, 80); const date = String(body.date || ''); const note = String(body.note || '').trim().slice(0, 300);
       if (!title || !/^\d{4}-\d\d-\d\d$/.test(date) || Number.isNaN(Date.parse(date))) return json(res, 400, { error: '请填写名称和有效日期' });
-      const item = { id: crypto.randomUUID(), title, date, note }; store.addAnniversary(item); return json(res, 201, item);
+      const item = { id: crypto.randomUUID(), title, date, note }; store.addAnniversary(item,currentUser(req)?.id); return json(res, 201, item);
     }
     const anniversaryRoute=req.method==='PATCH' && /^\/api\/anniversaries\/([^/]+)$/.exec(url.pathname);
     if (anniversaryRoute) {
@@ -794,15 +848,9 @@ const server = http.createServer(async (req, res) => {
       if(Number(req.headers['content-length'])>limit)return json(res,413,{error:'纪念日内容太大'},{Connection:'close'});
       const body=await readBody(req,limit);
       if(!actor||!sid||session(req)!==sid||currentUser(req)?.id!==actor.id)return json(res,401,{error:'请先登录'});
-      if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).length!==3||
-        !['title','date','note'].every(key=>Object.hasOwn(body,key)&&typeof body[key]==='string'))
-        return json(res,400,{error:'请填写名称、日期与备注'});
-      const title=body.title.trim(),date=body.date,note=body.note.trim();
-      const time=/^\d{4}-\d{2}-\d{2}$/.test(date)&&!date.startsWith('0000')?Date.parse(date+'T00:00:00Z'):NaN;
-      if(!title||title.length>80||/[\x00-\x1f\x7f]/.test(title)||note.length>300||
-        /[\x00-\x08\x0b-\x0c\x0e-\x1f\x7f]/.test(note)||!Number.isFinite(time)||new Date(time).toISOString().slice(0,10)!==date)
-        return json(res,400,{error:'请填写有效日期，名称最多 80 字，备注最多 300 字'});
-      const updated=store.updateAnniversary(id,{title,date,note});
+      const canonical=normalizeAnniversary(body);
+      if(canonical.error)return json(res,400,{error:canonical.error});
+      const updated=store.updateAnniversary(id,canonical.fields);
       return updated?json(res,200,updated):json(res,404,{error:'该纪念日不存在或已删除'});
     }
     if (req.method === 'DELETE' && url.pathname.startsWith('/api/anniversaries/')) {
@@ -815,7 +863,7 @@ const server = http.createServer(async (req, res) => {
       const mime = mimeFromBytes(bytes); if (!mime || mime !== match[1]) return json(res, 400, { error: '图片格式校验失败' });
       const id = crypto.randomUUID(); fs.writeFileSync(path.join(MEDIA, id + MIME_EXT[mime]), bytes, { flag: 'wx' });
       const item = { id, name: String(body.name || '我们的照片').slice(0, 100), mime, createdAt: new Date().toISOString() };
-      try { store.addPhoto(item); } catch (error) { try { fs.unlinkSync(path.join(MEDIA, id + MIME_EXT[mime])); } catch {} throw error; }
+      try { store.addPhoto(item,currentUser(req)?.id); } catch (error) { try { fs.unlinkSync(path.join(MEDIA, id + MIME_EXT[mime])); } catch {} throw error; }
       return json(res, 201, item);
     }
     const photoNameRoute=req.method==='PATCH' && /^\/api\/photos\/([^/]+)$/.exec(url.pathname);

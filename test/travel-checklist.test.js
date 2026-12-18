@@ -231,6 +231,7 @@ test('actual HTTP handler fences origin, session, optimistic version, token and 
       if(spec==='node:http')return fakeHttp;
       if(spec==='./database')return store;
       if(spec==='./login-altcha')return {createLoginAltcha:()=>({})};
+      if(['./anniversary-fields','./profile-fields','./miniprogram-auth','./miniprogram-media','./miniprogram-link'].includes(spec))return require('..'+spec.slice(1));
       return require(spec);
     }
   },{filename:'server.js'});

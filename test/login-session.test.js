@@ -44,7 +44,7 @@ const fakeHttp={createServer(fn){held.fn=fn;return {listen(){},once(){}}}};
 const noDisk=new Proxy({},{get(){throw new Error('Unexpected disk access by auth-only fixture');}});
 function installFixture(publicOrigin){
 vm.runInNewContext(source,{__dirname:path.resolve(__dirname,'..'),Buffer,Date:TestDate,URL,setInterval:()=>({unref(){}}),clearInterval(){},setTimeout,clearTimeout,process:{env:{COUPLE_PORT:'0',COUPLE_PUBLIC_ORIGIN:publicOrigin}},console:{log(){}},
- require(spec){if(spec==='node:http')return fakeHttp;if(spec==='./database')return storeStub;if(['./login-altcha','./login-altcha.js'].includes(spec))return {createLoginAltcha:makeLoginAltcha};if(spec==='node:fs')return noDisk;return require(spec);}},
+ require(spec){if(spec==='node:http')return fakeHttp;if(spec==='./database')return storeStub;if(['./login-altcha','./login-altcha.js'].includes(spec))return {createLoginAltcha:makeLoginAltcha};if(spec==='node:fs')return noDisk;if(['./anniversary-fields','./profile-fields','./miniprogram-auth','./miniprogram-media','./miniprogram-link'].includes(spec))return require('..'+spec.slice(1));return require(spec);}},
  {filename:'server.js'});
 }
 installFixture();

@@ -164,6 +164,14 @@ module.exports = function createTogether(db, transaction, {clock=Date.now,autoPr
     return {actor,actorId:me,pair,other,partner:eligible ? {...otherUser,gender:otherGender} : null,mine,theirs,mutual,eligible,pairEligibility,gender,
       activityMutual:mutual&&Boolean(mine.activity&&theirs.activity)};
   }
+  function changeMood(me,body,now){
+    if(body.value===null){run('DELETE FROM current_moods WHERE owner=?',me);return;}
+    const {value,text}=normalizeMood(body);
+    // Any new state, even the same preset, needs its own explicit consent.
+    run(`INSERT INTO current_moods(owner,value,custom_text,expires_at,revision) VALUES(?,?,?,?,?)
+       ON CONFLICT(owner) DO UPDATE SET value=excluded.value,custom_text=excluded.custom_text,
+       expires_at=excluded.expires_at,revision=excluded.revision,shared_pair=NULL`,me,value,text,now+MOOD_LIFETIME,randomUUID());
+  }
   function moodSnapshot(me,other,pair,eligible,now) {
     const mine=get('SELECT value,custom_text,expires_at,shared_pair,revision FROM current_moods WHERE owner=? AND expires_at>?',me,now);
     const peer=eligible ? get('SELECT value,custom_text,expires_at FROM current_moods WHERE owner=? AND shared_pair=? AND expires_at>?',other,pair,now) : null;
@@ -295,17 +303,7 @@ module.exports = function createTogether(db, transaction, {clock=Date.now,autoPr
         if(received.createdAt+POKE_COOLDOWN<=now) run('DELETE FROM pair_pokes WHERE id=?',received.id);
         return {...received,username:identity(other).username};
       }
-      case 'mood': {
-        if (body.value===null) run('DELETE FROM current_moods WHERE owner=?',me);
-        else {
-          const {value,text}=normalizeMood(body);
-          // Any new state, even the same preset, needs its own explicit consent.
-          run(`INSERT INTO current_moods(owner,value,custom_text,expires_at,revision) VALUES(?,?,?,?,?)
-            ON CONFLICT(owner) DO UPDATE SET value=excluded.value,custom_text=excluded.custom_text,
-            expires_at=excluded.expires_at,revision=excluded.revision,shared_pair=NULL`,me,value,text,now+MOOD_LIFETIME,randomUUID());
-        }
-        break;
-      }
+      case 'mood': {changeMood(me,body,now);break;}
       case 'moodShare': {
         check(typeof body.on==='boolean','请选择是否共享心情');
         if (body.on) {
@@ -375,6 +373,22 @@ module.exports = function createTogether(db, transaction, {clock=Date.now,autoPr
     const state=snapshot(me,now,view);
     if(body?.action==='takePoke') state.receivedPoke=received ?? null;
     return state;
+  };
+  service.nativeOwnMood=(me,body)=>{
+    const now=clock();
+    if(body!==undefined)transaction(()=>{
+      check(identity(me),'请先登录',401);
+      changeMood(me,body,now);
+    });
+    const item=get('SELECT value,custom_text AS customText,expires_at AS expiresAt FROM current_moods WHERE owner=? AND expires_at>?',me,now);
+    return {value:item?.value??null,customText:item?.value==='custom'?item.customText:null,expiresAt:item?.expiresAt??null,serverNow:now};
+  };
+  service.recentNativeActivity=(me,scope,now,page=0)=>{
+    const c=context(me);
+    // This check is part of the original consent model; the native route also
+    // independently requires both of the configured household identities.
+    if(!scope||!c.activityMutual||c.other!==scope.peer||c.pair!==scope.pair)return [];
+    return activity.recentHome(c.pair,me,c.other,now,page);
   };
   service.endActivity=activity.close;
   return service;

@@ -6,6 +6,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node start-local.js",
+    "start:mini": "node start-local-mini.js",
     "db": "python -B tools/live_db.py",
     "test": "node --test",
     "test:login": "node tools/check-login.cjs",

@@ -118,6 +118,29 @@ function setupActivity(db){
       });
     return {online:rows.length>0&&now-rows[0].seen<IDLE,rows};
   }
-  return {heartbeat,prune,history,close,clearDetails};
+  function recentHome(pair,viewer,peer,now,page=0){
+    if(!Number.isInteger(page)||page<0||page>99)return [];
+    const cutoff=now-RETAIN;
+    // Exclude legacy ungrouped visits; these were not known individual login sessions.
+    return all('SELECT owner,started,seen,sections_json FROM visits WHERE pair=? AND owner IN (?,?) AND login_run IS NOT NULL AND seen>? AND seen<=? ORDER BY seen DESC,id DESC LIMIT ? OFFSET ?',
+      pair,viewer,peer,cutoff,now,page?61:2,page?(page-1)*60:0).flatMap(row=>{
+      if(!Number.isSafeInteger(row.started)||!Number.isSafeInteger(row.seen)||row.started>row.seen)return [];
+      const startedAt=Math.max(cutoff,row.started),seenAt=row.seen,counts=Object.create(null);
+      let buckets;try{buckets=JSON.parse(row.sections_json);}catch{return [];}
+      if(!buckets||typeof buckets!=='object'||Array.isArray(buckets))return [];
+      let remaining=seenAt-startedAt;
+      for(const [key,values]of Object.entries(buckets)){
+        const time=Number(key);
+        if(!Number.isSafeInteger(time)||time%BUCKET!==0||time<cutoff||time>seenAt||!values||typeof values!=='object')continue;
+        for(const section of SECTIONS){
+          const ms=values[section];
+          if(Number.isSafeInteger(ms)&&ms>0&&ms<=BUCKET&&ms<=remaining){counts[section]=(counts[section]||0)+ms;remaining-=ms;}
+        }
+      }
+      const sections=out(counts);
+      return [{actor:row.owner===viewer?'self':'partner',startedAt,seenAt,activeMs:sections.reduce((n,x)=>n+x.ms,0),sections}];
+    });
+  }
+  return {heartbeat,prune,history,recentHome,close,clearDetails};
 }
 module.exports={setupActivity,pulseInfo};

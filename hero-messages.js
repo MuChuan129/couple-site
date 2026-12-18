@@ -53,7 +53,7 @@ module.exports = function createHeroMessages(db, transaction, { clock = Date.now
     );
   `);
   const activePair = db.prepare(`
-    SELECT p.id
+    SELECT p.id,partner.id AS peer
     FROM pairs AS p
     JOIN users AS actor ON actor.id = ? AND actor.active = 1
     JOIN users AS partner ON partner.id = CASE WHEN p.a = actor.id THEN p.b ELSE p.a END AND partner.active = 1
@@ -124,9 +124,25 @@ module.exports = function createHeroMessages(db, transaction, { clock = Date.now
     };
   }
 
-  function send(actorId, body) {
+  function nativePair(actorId,scope){
+    if(!scope)return null;
+    const mine=activePair.all(actorId),theirs=activePair.all(scope.peer);
+    return mine.length===1&&theirs.length===1&&mine[0].id===scope.pair&&mine[0].peer===scope.peer&&
+      theirs[0].id===scope.pair&&theirs[0].peer===actorId?scope.pair:null;
+  }
+  const nativeRecent=db.prepare('SELECT id,sender,text,created_at AS createdAt FROM hero_messages WHERE pair=? AND sender IN (?,?) AND created_at>? AND created_at<=? ORDER BY created_at DESC,rowid DESC LIMIT ?');
+  const nativeSeat=db.prepare('SELECT id,sender,text,created_at AS createdAt FROM hero_permanent_messages WHERE pair=? AND sender IN (?,?) AND created_at<=?');
+  function listNative(actorId,scope){
+    const serverNow=clock(),pair=nativePair(actorId,scope);
+    if(!pair)return {paired:false,serverNow,messages:[],permanent:null};
+    const pick=({id,text,createdAt,sender},permanent)=>({id,text,createdAt,expiresAt:permanent?null:createdAt+ORDINARY_LIFETIME,own:sender===actorId});
+    const seat=nativeSeat.get(pair,actorId,scope.peer,serverNow);
+    return {paired:true,serverNow,messages:nativeRecent.all(pair,actorId,scope.peer,serverNow-ORDINARY_LIFETIME,serverNow,POLL_LIMIT).reverse().map(row=>pick(row,false)),
+      permanent:seat?pick(seat,true):null};
+  }
+  function send(actorId, body, scope) {
     transaction(() => {
-      const pair = activePair.get(actorId)?.id;
+      const pair = scope?nativePair(actorId,scope):activePair.get(actorId)?.id;
       if (!pair) fail(409, '与另一半建立关联后才能发送弹幕。');
       if (!body || body.scope!==pair) fail(409, '与另一半的关联已更新，请刷新后重试。');
       if (Object.hasOwn(body,'action')) {
@@ -166,11 +182,15 @@ module.exports = function createHeroMessages(db, transaction, { clock = Date.now
       setRate.run(actorId,now);
       older.run(now - ORDINARY_LIFETIME);
     });
-    return list(actorId);
+    return scope?listNative(actorId,scope):list(actorId);
+  }
+  function sendNative(actorId,scope,text){
+    if(!scope)fail(409,'与另一半建立关联后才能发送弹幕。');
+    return send(actorId,{scope:scope.pair,text},scope);
   }
 
   function close() {
     if (interval) clearInterval(interval);
   }
-  return { list, send, close };
+  return { list, send, listNative, sendNative, close };
 };

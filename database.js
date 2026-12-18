@@ -63,6 +63,11 @@ db.exec(`
   INSERT OR IGNORE INTO site_settings (id) VALUES (1);
   PRAGMA user_version = 1;
 `);
+// Future, confirmed common-space creation only; do not synthesize dates for old imports.
+for (const table of ['anniversaries','photos']) {
+  if (!db.prepare('PRAGMA table_info('+table+')').all().some(row=>row.name==='home_action_at'))
+    db.exec('ALTER TABLE '+table+' ADD COLUMN home_action_at INTEGER');
+}
 for (const column of ['background_ext', 'background_type', 'hero_image', 'relationship_start', 'relationship_timezone']) {
   if (!db.prepare('PRAGMA table_info(site_settings)').all().some(row => row.name === column)) {
     db.exec(`ALTER TABLE site_settings ADD COLUMN ${column} TEXT`);
@@ -210,6 +215,24 @@ function updateSettings(values) {
 }
 
 // These files never participate in the public login-media routes or in the photo album.
+function getMiniHomePresentation() {
+  const cfg=db.prepare('SELECT title,relationship_start AS start,relationship_timezone AS zone FROM site_settings WHERE id=1').get();
+  let time=NaN;
+  if(cfg?.zone&&typeof cfg.start==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{3})?)?Z$/.test(cfg.start)){
+    const candidate=Date.parse(cfg.start);
+    if(Number.isFinite(candidate)&&new Date(candidate).toISOString().startsWith(cfg.start.slice(0,16)))time=candidate;
+  }
+  if(!Number.isFinite(time)){
+    // The same narrow fallback as the original homepage, without reading dates unrelated to the timer.
+    const rows=db.prepare('SELECT date FROM anniversaries WHERE title=? LIMIT 2').all('相恋时间');
+    const value=rows.length===1?rows[0].date:'',civil=Date.parse(value+'T00:00:00Z');
+    if(/^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(civil)&&new Date(civil).toISOString().slice(0,10)===value)
+      time=civil-8*3600000;
+  }
+  return {title:typeof cfg?.title==='string'?cfg.title.slice(0,120):'',
+    relationshipStart:Number.isFinite(time)?new Date(time).toISOString():null};
+}
+
 function getHeroImage() {
   const row = db.prepare('SELECT hero_image FROM site_settings WHERE id = 1').get();
   return /^hero-[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\.(?:jpg|png|webp|gif)$/.test(row.hero_image || '') ? row.hero_image : null;
@@ -296,9 +319,24 @@ function getArcadePair(id){
   return db.prepare('SELECT count(*) AS n FROM pairs WHERE a=? OR b=?').get(rows[0].other,rows[0].other).n===1?rows[0]:null;
 }
 
-function changeOwnProfile(id,changes) {
+function changeOwnProfile(id,changes,{keepRelations=false,expectedIdentity}={}) {
   let result=null;
   inTransaction(() => {
+    if(keepRelations){
+      const self=db.prepare(`SELECT u.username,u.display_name AS displayName,u.gender,p.code AS publicId
+        FROM users u JOIN public_account_ids p ON p.owner=u.id AND p.retired=0
+        WHERE u.id=? AND u.active=1`).get(id);
+      if(!self||self.username!==expectedIdentity?.username||self.publicId!==expectedIdentity?.publicId)return;
+      const gender=Object.hasOwn(changes,'gender')?changes.gender:self.gender;
+      const name=changes.displayName??self.displayName;
+      const paired=Boolean(db.prepare('SELECT 1 FROM pairs WHERE a=? OR b=? LIMIT 1').get(id,id));
+      if(gender!==self.gender&&paired)
+        throw Object.assign(new Error('已有配对时不能更改性别'),{status:409,code:'mini-profile-gender-locked'});
+      if(name!==self.displayName||gender!==self.gender)
+        db.prepare('UPDATE users SET display_name=?,gender=? WHERE id=? AND active=1').run(name,gender,id);
+      result={displayName:name,gender,publicId:self.publicId,paired};
+      return;
+    }
     const user=getUserById(id);
     if (!user?.active) return;
     const gender=Object.hasOwn(changes,'gender') ? changes.gender : user.gender;
@@ -328,10 +366,18 @@ function readState() {
   };
 }
 
-function addAnniversary(item) {
+function homeActionTime(actor) {
+  if(process.env.COUPLE_MINI_HOME_ACTIVITY!=='enabled'||typeof actor!=='string')return null;
+  const confirmed=db.prepare("SELECT 1 FROM users u JOIN public_account_ids p ON p.owner=u.id AND p.retired=0 WHERE u.id=? AND u.active=1 AND ((u.username='lyz' AND p.code=521) OR (u.username='sqq' AND p.code=520))").get(actor);
+  return confirmed?Date.now():null;
+}
+function getMiniHomeSharedActions(cutoff,before) {
+  return db.prepare("SELECT kind,at FROM (SELECT 'anniversary-create' AS kind,home_action_at AS at FROM anniversaries UNION ALL SELECT 'photo-upload' AS kind,home_action_at AS at FROM photos) WHERE at>? AND at<=? ORDER BY at DESC LIMIT 6").all(cutoff,before);
+}
+function addAnniversary(item,actor) {
   const sortOrder = db.prepare('SELECT COALESCE(MAX(sort_order), -1) + 1 AS value FROM anniversaries').get().value;
-  db.prepare('INSERT INTO anniversaries (id, title, date, note, sort_order) VALUES (?, ?, ?, ?, ?)')
-    .run(item.id, item.title, item.date, item.note, sortOrder);
+  db.prepare('INSERT INTO anniversaries (id, title, date, note, sort_order, home_action_at) VALUES (?, ?, ?, ?, ?, ?)')
+    .run(item.id, item.title, item.date, item.note, sortOrder, homeActionTime(actor));
   return item;
 }
 
@@ -350,10 +396,10 @@ function getPhoto(id) {
   return mapPhoto(db.prepare('SELECT id, name, mime, created_at FROM photos WHERE id = ?').get(id));
 }
 
-function addPhoto(item) {
+function addPhoto(item,actor) {
   const sortOrder = db.prepare('SELECT COALESCE(MIN(sort_order), 0) - 1 AS value FROM photos').get().value;
-  db.prepare('INSERT INTO photos (id, name, mime, created_at, sort_order) VALUES (?, ?, ?, ?, ?)')
-    .run(item.id, item.name, item.mime, item.createdAt, sortOrder);
+  db.prepare('INSERT INTO photos (id, name, mime, created_at, sort_order, home_action_at) VALUES (?, ?, ?, ?, ?, ?)')
+    .run(item.id, item.name, item.mime, item.createdAt, sortOrder, homeActionTime(actor));
   return item;
 }
 
@@ -420,6 +466,7 @@ const together = require('./together')(db, inTransaction,{accountIds});
 const heroMessages = require('./hero-messages')(db, inTransaction);
 
 module.exports = {
+  createMiniProgramStore: options => require('./miniprogram-auth').createStore(db,options),
   together,
   heroMessages,
   matchThreeLeaderboard: require('./match-three-leaderboard')(db),
@@ -434,6 +481,8 @@ module.exports = {
   getSettings,
   updateSettings,
   getHeroImage,
+  getMiniHomePresentation,
+  getMiniHomeSharedActions,
   setHeroImage,
   listUsers,
   getUserById,

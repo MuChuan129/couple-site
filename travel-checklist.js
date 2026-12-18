@@ -119,6 +119,7 @@ module.exports=function createTravelChecklist(db,transaction,{id=randomUUID,conf
   const updateTrip=db.prepare('UPDATE travel_checklist_trips SET name=?,shared=?,structure=?,structure_version=structure_version+1 WHERE id=?');
   const removeTrip=db.prepare('DELETE FROM travel_checklist_trips WHERE id=?');
   const readNotes=db.prepare('SELECT owner_id,groups,version FROM travel_checklist_notes WHERE trip_id=?');
+  const readScopedNotes=db.prepare('SELECT owner_id,groups,version FROM travel_checklist_notes WHERE trip_id=? AND owner_id IN (?,?)');
   const writeNote=db.prepare(`INSERT INTO travel_checklist_notes(trip_id,owner_id,groups,version) VALUES(?,?,?,1)
     ON CONFLICT(trip_id,owner_id) DO UPDATE SET groups=excluded.groups,version=version+1`);
   const getContext=actor=>{
@@ -129,19 +130,19 @@ module.exports=function createTravelChecklist(db,transaction,{id=randomUUID,conf
     const {pair,...partner}=entry;
     return {me,pair,partner};
   };
-  const noteBook=tripId=>new Map(readNotes.all(tripId).map(row=>[row.owner_id,{version:row.version,groups:JSON.parse(row.groups)}]));
+  const noteBook=(tripId,visible)=>new Map((visible?readScopedNotes.all(tripId,...visible):readNotes.all(tripId)).map(row=>[row.owner_id,{version:row.version,groups:JSON.parse(row.groups)}]));
   const unfilled=()=>({version:0,groups:[]});
 
-  function snapshot(ctx,selectedTripId) {
+  function snapshot(ctx,selectedTripId,narrow=false) {
     const {me,pair,partner}=ctx;
-    const trips=pair?listTrips.all(pair,me.id).map(trip=>{
-      const notes=noteBook(trip.id),categories=JSON.parse(trip.structure);
+    const trips=pair?listTrips.all(pair,me.id).filter(trip=>!narrow||trip.owner_id===me.id||trip.owner_id===partner.id).map(trip=>{
+      const notes=noteBook(trip.id,narrow?[me.id,trip.shared?partner.id:me.id]:null),categories=JSON.parse(trip.structure);
       for(const column of notes.values())sortGroups(categories,column.groups);
       return {id:trip.id,name:trip.name,shared:Boolean(trip.shared),owned:trip.owner_id===me.id,
         structureVersion:trip.structure_version,categories,
         notes:{mine:notes.get(me.id)||unfilled(),partner:trip.shared?{groups:notes.get(partner.id)?.groups||[]}:null}};
     }):[];
-    const preset=pair?{id:PRESET_ID,name:PRESET_NAME,shared:false,owned:false,readOnly:true,
+    const preset=pair&&!narrow?{id:PRESET_ID,name:PRESET_NAME,shared:false,owned:false,readOnly:true,
       structureVersion:0,categories:presetCategories(presetId),notes:{mine:unfilled(),partner:null}}:null;
     return {pair,me,partner,trips,preset,...(selectedTripId?{selectedTripId}:{})};
   }
@@ -155,8 +156,7 @@ module.exports=function createTravelChecklist(db,transaction,{id=randomUUID,conf
     check(groups.reduce((sum,g)=>sum+[...g.text].length,0)<=MAX_COLUMN,'这一列备注太长，请删减后再保存。');
     if(JSON.stringify(old.groups)!==JSON.stringify(groups))writeNote.run(tripId,owner,JSON.stringify(groups));
   }
-  function applyNote(ctx,trip,structure,body) {
-    const previous=noteBook(trip.id).get(ctx.me.id)||unfilled();
+  function applyNote(ctx,trip,structure,body,previous=noteBook(trip.id).get(ctx.me.id)||unfilled()) {
     if(body.noteVersion!==previous.version)conflict();
     let groups=previous.groups.slice();
     if(body.action==='mergeNotes') {
@@ -302,5 +302,50 @@ module.exports=function createTravelChecklist(db,transaction,{id=randomUUID,conf
   }
   // Historic pair ids are scope boundaries, not a transport to a new pair.
   // Intentionally no pair foreign-key cascade: unlink must not destroy history.
-  return Object.freeze({read:actor=>transact(()=>snapshot(getContext(actor))),mutate});
+  // The native range is a subset of the original ownership/sharing rules.
+  // Check the same current pair inside the source transaction before reading any trip.
+  function nativeContext(actor,scope){
+    if(!scope)return null;
+    const ctx=getContext(actor);
+    if(ctx.pair!==scope.pair||ctx.partner?.id!==scope.peer)return null;
+    const own=partnership.all(actor),peer=partnership.all(scope.peer);
+    if(own.length!==1||peer.length!==1||peer[0].pair!==ctx.pair||peer[0].id!==actor)return null;
+    return ctx;
+  }
+  function nativeSheet(ctx,tag){
+    const {trips,me,partner}=snapshot(ctx,undefined,true);
+    const member=row=>({name:row.name,gender:row.gender});
+    const groups=value=>({groups:value.groups.map(({itemIds,text})=>({itemIds,text}))});
+    return {paired:true,trips:trips.map(trip=>({
+      id:trip.id,name:trip.name,shared:trip.shared,owned:trip.owned,
+      categories:trip.categories.map(({id,name,items})=>({id,name,items:items.map(({id,name})=>({id,name}))})),
+      members:{mine:member(me),partner:trip.shared?member(partner):null},
+      notes:{mine:groups(trip.notes.mine),partner:trip.shared?groups(trip.notes.partner):null},
+      ...(tag?{noteEditTag:tag(trip.id,trip.structureVersion,trip.notes.mine.version)}:{}),
+    }))};
+  }
+  function readNative(actor,scope,tag){
+    return transact(()=>{
+      const ctx=nativeContext(actor,scope);
+      return ctx?nativeSheet(ctx,tag):{paired:false,trips:[]};
+    });
+  }
+  function writeNativeOwnNote(actor,scope,fields,tag){
+    return transact(()=>{
+      const ctx=nativeContext(actor,scope);
+      check(ctx,'配对状态已变化，请刷新清单。',409,'travel-conflict');
+      const trip=findTrip.get(fields.tripId,ctx.pair,actor);
+      check(trip&&(trip.owner_id===actor||trip.owner_id===ctx.partner.id),'没有找到这趟清单。',404);
+      const previous=noteBook(trip.id,[actor,actor]).get(actor)||unfilled();
+      const current=Buffer.from(tag(trip.id,trip.structure_version,previous.version));
+      const sent=Buffer.from(fields.noteEditTag);
+      if(current.length!==sent.length||!timingSafeEqual(current,sent))conflict();
+      const structure=JSON.parse(trip.structure);
+      const group=previous.groups.find(g=>g.itemIds.includes(fields.itemId));
+      check(!group||group.itemIds[0]===fields.itemId,'只能从本人合并备注的首行编辑。');
+      applyNote(ctx,trip,structure,{action:'setNote',itemId:fields.itemId,text:fields.text,noteVersion:previous.version},previous);
+      return nativeSheet(ctx,tag);
+    });
+  }
+  return Object.freeze({read:actor=>transact(()=>snapshot(getContext(actor))),readNative,writeNativeOwnNote,mutate});
 };

@@ -32,3 +32,9 @@
 - 定向视觉优先从现有组件源与精准选择器改一次。共享 CSS 在 `frontend-react/src/glass-system.css` 与三个清单维护，`node frontend-react/build-glass-system.mjs --stdout` 生成单一区间；现用官方合包由 `node frontend-react/build-space-glass.mjs` 生成。先验后同步 `public/album-glass.js`、共享区间及有需要的缓存版本。不要删原生降级、添远程加载或重复挂载 WebGL。兼容减动、强制色、无 GPU。
 - 后端用 `npm test`（隔离数据）；现用双页优先 `node tools/check-album-compact-spread.cjs`，旧 `npm run test:album` / `test:ui` 含旧单页断言，不作为当前双页通过依据。按触及范围跑 README 的登录/主页/头像/日常用例、`node frontend-react/check-glass-system.cjs --live` 和 `node frontend-react/check-glass-boundaries.cjs --graph`，需要隔离浏览器才加 `--browser`。正确区分需要已运行的 3010/3012 与纯离线命令。
 - 用手机和桌面、鼠标/触屏/键盘、浅深主题及减动校对；检查首帧、过场中、收尾、有无焦点丢失和串触。结果只报告实际跑过、确认过的范围，不静默把旧断言或未启动的服务写成全绿。
+
+
+## 按任务范围读取代码
+
+- 先按任务定位最相关的模块，从该模块的入口、实现、样式和必要的测试读起。优先用定向文件搜索、关键词和调用链，只读取有用片段；不要默认扫描或通读全仓，也不要反复读取已经确认且未变化的内容。
+- 仅在相关调用链、报错或失败测试明确指向共享组件、权限、接口或数据等依赖时，才按需扩大读取范围。把验证限制在本次变更及其直接影响面；用户明确要求全站审查时，按该任务的范围执行。
