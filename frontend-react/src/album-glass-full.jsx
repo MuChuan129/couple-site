@@ -2,7 +2,7 @@ import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { GlassButton } from './vendor/liquid-glass/glass-button';
 import { prepareAlbumGlassEngine } from './vendor/liquid-glass/engine';
-import { registerAlbumOptics } from './album-paper-optics';
+import {glassButtonProps,registerAlbumOptics} from './album-paper-optics';
 import { ExampleArrow } from './album-example-arrows';
 
 const PREV = 'albumPrev';
@@ -36,7 +36,7 @@ function toActiveButton(oldButton) {
   let real;
   try {
     flushSync(() => root.render(
-      <GlassButton size="lg" material="clear" tint={0} pull={false}
+      <GlassButton size="lg" {...glassButtonProps} pull={false}
         className="album-official-button"
         data-couple-album-full=""
         icon={<ExampleArrow previous={previous} />}

@@ -1,6 +1,8 @@
-// Third-party widget adapter for the site's own login. It never reads the
-// username or password, submits login, stores a proof, or uses a remote service.
+// Local widget adapter for site authentication. It never reads credentials,
+// submits a form, persists a proof, or uses a remote service.
 const CHALLENGE = '/api/login/challenge';
+const REGISTER_CHALLENGE = '/api/register/challenge';
+const RESET_CHALLENGE = '/api/password-reset/challenge';
 const LOCAL_SCRIPT = '/altcha-local.js';
 const ELEMENT = 'altcha-widget';
 const PROOF_NAME = 'altcha';
@@ -93,11 +95,12 @@ function configuration(endpoint, fetcher) {
 
 export function createLoginAltcha({ root, challengeUrl = CHALLENGE } = {}) {
   const document = root?.ownerDocument, window = document?.defaultView;
-  const endpoint = window ? localURL(challengeUrl, window, CHALLENGE) : null;
+  const endpoint = window ? [CHALLENGE, REGISTER_CHALLENGE, RESET_CHALLENGE]
+    .map(path => localURL(challengeUrl, window, path)).find(Boolean) : null;
   let mount = null, widget = null, widgetReady = null, active = null, destroyed = false;
 
   function status(text) {
-    const live = root?.querySelector('#loginAltchaStatus');
+    const live = root?.querySelector('[data-account-altcha-status], #loginAltchaStatus');
     if (live && live.textContent !== text) live.textContent = text;
   }
 
@@ -131,7 +134,7 @@ export function createLoginAltcha({ root, challengeUrl = CHALLENGE } = {}) {
     const address = input && typeof input === 'object' && 'url' in input ? input.url : String(input);
     const method = String(init?.method ?? input?.method ?? 'GET').toUpperCase();
     if (active !== attempt || attempt.controller.signal.aborted) throw cancelled();
-    if (method !== 'GET' || !localURL(address, window, CHALLENGE)) {
+    if (method !== 'GET' || !localURL(address, window, endpoint.pathname)) {
       throw failure('验证服务配置有误，暂时无法登录。');
     }
     const result = await window.fetch(endpoint.href, {

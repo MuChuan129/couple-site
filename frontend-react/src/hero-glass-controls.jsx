@@ -1,7 +1,7 @@
 import {createRoot} from 'react-dom/client';
 import {GlassButton} from './vendor/liquid-glass/glass-button';
 import {GlassCard} from './vendor/liquid-glass/glass-card';
-import {registerAlbumOptics} from './album-paper-optics';
+import {glassButtonProps,registerAlbumOptics} from './album-paper-optics';
 import {prepareAlbumGlassEngine,getGlassEngine} from './vendor/liquid-glass/engine';
 
 const dialogOptics={borderColor:'#000',borderAlpha:.08,borderWidth:.3,frostMix:.89,frostEdge:1.15,bendDepth:.7,bendCurve:12,
@@ -37,7 +37,7 @@ export function mountHeroGlassControls(){
   for(const id of ['heroImageUpload','heroDanmaku']){
     const button=document.getElementById(id);
     attach(button,()=>!button.closest('[hidden],[inert]'),ref=>
-      <GlassButton asChild material="clear" tint={0} pull={false} className="hero-glass-button-layer"><span ref={ref}/></GlassButton>);
+      <GlassButton asChild {...glassButtonProps} pull={false} className="hero-glass-button-layer"><span ref={ref}/></GlassButton>);
   }
   attach(dialog,()=>dialog.open,ref=>
     <GlassCard ref={ref} className="hero-glass-pane-layer" material="clear" tint={.6} blur={10.25} optics={dialogOptics}/>);

@@ -6,6 +6,7 @@
 !package.json
 !package-lock.json
 !server.js
+!web-registration-fields.js
 !database.js
 !account-ids.js
 !together.js
@@ -20,6 +21,8 @@
 !anniversary-fields.js
 !profile-fields.js
 !miniprogram-auth.js
+!miniprogram-web-login.js
+!personal-space.js
 !miniprogram-media.js
 !miniprogram-link.js
 !login-altcha.js

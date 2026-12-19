@@ -69,7 +69,7 @@ function cleanTheme(data){
 }
 function putStyles(){
   if(document.getElementById('couple-wheel-style'))return;
-  const css=el('link');css.id='couple-wheel-style';css.rel='stylesheet';css.href='/couple-wheel.css?v=park-4';document.head.append(css);
+  const css=el('link');css.id='couple-wheel-style';css.rel='stylesheet';css.href='/couple-wheel.css?v=park-5';document.head.append(css);
 }
 let have=null;
 export function installCoupleWheel(trigger){

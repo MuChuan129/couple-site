@@ -65,7 +65,7 @@ const additions={
     file:'#profileAvatarFile',
     card:'#profileGrid > .profile-block',
     badge:'#events .space-badge,#accountMoodExpiry',
-    button:'#profile :is(.profile-heading a.space-button,#profileRetry),#dailyBody button.space-button:not(.danger,.tool-province),#playStage button:is(.space-button,[data-play-choice]),#photoViewer [data-close-dialog],#heroDanmakuDialog #heroDanmakuClose',
+    button:'#profile :is(.profile-heading a.space-button,#profileRetry),#dailyBody button.space-button:not(.danger),#playStage button:is(.space-button,[data-play-choice]),#photoViewer [data-close-dialog],#heroDanmakuDialog #heroDanmakuClose',
     primary:'#profile button:is(#profileSaveAvatar,#profileSaveDisplay,#profileSaveGender,#profileSaveAccount),#dailyBody button[type=submit]',
     danger:'#profileRemoveAvatar,#dailyBody button.danger',
     disclosure:'#dailyBody details > summary',
@@ -137,15 +137,29 @@ export function describeGlassSystem() {
     note:'Native adapter means CSS and the existing native node; it does not mean full official React component.'};
 }
 
-export function makeGlassSystem() {
+function sharedGlassSource() {
   if(!base.includes('--ui-glass-pill')||!base.includes('forced-colors'))throw Error('Shared opt-in tokens are unavailable');
   const boundary=':where([data-glass-component]) { color:var(--ui-glass-ink) }';
   const tokens=base.split(boundary);
   if(tokens.length!==2)throw Error('Missing token boundary');
   const palette=tokens[0].trim().replaceAll('[data-glass-system],[data-glass-component]','[data-glass-page]');
   const marker='/* Approved shared native control variants. */';
-  if(base.split(marker).length!==2)throw Error('Missing approved variant boundary');
-  return palette+'\n\n'+deviceCss+'\n\n'+marker+base.split(marker)[1]+'\n';
+  const variants=base.split(marker);
+  if(variants.length!==2)throw Error('Missing approved variant boundary');
+  return {palette,variants:marker+variants[1]};
+}
+export function makeGlassSystem() {
+  const {palette,variants}=sharedGlassSource();
+  return palette+'\n\n'+deviceCss+'\n\n'+variants+'\n';
+}
+// /register keeps its inline-only style CSP. Emit the same design tokens and
+// opt-in controls, but not the legacy page-role inventory or layout rules.
+export function makeRegistrationGlass() {
+  const {palette,variants}=sharedGlassSource();
+  const marker='\n@media not (forced-colors:active) {';
+  const split=deviceCss.indexOf(marker);
+  if(split<0)throw Error('Missing shared optics token boundary');
+  return palette+'\n\n'+deviceCss.slice(0,split)+'\n\n'+variants+'\n';
 }
 export function applyGlassSiteMarkup(source,page) {
   if(!['space','admin'].includes(page))throw Error('Unknown glass page');
@@ -158,5 +172,6 @@ export function applyGlassSiteMarkup(source,page) {
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)) {
   if(process.argv.includes('--report'))console.log(JSON.stringify(describeGlassSystem(),null,2));
   else if(process.argv.includes('--stdout'))process.stdout.write(makeGlassSystem());
-  else throw Error('Use --stdout, --report or import makeGlassSystem()');
+  else if(process.argv.includes('--register-inline'))process.stdout.write(makeRegistrationGlass());
+  else throw Error('Use --stdout, --register-inline, --report or import makeGlassSystem()');
 }

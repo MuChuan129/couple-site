@@ -23,7 +23,7 @@ export function navigationPaper(nav) {
 }
 
 export function paintPublicNav(back, nav) {
-  if(!tracks.has(nav)) return;
+  if(!tracks.has(nav)&&!nav.matches('.lg-segments')) return;
   const box=nav.getBoundingClientRect();
   back.save();
   back.fillStyle=navigationPaper(nav);
@@ -38,7 +38,7 @@ export function paintPublicNav(back, nav) {
 }
 
 export function mirrorOnlyNavPaper(ctx, nav, bounds, reach) {
-  if(!tracks.has(nav)) return;
+  if(!tracks.has(nav)&&!nav.matches('.lg-segments')) return;
   ctx.save();
   ctx.fillStyle=navigationPaper(nav);
   ctx.fillRect(-reach,-reach,bounds.width+reach*2,bounds.height+reach*2);

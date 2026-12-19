@@ -1,3 +1,4 @@
+import {controlStyles} from './build-control-styles.mjs';
 import { build } from 'vite';
 import { fileURLToPath } from 'node:url';
 import { asyncAlbumWebGL, restrictClearMaterial, notices } from './build-album-glass-full.mjs';
@@ -5,6 +6,22 @@ import { asyncAlbumWebGL, restrictClearMaterial, notices } from './build-album-g
 import { restrictTimelineGlass } from './timeline-popup-privacy.mjs';
 
 const locate=part=>fileURLToPath(new URL(part,import.meta.url));
+// Use the registry Toast and Badge unchanged. Page capture is unavailable in this build.
+const pristineComponents={
+  name:'private-site-components',
+  enforce:'pre',
+  resolveId(id,importer){
+    if(!importer?.includes('/liquid-glass/pristine/'))return;
+    if(id==='./dom-snapshot')return '\0disabled-backdrop';
+    if(id==='./glass-gather')return '\0disabled-gather';
+    if(['./glass-layer','./glass-button','./engine'].includes(id))
+      return this.resolve(id,locate('src/vendor/liquid-glass/glass-toast.tsx'),{skipSelf:true});
+  },
+  load(id){
+    if(id==='\0disabled-backdrop')return 'export function drawDom(){} export function drawAround(){}';
+    if(id==='\0disabled-gather')return 'export const canGather=()=>false,GATHER={in:0};export function gatherPage(){throw Error("Page capture is disabled")}';
+  },
+};
 const restrictNavLens={
   name:'nav-lens-public-track-only',
   enforce:'pre',
@@ -32,7 +49,7 @@ const restrictNavLens={
     range("              drawAround(around, document.body,", "          screenX: box.left + mx.x,",
       "              mirrorOnlyNavPaper(around, root, { width: root.offsetWidth + 2*padX, height: root.offsetHeight + padTop + padBottom }, reach)\n            },\n          },\n");
     once("      [...root.querySelectorAll<HTMLElement>('[role=\"radio\"], [role=\"tab\"]')].map((el) => {",
-      "      [...root.querySelectorAll<HTMLElement>(':scope > a[href^=\"#\"], :scope > button[data-album-mode]')].map((el) => {");
+      "      [...root.querySelectorAll<HTMLElement>(':scope > a[href^=\"#\"], :scope > button[data-album-mode], :scope > [role=\"radio\"]')].map((el) => {");
     once('    let active = false', '    let active = false\n    let contextMissing = false');
     once('        if (!active || !target) return null\n        // Glass that appears',
       '        if (!target || contextMissing) return null\n        // Glass that appears');
@@ -95,7 +112,7 @@ const restrictNavLens={
     const modules=Array.from(this.getModuleIds());
     if(!modules.some(id=>id.endsWith('/glass-lens.tsx')) ||
        !modules.some(id=>id.endsWith('/nav-track-optics.js')) ||
-       modules.some(id=>/(?:dom-snapshot\.ts|glass-counter\.tsx|glass-tabs\.tsx)$/.test(id))){
+       modules.some(id=>/(?:dom-snapshot\.ts|glass-counter\.tsx)$/.test(id))){
       throw Error('Unexpected navigation optics graph');
     }
   },
@@ -111,7 +128,14 @@ const markAlbumSelect={
     // Keep modal lists in their native dialog's top layer rather than portalling to inert body.
     const signature="tempo, className = '' }: GlassSelectProps";
     if(code.split(signature).length!==2)throw Error('Official Select props changed');
-    code=code.replace(signature,"tempo, className = '', container, travel }: GlassSelectProps");
+    code=code.replace(signature,"tempo, className = '', container, travel, sideOffset }: GlassSelectProps");
+    // Keep UI SDK Select/listbox semantics and use GlassMenu's original grow/reveal motion.
+    const popup='useGlassPopup({ matchWidth: true, tempo })';
+    if(code.split(popup).length!==2)throw Error('Official GlassSelect popup motion contract changed');
+    code=code.replace(popup,"useGlassPopup({ matchWidth: true, opening: 'grow', tempo })");
+    const offset='        sideOffset={12}';
+    if(code.split(offset).length!==2)throw Error('Official GlassSelect side offset contract changed');
+    code=code.replace(offset,'        sideOffset={sideOffset}');
     code=code.replace('      <SelectContent','      <SelectContent container={container} data-travel-basic-popup={travel ? "" : undefined}');
     return {code:code.replace(anchor,anchor+' data-album-basic-popup=""'),map:null};
   },
@@ -143,16 +167,16 @@ const restrictLoginAction={
 };
 await build({
   root:locate('./'),configFile:false,publicDir:false,envDir:false,
-  plugins:[asyncAlbumWebGL,restrictClearMaterial,restrictNavLens,restrictLoginAction,restrictTimelineGlass,markAlbumSelect],
+  plugins:[controlStyles(),pristineComponents,asyncAlbumWebGL,restrictClearMaterial,restrictNavLens,restrictLoginAction,restrictTimelineGlass,markAlbumSelect],
   define:{'process.env.NODE_ENV':JSON.stringify('production')},
   esbuild:{jsx:'automatic',legalComments:'eof'},
   build:{
     outDir:locate('./dist-space-glass/'),emptyOutDir:false,minify:'esbuild',
     target:'es2022',sourcemap:false,
-    rollupOptions:{output:{banner:'/*!\n'+notices+'\n*/'}},
-    lib:{
-      entry:locate('./src/space-glass-ui.jsx'),name:'CoupleSpaceGlass',formats:['iife'],
-      fileName:()=> 'space-glass.js',
+    modulePreload:false,
+    rollupOptions:{
+      input:locate('./src/space-glass-ui.jsx'),
+      output:{entryFileNames:'album-glass.js',chunkFileNames:'glass-[name].js',banner:'/*!\n'+notices+'\n*/'}
     },
   },
 });

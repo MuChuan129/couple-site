@@ -112,11 +112,11 @@ body:has(#app) .toast.visible { opacity:1;translate:0 }
 #app :is(.identity-panel,dialog.space-dialog) { scrollbar-width:none }
 #app :is(.identity-panel,dialog.space-dialog)::-webkit-scrollbar { display:none }
 #app .space-identity:not([open]) > .identity-panel { display:none }
-#app .identity-panel :is(p,h2,h3) { margin:0; overflow-wrap:anywhere }
-#app .identity-panel :is(h2,h3) { color:var(--deep); font-size:1.04rem; font-weight:700 }
-#app .identity-panel :is(.identity-mood,.identity-peer) { display:grid; gap:8px; min-inline-size:0 }
-#app .identity-panel .identity-mood label { min-inline-size:0; font-size:.875rem }
-#app #accountMoodSave { min-block-size:44px; justify-self:start }
+:is(#app,#personalMoodDialog) .identity-panel :is(p,h2,h3) { margin:0; overflow-wrap:anywhere }
+:is(#app,#personalMoodDialog) .identity-panel :is(h2,h3) { color:var(--deep); font-size:1.04rem; font-weight:700 }
+:is(#app,#personalMoodDialog) .identity-panel :is(.identity-mood,.identity-peer) { display:grid; gap:8px; min-inline-size:0 }
+:is(#app,#personalMoodDialog) .identity-panel .identity-mood label { min-inline-size:0; font-size:.875rem }
+:is(#app,#personalMoodDialog) :is(#accountMoodSave,#personal-accountMoodSave) { min-block-size:44px; justify-self:start }
 #app .identity-peer {
   padding:10px 12px; background:#edf3ed; border:1px solid #dbe6dd; border-radius:8px;
   overflow-wrap:anywhere; line-break:strict;
@@ -130,168 +130,168 @@ body:has(#app) .toast.visible { opacity:1;translate:0 }
 }
 #app .identity-summary-mood .mood-art { display:block; flex:none; inline-size:1rem; block-size:1rem }
 #app #accountMoodSummaryText { min-inline-size:0; overflow:hidden; text-overflow:ellipsis }
-#app .identity-mood-form { display:grid; gap:8px; min-inline-size:0 }
+:is(#app,#personalMoodDialog) .identity-mood-form { display:grid; gap:8px; min-inline-size:0 }
 /* Warm-paper mood swatches: color sits on small emblems and the selected tile. */
-#app .identity-mood-heading {
+:is(#app,#personalMoodDialog) .identity-mood-heading {
   display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:4px 8px;
   padding-block-end:9px; border-block-end:1px solid var(--rule);
 }
-#app .identity-mood-heading > div:first-child { display:contents }
-#app .identity-mood-heading h2 { grid-area:1 / 1 }
-#app .identity-mood-heading p { grid-area:2 / 1 / auto / -1; color:var(--secondary); font-size:.8rem; line-height:1.45 }
-#app .identity-mood-heading .identity-share-toggle {
+:is(#app,#personalMoodDialog) .identity-mood-heading > div:first-child { display:contents }
+:is(#app,#personalMoodDialog) .identity-mood-heading h2 { grid-area:1 / 1 }
+:is(#app,#personalMoodDialog) .identity-mood-heading p { grid-area:2 / 1 / auto / -1; color:var(--secondary); font-size:.8rem; line-height:1.45 }
+:is(#app,#personalMoodDialog) .identity-mood-heading .identity-share-toggle {
   --share-mark:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.45' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3.5' y='7' width='9' height='6.5' rx='1.3'/%3E%3Cpath d='M5.5 7V5a2.5 2.5 0 0 1 5 0v2m-2.5 3v1.25'/%3E%3C/svg%3E");
   display:inline-flex; grid-area:1 / 2; justify-self:end; align-items:center; justify-content:center; gap:5px;
   min-inline-size:calc(7em + 36px); min-block-size:44px; max-inline-size:100%; padding:5px 7px;
   border:1px solid #789288; border-radius:8px; background:#f7f9f1; color:#2d574c;
   font-size:.74rem; font-weight:700; line-height:1.35; text-align:center; cursor:pointer;
 }
-#app .identity-mood-heading .identity-share-toggle::before {
+:is(#app,#personalMoodDialog) .identity-mood-heading .identity-share-toggle::before {
   content:""; display:block; flex:none; box-sizing:border-box; inline-size:14px; block-size:14px;
   background:currentColor; -webkit-mask:var(--share-mark) center/contain no-repeat; mask:var(--share-mark) center/contain no-repeat;
 }
-#app .identity-mood-heading .identity-share-toggle[aria-pressed=true] {
+:is(#app,#personalMoodDialog) .identity-mood-heading .identity-share-toggle[aria-pressed=true] {
   --share-mark:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.45' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='6' cy='5.1' r='2.15'/%3E%3Cpath d='M2.2 12.8v-.65a3.8 3.8 0 0 1 7.6 0v.65m.85-9.48a1.92 1.92 0 0 1 0 3.73m.88 1.36a3.4 3.4 0 0 1 2.27 3.27v.67'/%3E%3C/svg%3E");
   border-color:#588477; background:#dceee3; color:#214c42;
 }
-#app .identity-mood-heading .identity-share-toggle:enabled:not([aria-busy=true]):hover {
+:is(#app,#personalMoodDialog) .identity-mood-heading .identity-share-toggle:enabled:not([aria-busy=true]):hover {
   border-color:#5e8176; background:#e7f2e9;
 }
-#app .identity-mood-heading .identity-share-toggle[aria-pressed=true]:enabled:not([aria-busy=true]):hover { background:#d2e9db }
-#app .identity-mood-heading .identity-share-toggle:focus-visible { outline:2px solid var(--clay); outline-offset:2px }
-#app .identity-mood-heading .identity-share-toggle:disabled:not([aria-busy=true]) {
+:is(#app,#personalMoodDialog) .identity-mood-heading .identity-share-toggle[aria-pressed=true]:enabled:not([aria-busy=true]):hover { background:#d2e9db }
+:is(#app,#personalMoodDialog) .identity-mood-heading .identity-share-toggle:focus-visible { outline:2px solid var(--clay); outline-offset:2px }
+:is(#app,#personalMoodDialog) .identity-mood-heading .identity-share-toggle:disabled:not([aria-busy=true]) {
   border-color:#c3d0c6; background:#f0f3ed; color:#536962; cursor:not-allowed; opacity:1;
 }
-#app .identity-mood-heading .identity-share-toggle[aria-busy=true] { cursor:progress; opacity:1 }
-#app .identity-mood-heading .identity-share-toggle[aria-busy=true]::before {
+:is(#app,#personalMoodDialog) .identity-mood-heading .identity-share-toggle[aria-busy=true] { cursor:progress; opacity:1 }
+:is(#app,#personalMoodDialog) .identity-mood-heading .identity-share-toggle[aria-busy=true]::before {
   background:none; -webkit-mask:none; mask:none; border:1.5px solid currentColor;
   border-inline-end-color:transparent; border-radius:50%; animation:waitspin .8s linear infinite;
 }
-#app .identity-mood-heading .identity-share-toggle[aria-busy=true]::after { content:none }
-#app .identity-mood-picker { min-inline-size:0; inline-size:100%; border:0; padding:0; margin:0 }
-#app .identity-mood-legend { color:var(--secondary); margin:0 0 5px; padding:0; font-size:.79rem; font-weight:600 }
+:is(#app,#personalMoodDialog) .identity-mood-heading .identity-share-toggle[aria-busy=true]::after { content:none }
+:is(#app,#personalMoodDialog) .identity-mood-picker { min-inline-size:0; inline-size:100%; border:0; padding:0; margin:0 }
+:is(#app,#personalMoodDialog) .identity-mood-legend { color:var(--secondary); margin:0 0 5px; padding:0; font-size:.79rem; font-weight:600 }
 /* Choices retain their own scroll region; saving and sharing stay outside it. */
-#app .identity-mood-choice-zone {
+:is(#app,#personalMoodDialog) .identity-mood-choice-zone {
   min-inline-size:0; padding:4px; border:1px solid #e4e0d3; border-radius:9px; background:#faf8ef;
 }
-#app .identity-mood-operation-zone {
+:is(#app,#personalMoodDialog) .identity-mood-operation-zone {
   display:grid; gap:6px; min-inline-size:0; margin-block-start:9px;
   padding:8px 9px; border:1px solid #d7e5dc; border-radius:9px; background:#eff5ef;
 }
-#app .identity-panel #accountMoodOperationTitle {
+:is(#app,#personalMoodDialog) .identity-panel :is(#accountMoodOperationTitle,#personal-accountMoodOperationTitle) {
   border-inline-start:2px solid #7fa698; padding-inline-start:6px;
   color:var(--deep); font-size:.88rem; line-height:1.4;
 }
-#app .identity-mood-operation-zone .identity-links {
+:is(#app,#personalMoodDialog) .identity-mood-operation-zone .identity-links {
   gap:0; padding-block-start:4px; border-block-start-color:#d3e0d8;
 }
-#app .identity-mood-operation-zone #accountMoodPrivacy { font-size:.78rem; line-height:1.45 }
-#app .identity-mood-operation-zone #accountMoodStatus:not(:empty) {
+:is(#app,#personalMoodDialog) .identity-mood-operation-zone :is(#accountMoodPrivacy,#personal-accountMoodPrivacy) { font-size:.78rem; line-height:1.45 }
+:is(#app,#personalMoodDialog) .identity-mood-operation-zone :is(#accountMoodStatus,#personal-accountMoodStatus):not(:empty) {
   border-inline-start:2px solid #a1b6ac; padding-inline-start:6px; color:var(--text);
 }
 /* The four paper groups follow the reference's two-column reading order. */
-#app .identity-mood-groups {
+:is(#app,#personalMoodDialog) .identity-mood-groups {
   display:grid; gap:11px; min-inline-size:0; max-block-size:clamp(195px,40dvh,368px);
   overflow:auto; overscroll-behavior:contain; scrollbar-gutter:stable;
   scrollbar-width:thin; scrollbar-color:#93aa9b #edf0e8;
   padding:3px 6px 3px 3px; scroll-padding-block:6px;
 }
-#app .identity-mood-group {
+:is(#app,#personalMoodDialog) .identity-mood-group {
   --mood-ink:#356d60; --mood-tint:#e1eee3; display:grid; gap:6px; min-inline-size:0;
 }
-#app .identity-mood-group[data-group=feeling] { --mood-ink:#874958; --mood-tint:#f3e3e7 }
-#app .identity-mood-group[data-group=body] { --mood-ink:#3c607a; --mood-tint:#e2edf3 }
-#app .identity-mood-group[data-group=more] { --mood-ink:#74603b; --mood-tint:#f3ead7 }
-#app .identity-mood-group + .identity-mood-group { border-block-start:1px solid var(--rule); padding-block-start:9px }
-#app .identity-panel .identity-mood-group-title {
+:is(#app,#personalMoodDialog) .identity-mood-group[data-group=feeling] { --mood-ink:#874958; --mood-tint:#f3e3e7 }
+:is(#app,#personalMoodDialog) .identity-mood-group[data-group=body] { --mood-ink:#3c607a; --mood-tint:#e2edf3 }
+:is(#app,#personalMoodDialog) .identity-mood-group[data-group=more] { --mood-ink:#74603b; --mood-tint:#f3ead7 }
+:is(#app,#personalMoodDialog) .identity-mood-group + .identity-mood-group { border-block-start:1px solid var(--rule); padding-block-start:9px }
+:is(#app,#personalMoodDialog) .identity-panel .identity-mood-group-title {
   display:flex; align-items:center; gap:6px; font-size:.91rem; font-weight:700; color:var(--deep); line-height:1.4;
 }
-#app .identity-panel .identity-mood-group-title::before {
+:is(#app,#personalMoodDialog) .identity-panel .identity-mood-group-title::before {
   content:""; display:block; inline-size:5px; block-size:1em; flex:none;
   border-radius:2px; background:var(--mood-ink,var(--sea)); opacity:.66;
 }
-#app .identity-mood-expiry {
+:is(#app,#personalMoodDialog) .identity-mood-expiry {
   padding:6px 8px; border-inline-start:2px solid #9db8a4; border-radius:0 5px 5px 0;
   background:#f0f3e9; color:#51675f; font-size:.76rem; line-height:1.45;
 }
 @media(max-height:530px) {
-  #app .identity-mood-groups { max-block-size:clamp(134px,35dvh,210px) }
+  :is(#app,#personalMoodDialog) .identity-mood-groups { max-block-size:clamp(134px,35dvh,210px) }
 }
 
-#app .identity-mood-custom { display:grid; gap:4px; min-inline-size:0; padding-block:4px 1px }
-#app .identity-mood-custom :is(input,textarea) {
+:is(#app,#personalMoodDialog) .identity-mood-custom { display:grid; gap:4px; min-inline-size:0; padding-block:4px 1px }
+:is(#app,#personalMoodDialog) .identity-mood-custom :is(input,textarea) {
   min-inline-size:0; inline-size:100%; min-block-size:44px;
   padding:8px 10px; border:1px solid #b4c5b8; border-radius:8px; color:var(--text); background:#fffdf8;
   font:400 1rem/1.4 "PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;
 }
-#app .identity-mood-custom label { font-weight:600 }
-#app .identity-mood-custom :is(p,small) { color:var(--secondary); font-size:.77rem }
+:is(#app,#personalMoodDialog) .identity-mood-custom label { font-weight:600 }
+:is(#app,#personalMoodDialog) .identity-mood-custom :is(p,small) { color:var(--secondary); font-size:.77rem }
 
-#app .identity-mood-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px }
-#app .identity-mood-option {
+:is(#app,#personalMoodDialog) .identity-mood-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:6px }
+:is(#app,#personalMoodDialog) .identity-mood-option {
   position:relative; display:block; min-inline-size:0; margin:0; cursor:pointer; line-height:1.23;
 }
-#app .identity-mood-option > input[type=radio] {
+:is(#app,#personalMoodDialog) .identity-mood-option > input[type=radio] {
   position:absolute; z-index:1; inset:0; margin:0; inline-size:100%; block-size:100%; opacity:0; cursor:inherit;
 }
-#app .identity-mood-face {
+:is(#app,#personalMoodDialog) .identity-mood-face {
   display:flex; align-items:center; justify-content:flex-start; gap:5px;
   min-inline-size:0; min-block-size:46px; padding:5px 13px 5px 6px;
   border:1px solid #d6d9cc; border-radius:8px; background:#fcfaf1; color:var(--text);
   text-align:start; font-size:.82rem; font-weight:600; line-height:1.25;
 }
-#app .identity-mood-option:has(input:checked) .identity-mood-face {
+:is(#app,#personalMoodDialog) .identity-mood-option:has(input:checked) .identity-mood-face {
   border-color:var(--mood-ink,var(--sea)); background:var(--mood-tint,#e7f0e7);
   box-shadow:inset 0 0 0 1px var(--mood-ink,var(--sea)); color:var(--mood-ink,var(--deep));
 }
-#app .identity-mood-option:has(input:checked) .identity-mood-face::after {
+:is(#app,#personalMoodDialog) .identity-mood-option:has(input:checked) .identity-mood-face::after {
   content:""; position:absolute; inset-block-start:5px; inset-inline-end:6px;
   inline-size:7px; block-size:4px; border-block-end:2px solid; border-inline-start:2px solid;
   color:var(--mood-ink,var(--sea)); transform:rotate(-45deg);
 }
-#app .identity-mood-option:has(input:focus-visible) .identity-mood-face { outline:2px solid var(--clay); outline-offset:1px }
-#app .identity-mood-option:has(input:disabled) { cursor:not-allowed; opacity:.6 }
-#app :is(.identity-mood-option,.identity-summary-mood,#accountPeerMoodArt)[data-mood=happy] { --mood-ink:#805c22; --mood-tint:#f7edcd }
-#app :is(.identity-mood-option,.identity-summary-mood,#accountPeerMoodArt)[data-mood=calm] { --mood-ink:#356d60; --mood-tint:#e1eee3 }
-#app :is(.identity-mood-option,.identity-summary-mood,#accountPeerMoodArt)[data-mood=miss] { --mood-ink:#874958; --mood-tint:#f3e3e7 }
-#app :is(.identity-mood-option,.identity-summary-mood,#accountPeerMoodArt)[data-mood=tired] { --mood-ink:#64547b; --mood-tint:#ece6f2 }
-#app :is(.identity-mood-option,.identity-summary-mood,#accountPeerMoodArt)[data-mood=down] { --mood-ink:#3c607a; --mood-tint:#e2edf3 }
-#app :is(.identity-mood-option,.identity-summary-mood,#accountPeerMoodArt)[data-mood=rest] { --mood-ink:#665a3d; --mood-tint:#f1eadb }
-#app .identity-panel .mood-art {
+:is(#app,#personalMoodDialog) .identity-mood-option:has(input:focus-visible) .identity-mood-face { outline:2px solid var(--clay); outline-offset:1px }
+:is(#app,#personalMoodDialog) .identity-mood-option:has(input:disabled) { cursor:not-allowed; opacity:.6 }
+:is(#app,#personalMoodDialog) :is(.identity-mood-option,.identity-summary-mood,#accountPeerMoodArt)[data-mood=happy] { --mood-ink:#805c22; --mood-tint:#f7edcd }
+:is(#app,#personalMoodDialog) :is(.identity-mood-option,.identity-summary-mood,#accountPeerMoodArt)[data-mood=calm] { --mood-ink:#356d60; --mood-tint:#e1eee3 }
+:is(#app,#personalMoodDialog) :is(.identity-mood-option,.identity-summary-mood,#accountPeerMoodArt)[data-mood=miss] { --mood-ink:#874958; --mood-tint:#f3e3e7 }
+:is(#app,#personalMoodDialog) :is(.identity-mood-option,.identity-summary-mood,#accountPeerMoodArt)[data-mood=tired] { --mood-ink:#64547b; --mood-tint:#ece6f2 }
+:is(#app,#personalMoodDialog) :is(.identity-mood-option,.identity-summary-mood,#accountPeerMoodArt)[data-mood=down] { --mood-ink:#3c607a; --mood-tint:#e2edf3 }
+:is(#app,#personalMoodDialog) :is(.identity-mood-option,.identity-summary-mood,#accountPeerMoodArt)[data-mood=rest] { --mood-ink:#665a3d; --mood-tint:#f1eadb }
+:is(#app,#personalMoodDialog) .identity-panel .mood-art {
   display:block; flex:none; inline-size:1.7rem; block-size:1.7rem;
   color:var(--mood-ink,var(--sea)); object-fit:contain;
 }
-#app .identity-mood-actions {
+:is(#app,#personalMoodDialog) .identity-mood-actions {
   display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); align-items:stretch; gap:7px;
 }
-#app .identity-mood-clear .identity-mood-face { flex-direction:row; min-block-size:44px; border-style:dashed; gap:4px }
-#app .identity-mood-clear .mood-art,#app #accountMoodSave .mood-art,#app #accountMoodSave svg {
+:is(#app,#personalMoodDialog) .identity-mood-clear .identity-mood-face { flex-direction:row; min-block-size:44px; border-style:dashed; gap:4px }
+:is(#app,#personalMoodDialog) .identity-mood-clear .mood-art,:is(#app,#personalMoodDialog) :is(#accountMoodSave,#personal-accountMoodSave) .mood-art,:is(#app,#personalMoodDialog) :is(#accountMoodSave,#personal-accountMoodSave) svg {
   flex:none; inline-size:1.15rem; block-size:1.15rem;
 }
-#app .identity-mood-clear:has(input:checked) .identity-mood-face { border-style:solid }
-#app .identity-mood-clear:has(input:checked) .identity-mood-face::after { inset-block-start:4px }
-#app #accountMoodSave { inline-size:100%; min-inline-size:0; padding-inline:6px; font-size:.84rem; gap:5px }
-#app #accountMoodSave:not(:disabled) { background:var(--deep); color:white; border-color:var(--deep) }
-#app #accountMoodSave:disabled { cursor:default; opacity:.64 }
+:is(#app,#personalMoodDialog) .identity-mood-clear:has(input:checked) .identity-mood-face { border-style:solid }
+:is(#app,#personalMoodDialog) .identity-mood-clear:has(input:checked) .identity-mood-face::after { inset-block-start:4px }
+:is(#app,#personalMoodDialog) :is(#accountMoodSave,#personal-accountMoodSave) { inline-size:100%; min-inline-size:0; padding-inline:6px; font-size:.84rem; gap:5px }
+:is(#app,#personalMoodDialog) :is(#accountMoodSave,#personal-accountMoodSave):not(:disabled) { background:var(--deep); color:white; border-color:var(--deep) }
+:is(#app,#personalMoodDialog) :is(#accountMoodSave,#personal-accountMoodSave):disabled { cursor:default; opacity:.64 }
 #app #accountPeerMood:has(#accountPeerMoodArt:not([hidden])) { display:flex; align-items:center; gap:6px }
 #app #accountPeerMoodArt { flex:none; inline-size:1.45rem; block-size:1.45rem; color:var(--mood-ink,var(--sea)) }
 @media(hover:hover) {
-  #app .identity-mood-option:has(input:not(:disabled)):hover .identity-mood-face {
+  :is(#app,#personalMoodDialog) .identity-mood-option:has(input:not(:disabled)):hover .identity-mood-face {
     border-color:var(--mood-ink,#6b8b83); background:var(--mood-tint,#e8eee7);
   }
 }
 @media(max-width:360px) {
   #app .identity-panel { padding:11px; gap:11px }
-  #app .identity-mood-grid { gap:5px }
-  #app .identity-mood-face { min-block-size:46px }
-  #app .identity-mood-actions .identity-mood-face { min-block-size:44px }
+  :is(#app,#personalMoodDialog) .identity-mood-grid { gap:5px }
+  :is(#app,#personalMoodDialog) .identity-mood-face { min-block-size:46px }
+  :is(#app,#personalMoodDialog) .identity-mood-actions .identity-mood-face { min-block-size:44px }
 }
 @media(forced-colors:active) {
-  #app .identity-mood-option:has(input:checked) .identity-mood-face { border:2px solid Highlight }
+  :is(#app,#personalMoodDialog) .identity-mood-option:has(input:checked) .identity-mood-face { border:2px solid Highlight }
 }
 
-#app #accountMoodPrivacy { color:var(--secondary) }
-#app #accountMoodStatus:empty { display:none }
+:is(#app,#personalMoodDialog) :is(#accountMoodPrivacy,#personal-accountMoodPrivacy) { color:var(--secondary) }
+:is(#app,#personalMoodDialog) :is(#accountMoodStatus,#personal-accountMoodStatus):empty { display:none }
 #app .identity-peer > div { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:3px 8px }
 #app #accountPeerOnline { font-size:.78rem; color:var(--secondary) }
 @media(max-width:560px) {
@@ -611,7 +611,7 @@ body:has(#app) .toast.visible { opacity:1;translate:0 }
 #app #accountGender:not([hidden]):has(.site-icon) { display:inline-grid; place-items:center }
 #app #accountOnline:has(.site-icon) { display:inline-flex; align-items:center; gap:4px }
 /* Presence colors are independent of the decoration behind the two account cards. */
-#app #spaceHeader {
+#app #spaceHeader,#personalMoodPresence {
   --presence-unknown-ink:#465d58; --presence-unknown-dot:#778883;
   --presence-online-ink:#175441; --presence-online-dot:#267f5c; --presence-online-halo:#48b77d87;
   --presence-offline-ink:#36454a; --presence-offline-dot:#303b3a;
@@ -622,14 +622,14 @@ body:has(#app) .toast.visible { opacity:1;translate:0 }
   --presence-offline-ink:#f5fafc; --presence-offline-dot:#20292b;
   --presence-offline-ring:#ced9da; --presence-offline-rim-width:1px;
 }
-#app #spaceHeader :is(#accountOnline,#accountPeerOnline) {
+#app #spaceHeader :is(#accountOnline,#accountPeerOnline),#personalMoodPresence {
   color:var(--presence-ink,var(--presence-unknown-ink));
 }
-#app #spaceHeader :is(#accountOnline,#accountPeerOnline)[data-connected=true] {
+#app #spaceHeader :is(#accountOnline,#accountPeerOnline)[data-connected=true],#personalMoodPresence[data-connected=true] {
   --presence-ink:var(--presence-online-ink); --presence-dot:var(--presence-online-dot);
   --presence-effect:drop-shadow(0 0 2px var(--presence-online-halo));
 }
-#app #spaceHeader :is(#accountOnline,#accountPeerOnline)[data-connected=false] {
+#app #spaceHeader :is(#accountOnline,#accountPeerOnline)[data-connected=false],#personalMoodPresence[data-connected=false] {
   --presence-ink:var(--presence-offline-ink); --presence-dot:var(--presence-offline-dot);
   --presence-ring:var(--presence-offline-ring,none);
 }
@@ -639,7 +639,7 @@ body:has(#app) .toast.visible { opacity:1;translate:0 }
     background-color:color-mix(in srgb,var(--mood-base) 92%,var(--mood-ink) 8%);
   }
 }
-#app #spaceHeader :is(#accountOnline,#accountPeerOnline) > svg.site-icon {
+#app #spaceHeader :is(#accountOnline,#accountPeerOnline) > svg.site-icon,#personalMoodPresence > svg.site-icon {
   color:var(--presence-dot,var(--presence-unknown-dot));
   filter:var(--presence-effect,none);
 }
@@ -662,7 +662,7 @@ body:has(#app) .toast.visible { opacity:1;translate:0 }
 }
 @media(forced-colors:active) {
   #app #spaceHeader :is(#accountOnline,#accountPeerOnline),
-  #app #spaceHeader :is(#accountOnline,#accountPeerOnline) > svg.site-icon { color:CanvasText; filter:none }
+  #app #spaceHeader :is(#accountOnline,#accountPeerOnline) > svg.site-icon,#personalMoodPresence,#personalMoodPresence > svg.site-icon { color:CanvasText; filter:none }
   #app #spaceHeader :is(#accountOnline,#accountPeerOnline)[data-connected=false] { --presence-ring:CanvasText }
   #app #spaceHeader .space-peer:has(#accountPeerOnline:not([hidden])) .peer-avatar::after {
     forced-color-adjust:none; background:CanvasText; box-shadow:0 0 0 .6px Canvas;
@@ -914,7 +914,7 @@ body:has(#app) .toast.visible { opacity:1;translate:0 }
 #app .space-heading p { font-size:.9rem }
 #app .space-empty,#app .space-status { padding:26px;text-align:center;background:#f1f2e9;border-color:#a9b8ae }
 #app .space-event { border-radius:0;border-bottom:1px solid var(--rule);padding:16px 0; background:none }
-#app .space-event time,#app .space-badge,#app .space-play-status,#app .space-games button span { color:var(--sea) }
+#app .space-event time,#app .space-badge,#app .space-games button span { color:var(--sea) }
 #app .space-event time,#app .space-play-result { background:var(--tide) }
 #app .space-games button { color:var(--deep);background:#e3eee7;border-color:transparent;border-radius:12px }
 #app .space-games button:nth-child(2) { background:#f4e6d5 }
@@ -942,14 +942,6 @@ body:has(#app) .toast.visible { opacity:1;translate:0 }
 #dailyBody summary { cursor:pointer;padding-block:8px;font-weight:650 }
 #dailyMessage:not(:empty) { padding:12px 14px;margin:0 0 12px;background:var(--deep);color:white;border-radius:8px }
 #dailyMessage.error { background:#922f20 }
-#dailyBody .stars { background:#193946;color:#ffdf9e;padding:20px;border-radius:12px;position:relative;overflow:hidden }
-#dailyBody .stars svg { position:absolute;right:0;top:0;width:42%;max-height:100%;opacity:.6 }
-#dailyBody .stars h3 { font:700 1.6rem/1.6 var(--serif); color:#fff3d9;position:relative }
-#dailyBody .stars p { color:#f8eece;position:relative;margin-top:12px }
-#dailyBody .trail { overflow-x:auto;border-radius:12px;background:linear-gradient(#0e3549b5,#123946ce),url(/lake.svg) center 65%/cover;scrollbar-color:#ffd492 transparent }
-#dailyBody .trail svg { display:block;min-width:100% }
-#dailyBody .trail circle { transform-box:fill-box; transform-origin:center;animation:light var(--layout) var(--ease) }
-@keyframes light { from { transform:scale(.2) } }
 #dailyBody .live::before { content:"";display:inline-block;border-radius:50%;width:9px;height:9px;margin-right:6px;background:#278167 }
 #dailyBody .loading { background:linear-gradient(#e7ece7 28%,transparent 28% 35%,#edf0e9 35%);height:200px;padding:16px }
 body:has(#adminNav) { --pink:var(--sea);--cream:var(--base);--line:var(--rule) }
@@ -1160,97 +1152,6 @@ body:has(#adminNav) { --pink:var(--sea);--cream:var(--base);--line:var(--rule) }
   #app #memories > [data-album-filter-row] :is(#photoPeriod,[role=combobox]) { max-inline-size:110px }
   #app #memories > [data-album-filter-row] > #uploadPhoto { padding-inline:9px; font-size:.8rem }
 }
-#app #memories > [data-album-filter-row] > button#uploadPhoto {
-  position: relative;
-  isolation: isolate;
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  min-inline-size: 44px;
-  min-block-size: 44px;
-  max-inline-size: 100%;
-  border: 1px solid rgb(52 49 45 / .22);
-  border-radius: 999px;
-  background: rgb(255 255 255 / .13);
-  color: #353631;
-  box-shadow: none;
-  white-space: nowrap;
-}
-
-#app #memories > [data-album-filter-row] > button#uploadPhoto:not([data-glass-ready]):enabled:hover {
-  border-color: rgb(52 49 45 / .35);
-  background: rgb(255 255 255 / .26);
-}
-
-#app #memories > [data-album-filter-row] > button#uploadPhoto:focus-visible {
-  outline: 2px solid #474843;
-  outline-offset: 2px;
-}
-
-#app #memories > [data-album-filter-row] > button#uploadPhoto[aria-busy="true"] {
-  cursor: progress;
-}
-
-#app #memories > [data-album-filter-row] > button#uploadPhoto[data-official-album-upload][data-glass-ready]:enabled:active {
-  transform: none;
-}
-
-#app #memories > [data-album-filter-row] > button#uploadPhoto[data-official-album-upload] > canvas[aria-hidden="true"] {
-  pointer-events: none;
-  /* Reveal the actual background through the neutral optical layer, without
-     dimming or tinting the label (which is not part of this canvas). */
-  opacity: .64;
-}
-
-/* On dark paper the optical layer still shows a share of the dark underlay.
-   Give its painted form deeper ink; the unpainted control instead uses light ink. */
-[data-glass-theme="dark"] #app #memories > [data-album-filter-row] > button#uploadPhoto[data-glass-ready] {
-  color: #21221f;
-}
-[data-glass-theme="dark"] #app #memories > [data-album-filter-row] > button#uploadPhoto:not([data-glass-ready]) {
-  border-color: rgb(251 249 244 / .34);
-  background: rgb(255 255 255 / .09);
-  color: #fbf9f4;
-}
-
-[data-glass-theme="dark"] #app #memories > [data-album-filter-row] > button#uploadPhoto:not([data-glass-ready]):enabled:hover {
-  border-color: rgb(251 249 244 / .53);
-  background: rgb(255 255 255 / .16);
-}
-
-[data-glass-theme="dark"] #app #memories > [data-album-filter-row] > button#uploadPhoto:focus-visible {
-  outline-color: #fbf9f4;
-}
-
-@media (forced-colors: active) {
-  #app #memories > [data-album-filter-row] > button#uploadPhoto,
-  [data-glass-theme="dark"] #app #memories > [data-album-filter-row] > button#uploadPhoto:not([data-glass-ready]),
-  [data-glass-theme="dark"] #app #memories > [data-album-filter-row] > button#uploadPhoto:not([data-glass-ready]):enabled:hover {
-    /* During an open picker or upload, the ready button cannot be swapped out.
-       Override the ready canvas's transparent host in high contrast only. */
-    border-color: ButtonText !important;
-    background: ButtonFace !important;
-    color: ButtonText;
-  }
-
-  #app #memories > [data-album-filter-row] > button#uploadPhoto:disabled,
-  [data-glass-theme="dark"] #app #memories > [data-album-filter-row] > button#uploadPhoto:not([data-glass-ready]):disabled {
-    border-color: GrayText !important;
-    color: GrayText;
-  }
-
-  #app #memories > [data-album-filter-row] > button#uploadPhoto:focus-visible,
-  [data-glass-theme="dark"] #app #memories > [data-album-filter-row] > button#uploadPhoto:focus-visible {
-    outline-color: Highlight;
-  }
-
-  #app #memories > [data-album-filter-row] > button#uploadPhoto[data-official-album-upload] > canvas[aria-hidden="true"] {
-    display: none;
-  }
-}
-
 /* Official top-layer event surface; the original native dialog remains a fallback. */
 #app #timeline #addEvent[data-event-popover-trigger] {
   position:relative; isolation:isolate; display:inline-flex; flex:none; align-items:center; justify-content:center;
@@ -1263,19 +1164,13 @@ body:has(#adminNav) { --pink:var(--sea);--cream:var(--base);--line:var(--rule) }
 #app #timeline #addEvent[data-event-popover-trigger] > span { display:inline-flex; align-items:center; gap:inherit }
 #app #timeline #addEvent[data-event-popover-trigger] svg { flex:none; inline-size:1em; block-size:1em }
 #eventPopover[data-glass-popup] {
-  --event-paper:#fffdf5; --event-ink:#203a40; --event-edge:#a5b7ac;
   box-sizing:border-box; inline-size:min(360px,calc(100vw - 24px)); max-inline-size:calc(100vw - 24px);
-  padding:14px; border-radius:24px; color:var(--event-ink);
+  padding:14px;
   translate:var(--timeline-offset-x,0px) var(--timeline-offset-y,0px);
   -webkit-backdrop-filter:none; backdrop-filter:none;
 }
 /* The official positioner applies the anchor overlap before resolving viewport collisions. */
 #app #timeline #addEvent[data-event-popover-trigger] .sr-only { position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip-path:inset(50%); white-space:nowrap; border:0 }
-#eventPopover[data-glass-popup][data-glass-off] {
-  background:var(--event-paper); border:1px solid var(--event-edge);
-  -webkit-backdrop-filter:none; backdrop-filter:none;
-}
-#eventPopover[data-glass-popup][data-glass-tone=dark]:not([data-glass-off]) { color:#fffaf4 }
 #eventPopover[data-glass-popup] > canvas[aria-hidden=true] { pointer-events:none }
 #eventPopover[data-glass-popup] [data-glass-list] {
   display:grid; align-content:start; gap:9px; min-inline-size:0; min-block-size:0;
@@ -1302,19 +1197,16 @@ body:has(#adminNav) { --pink:var(--sea);--cream:var(--base);--line:var(--rule) }
 #eventPopover #eventEditor label { display:grid; gap:4px; min-inline-size:0; font-size:.84rem; font-weight:600 }
 #eventPopover #eventEditor :is(input,textarea) {
   box-sizing:border-box; inline-size:100%; min-inline-size:0; padding:8px 10px;
-  color:var(--event-ink); background:#fffefa; border:1px solid var(--event-edge);
-  border-radius:10px; font-size:16px;
+  border:1px solid transparent; border-radius:10px; font-size:16px;
 }
 #eventPopover #eventEditor input { min-block-size:44px }
 #eventPopover #eventEditor textarea { min-block-size:60px; resize:vertical }
-#eventPopover #eventError { margin:0; color:#933d36; overflow-wrap:anywhere }
-#eventPopover[data-glass-tone=dark]:not([data-glass-off]) #eventError { color:#ffddd7 }
+#eventPopover #eventError { margin:0; overflow-wrap:anywhere }
 #eventPopover #eventError:empty { display:none }
 #eventPopover #eventEditor button[type=submit] {
   min-block-size:44px; padding-inline:14px; border:1px solid transparent; border-radius:999px;
-  background:#22545a; color:#fff; white-space:normal;
+  white-space:normal;
 }
-#eventPopover #eventEditor button[type=submit]:enabled:hover { background:#1b4349 }
 #eventPopover :is([data-event-popover-close],[data-glass-pick]) {
   min-block-size:44px; min-inline-size:44px; padding-inline:9px;
   border-radius:999px; color:inherit; background:transparent;
@@ -1389,7 +1281,7 @@ body:has(#adminNav) { --pink:var(--sea);--cream:var(--base);--line:var(--rule) }
 }
 #app #dailyDialog .space-dialog-head h2 { font-size:clamp(1.25rem,5.4vw,1.5rem); text-wrap:balance }
 #app #dailyDialog .space-icon { width:44px; height:44px; flex:none; font-size:1.35rem; line-height:1 }
-#dailyBody :is(.well,.inline,.two,.line,.stars,.space-event-form,.tool-map,.tool-compare) { min-width:0 }
+#dailyBody :is(.well,.inline,.two,.line,.space-event-form) { min-width:0 }
 #dailyBody :is(h3,h4,b) { text-wrap:balance }
 #dailyBody :is(p,small,label) { line-height:1.6; text-wrap:pretty }
 #dailyBody small { font-size:.8125rem }
@@ -1458,68 +1350,6 @@ body:has(#adminNav) { --pink:var(--sea);--cream:var(--base);--line:var(--rule) }
 #dailyBody .tool-calendar + .well.rose h3 { color:var(--journal-rose); font-size:1.125rem }
 #dailyBody .tool-calendar + .well.rose button { justify-self:start }
 
-/* A schematic atlas, not a scaled geographical boundary. */
-#dailyBody .tool-map {
-  display:grid; gap:12px; grid-template-columns:minmax(0,1fr); min-width:0;
-  padding:var(--tool-pad); border-radius:12px; background:#eff6fb; color:#214764;
-}
-#dailyBody .tool-provinces {
-  display:grid; grid-template-columns:repeat(9,minmax(0,1fr)); grid-template-rows:repeat(9,auto);
-  gap:clamp(3px,1vw,6px); align-content:center; font-variant-numeric:tabular-nums;
-}
-#app #dailyBody .tool-province {
-  min-width:0; min-height:26px; width:100%; aspect-ratio:1.13; padding:0; margin:0; display:grid;
-  place-items:center; border:1px solid transparent; border-radius:6px;
-  background:#dbe8f1; color:#4a6478; line-height:1.1; font-weight:500;
-  font-size:clamp(.8125rem,3.4vw,.9375rem); white-space:nowrap; opacity:1;
-}
-#app #dailyBody .tool-province:disabled { cursor:default }
-#app #dailyBody .tool-province.lit { background:#336d9c; color:white; font-weight:700; border-color:#28628f }
-#app #dailyBody .tool-province[aria-pressed=true] { background:#19446b; color:white; outline:2px solid #19446b; outline-offset:1px }
-#app #dailyBody .tool-province:focus-visible { outline:3px solid var(--clay); outline-offset:1px; z-index:1 }
-#dailyBody .tool-map-summary {
-  display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 12px;
-  color:#1c4768; font-weight:600; font-variant-numeric:tabular-nums;
-}
-#dailyBody .tool-map-summary span { line-height:1.5; text-wrap:balance }
-#dailyBody .tool-map-summary span + span { color:#3c6078; font-size:.875rem; font-weight:500 }
-#dailyBody .tool-map-summary span:last-child { padding-inline-start:12px; border-inline-start:1px solid #b2cadc }
-#dailyBody details:has(#travelPhoto) { min-width:0; border-block:1px solid var(--rule); padding-inline:4px }
-#dailyBody details:has(#travelPhoto) summary { color:var(--sea) }
-#dailyBody details:has(#travelPhoto) label { margin-block:8px 12px }
-#dailyBody details:has(#travelPhoto) p { font-size:.85rem }
-@media(max-width:500px) {
-  #dailyBody .tool-map-summary span:first-child { flex-basis:100% }
-}
-#dailyBody .tool-map-summary :is(b,strong) { color:#1e537c; font-size:1.25rem }
-#dailyBody .tool-map-note { color:#465f73; font-size:.85rem }
-#dailyBody .trail { overscroll-behavior-inline:contain }
-#dailyBody #placeSearchStatus { font-size:.875rem; color:var(--sea) }
-
-/* Paired scores keep column labels, numeric values and shared 0–10 bars. */
-#dailyBody .well.tool-compare { background:#f3f1f8; gap:8px; color:#393751 }
-#dailyBody .tool-compare h3 { text-align:center; color:#383653; font-size:1.125rem }
-#dailyBody .tool-scores { width:100%; table-layout:fixed; border-collapse:collapse; text-align:center; font-variant-numeric:tabular-nums }
-#dailyBody .tool-scores caption { margin-bottom:8px; color:#635d75; font-size:.8125rem }
-#dailyBody .tool-scores :is(td,th) { padding:8px 4px; vertical-align:middle; font-weight:500 }
-#dailyBody .tool-scores tr > th:first-child { width:23%; font-size:.875rem; color:#554e69 }
-#dailyBody .tool-scores tr > :nth-child(2) { --bar:#417cac; color:var(--journal-blue) }
-#dailyBody .tool-scores tr > :nth-child(3) { --bar:#bb607b; color:var(--journal-rose) }
-#dailyBody .tool-scores thead th { padding-bottom:0; overflow-wrap:anywhere; font-weight:600 }
-#dailyBody .tool-scores tbody tr:first-child { border-bottom:1px solid #ddd8e8 }
-#dailyBody .tool-scores tbody tr:first-child td { font-size:clamp(1.625rem,7vw,2rem); font-weight:700; line-height:1.3; padding:4px 4px 12px }
-#dailyBody .tool-scores tbody tr:not(:first-child) td { padding-inline:8px; font-weight:600 }
-#dailyBody .tool-scores td[style*="--score"]::after {
-  content:""; display:block; width:100%; height:5px; margin-top:4px; border-radius:3px;
-  background:linear-gradient(to right,var(--bar) var(--score),#deddea var(--score));
-}
-#dailyBody .stars { padding:var(--tool-pad); isolation:isolate; font-variant-numeric:tabular-nums }
-#dailyBody .stars svg { z-index:-1; opacity:.28; right:8px; top:4px; width:35% }
-#dailyBody .stars h3 { margin-top:4px; font-size:clamp(1.125rem,5vw,1.4rem); line-height:1.5 }
-#dailyBody .stars p { margin-top:8px }
-#dailyBody .stars + .stars { background:#4a384d; color:#ffd6d9 }
-#dailyBody .stars + .stars :is(p,h3) { color:#fff3f4 }
-
 /* Presence is an explicit first-party timeline, with time strings still selectable. */
 #dailyBody #history .line { padding:16px 0 8px }
 #dailyBody #history h3 { font-size:1.125rem }
@@ -1539,33 +1369,28 @@ body:has(#adminNav) { --pink:var(--sea);--cream:var(--base);--line:var(--rule) }
 #dailyBody .tool-day-group p + p { margin-top:4px }
 @media (hover:hover) {
   #app #dailyBody .tool-calendar .inline button:hover,#app #dailyBody .tool-calendar > button:hover { background:#f5dce0 }
-  #app #dailyBody .tool-province.lit:hover { background:#20557c }
 }
 @media (max-width:420px) {
   #app #dailyDialog { --tool-pad:12px }
   #app #dailyBody .tool-calendar .inline button { padding-inline:4px }
   #dailyBody .two:has(input[type=date]) { grid-template-columns:minmax(0,1fr) }
-  #dailyBody .tool-map { padding-inline:8px }
 }
 @media (max-width:360px) {
   #app #dailyDialog { padding-inline:10px }
-  #dailyBody .tool-provinces { gap:3px }
-  #app #dailyBody .tool-province { border-radius:4px }
 }
 @media (forced-colors:active) {
-  #dailyBody .tool-cal-day.recorded, #app #dailyBody .tool-province.lit { border:2px solid Highlight }
+  #dailyBody .tool-cal-day.recorded { border:2px solid Highlight }
   #dailyBody .tool-cal-day[aria-current=date] { text-decoration:underline }
 }
 
 /* Shared by the reader and the admin area, independent of either page's theme reset. */
 dialog.site-confirm#siteConfirmDialog {
-  --confirm-paper:#fffdf6; --confirm-ink:#183e47; --confirm-muted:#53696d;
-  --confirm-line:#d7ddd7; --confirm-accent:#23575b; --confirm-accent-hover:#183e47;
-  --confirm-tint:#e4efe8; --confirm-focus:#995132;
+  --confirm-paper:var(--ui-form-paper); --confirm-ink:var(--ui-form-ink); --confirm-muted:var(--ui-form-muted);
+  --confirm-accent:var(--control-rose-focus); --confirm-accent-hover:var(--control-rose-ink);
+  --confirm-tint:var(--control-rose-tint); --confirm-focus:var(--ui-form-focus);
   box-sizing:border-box; width:min(440px,calc(100% - 28px)); max-height:calc(100dvh - 28px);
   margin:auto; padding:clamp(14px,4vw,24px); overflow:auto; overscroll-behavior:contain;
-  border:1px solid var(--confirm-line); border-radius:14px; background:var(--confirm-paper);
-  color:var(--confirm-ink); box-shadow:0 16px 48px #112d3838; scrollbar-width:none;
+  scrollbar-width:none;
   font:400 .94rem/1.58 "PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
 }
 dialog.site-confirm#siteConfirmDialog[open] { display:grid; gap:12px }
@@ -1574,7 +1399,6 @@ dialog.site-confirm#siteConfirmDialog[data-variant=danger] {
   --confirm-accent:#963d34; --confirm-accent-hover:#77302b; --confirm-tint:#f5e8e2;
 }
 dialog.site-confirm#siteConfirmDialog::-webkit-scrollbar { display:none }
-dialog.site-confirm#siteConfirmDialog::backdrop { background:#112a34a8 }
 .site-confirm :is(.site-confirm-header,.site-confirm-heading) {
   display:flex; align-items:center; gap:12px; min-width:0;
 }
@@ -1607,16 +1431,10 @@ dialog.site-confirm#siteConfirmDialog::backdrop { background:#112a34a8 }
 }
 .site-confirm :is(#siteConfirmCancel,#siteConfirmAccept) {
   box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center; gap:6px;
-  min-inline-size:88px; min-block-size:44px; padding:8px 13px; border:1px solid #79928a;
-  border-radius:8px; background:var(--confirm-paper); color:var(--confirm-ink);
+  min-inline-size:88px; min-block-size:44px; padding:8px 13px;
   font:650 .9rem/1.35 "PingFang SC","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
   white-space:normal; overflow-wrap:anywhere; text-align:center; cursor:pointer;
 }
-.site-confirm #siteConfirmAccept { border-color:var(--confirm-accent); background:var(--confirm-accent); color:#fff }
-.site-confirm #siteConfirmCancel:hover:not(:disabled) { background:#e6eee6 }
-.site-confirm #siteConfirmAccept:hover:not(:disabled) { border-color:var(--confirm-accent-hover); background:var(--confirm-accent-hover) }
-.site-confirm :is(#siteConfirmCancel,#siteConfirmAccept):focus-visible { outline:2px solid var(--confirm-focus); outline-offset:2px }
-.site-confirm :is(#siteConfirmCancel,#siteConfirmAccept):disabled { opacity:.6; cursor:default }
 @media(max-width:380px) {
   .site-confirm .site-confirm-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) }
   .site-confirm :is(#siteConfirmCancel,#siteConfirmAccept) { min-inline-size:0 }
@@ -1792,6 +1610,8 @@ dialog.site-confirm#siteConfirmDialog::backdrop { background:#112a34a8 }
   outline:2px solid #fff; outline-offset:3px;
 }
 #login:not(:has(#loginBackground > *)) #loginActionSlot #loginBtn:focus-visible { outline-color:#54283a }
+/* The oversized optical canvas must not paint into the recovery link. */
+#login #loginActionSlot #loginBtn[data-official-login-action] { overflow:clip }
 #login #loginActionSlot #loginBtn[data-official-login-action] > canvas[aria-hidden="true"] { pointer-events:none }
 #login #loginActionSlot #loginBtn[data-official-login-action]::after { content:none }
 #login #loginActionSlot #loginBtn[data-official-login-action] > span:first-of-type {
@@ -1843,32 +1663,51 @@ dialog.site-confirm#siteConfirmDialog::backdrop { background:#112a34a8 }
   overflow:hidden; clip:rect(0,0,0,0); clip-path:inset(50%); white-space:nowrap;
 }
 
-/* The actual authenticated page is revealed through a mask, not copied into a bitmap. */
+/* Use the demo's four blues from the wake to the leading edge. Only the
+   moving, feathered band softens the live page. No view snapshots. */
 #login[data-login-turn] {
   position:fixed; inset:0; z-index:2000; overflow:hidden; pointer-events:none;
-  -webkit-mask-image:radial-gradient(circle at var(--login-wave-x,50%) var(--login-wave-y,50%),
-    transparent max(0px,calc(var(--login-wave-radius,-24px) - 2px)),
-    #000 max(0px,calc(var(--login-wave-radius,-24px) + 2px)));
-  mask-image:radial-gradient(circle at var(--login-wave-x,50%) var(--login-wave-y,50%),
-    transparent max(0px,calc(var(--login-wave-radius,-24px) - 2px)),
-    #000 max(0px,calc(var(--login-wave-radius,-24px) + 2px)));
+  --login-mask:radial-gradient(circle at var(--login-wave-x,50%) var(--login-wave-y,50%),
+    transparent max(0px,calc(var(--login-wave-radius,-24px) - 34px)),
+    #000 max(0px,calc(var(--login-wave-radius,-24px) + 22px)));
+  -webkit-mask-image:var(--login-mask); mask-image:var(--login-mask);
 }
 #login[data-login-turn] > .box {
-  transform:translateY(var(--login-gather-y,0px)) scale(calc(1 - .075 * var(--login-gather,0)));
+  transform:scale(calc(1 - .065 * var(--login-gather,0)));
   transform-origin:50% 78%;
+}
+#login[data-login-turn] #loginBackground {
+  transform:scale(calc(1 + .038 * var(--login-gather,0)));
+  transform-origin:var(--login-wave-x) var(--login-wave-y);
 }
 #loginSweep[hidden] { display:none }
 #loginSweep {
-  position:fixed; inset:0; z-index:2001; background-color:transparent; pointer-events:none;
-  opacity:var(--login-wave-alpha,0);
-  --login-rim:var(--login-wave-radius,-24px);
-  background-image:radial-gradient(circle at var(--login-wave-x,50%) var(--login-wave-y,50%),
-    transparent max(0px,calc(var(--login-rim) - 13px)),
-    rgb(176 86 109 / .30) max(0px,calc(var(--login-rim) - 5px)),
-    rgb(251 183 183 / .59) max(0px,calc(var(--login-rim) - 2px)),
-    rgb(255 248 226 / .86) max(0px,var(--login-rim)),
-    rgb(255 226 205 / .31) max(0px,calc(var(--login-rim) + 3px)),
-    transparent max(0px,calc(var(--login-rim) + 10px)));
+  position:fixed; inset:0; z-index:2001; overflow:clip; pointer-events:none;
+  --r:var(--login-wave-radius,-24px);
+  --origin:circle at var(--login-wave-x,50%) var(--login-wave-y,50%);
+  --band:clamp(58px,12vmin,118px);
+  --crest:radial-gradient(var(--origin),
+    transparent max(0px,calc(var(--r) - var(--band))),
+    #000 max(0px,calc(var(--r) - 18px)),
+    #000 max(0px,var(--r)),
+    transparent max(0px,calc(var(--r) + var(--band) * .65)));
+}
+#loginSweep::before {
+  content:""; position:absolute; inset:0; opacity:var(--login-wave-alpha,0);
+  -webkit-mask-image:var(--crest); mask-image:var(--crest);
+  -webkit-backdrop-filter:blur(7px); backdrop-filter:blur(7px) saturate(1.35);
+  background:radial-gradient(var(--origin),
+    #0b3fb84d max(0px,calc(var(--r) - var(--band))),
+    #0b3fb8a6 max(0px,calc(var(--r) - var(--band) * .43)),
+    #0a6cffe8 max(0px,calc(var(--r) - 16px)),
+    #5aa9ffed max(0px,calc(var(--r) - 5px)),
+    #d6e9ff max(0px,var(--r)),
+    #5aa9ffc9 max(0px,calc(var(--r) + 4px)),
+    #0a6cff27 max(0px,calc(var(--r) + var(--band) * .6)));
+}
+#loginSweep::after {
+  content:""; position:absolute; top:0; left:0; width:3px; height:3px;
+  border-radius:50%; box-shadow:var(--login-sparks,none);
 }
 @media(prefers-reduced-motion:reduce),(forced-colors:active) {
   #login[data-login-turn] { -webkit-mask-image:none; mask-image:none }
@@ -2211,7 +2050,7 @@ body:has(#homeRoom[open]) { overflow:hidden }
 [data-glass-page=admin] :is(#usersTable button[data-toggle][data-active]),
 [data-glass-page=admin] :is(#usersTable button[data-reset]),
 [data-glass-page=admin] :is(#siteConfirmDialog > * button#siteConfirmCancel),
-[data-glass-page=space] :is(#profile :is(.profile-heading a.space-button,#profileRetry),#dailyBody button.space-button:not(.danger,.tool-province),#playStage button:is(.space-button,[data-play-choice]),#photoViewer [data-close-dialog],#heroDanmakuDialog #heroDanmakuClose)) { border-color:var(--couple-edge);border-radius:var(--ui-glass-pill,999px);background-color:var(--couple-tint);background-image:var(--couple-capsule);color:var(--couple-ink); }
+[data-glass-page=space] :is(#profile :is(.profile-heading a.space-button,#profileRetry),#dailyBody button.space-button:not(.danger),#playStage button:is(.space-button,[data-play-choice]),#photoViewer [data-close-dialog],#heroDanmakuDialog #heroDanmakuClose)) { border-color:var(--couple-edge);border-radius:var(--ui-glass-pill,999px);background-color:var(--couple-tint);background-image:var(--couple-capsule);color:var(--couple-ink); }
 :is([data-glass-page=admin] :is(#adminNav > nav.tabs > button[data-tab][aria-controls]),
 [data-glass-page=admin] :is(#dbTables > button[aria-pressed]),
 [data-glass-page=space] :is(#app #accountMoodShare)) { border-color:var(--couple-edge);border-radius:var(--ui-glass-pill,999px);background-color:var(--couple-tint);background-image:var(--couple-capsule); }
@@ -2262,7 +2101,7 @@ body:has(#homeRoom[open]) { overflow:hidden }
 [data-glass-page=admin] :is(#usersTable button[data-toggle][data-active]),
 [data-glass-page=admin] :is(#usersTable button[data-reset]),
 [data-glass-page=admin] :is(#siteConfirmDialog > * button#siteConfirmCancel),
-[data-glass-page=space] :is(#profile :is(.profile-heading a.space-button,#profileRetry),#dailyBody button.space-button:not(.danger,.tool-province),#playStage button:is(.space-button,[data-play-choice]),#photoViewer [data-close-dialog],#heroDanmakuDialog #heroDanmakuClose),
+[data-glass-page=space] :is(#profile :is(.profile-heading a.space-button,#profileRetry),#dailyBody button.space-button:not(.danger),#playStage button:is(.space-button,[data-play-choice]),#photoViewer [data-close-dialog],#heroDanmakuDialog #heroDanmakuClose),
 [data-glass-page=admin] :is(#adminNav > nav.tabs > button[data-tab][aria-controls]),
 [data-glass-page=admin] :is(#dbTables > button[aria-pressed]),
 [data-glass-page=space] :is(#app #accountMoodShare),
@@ -2274,8 +2113,8 @@ body:has(#homeRoom[open]) { overflow:hidden }
 [data-glass-page=space] :is(#login #password + button)):not(:disabled,[aria-disabled=true]):hover { border-color:color-mix(in srgb,var(--couple-edge) 88%,var(--couple-ink)); }
 :is([data-glass-page=space] :is(#app #accountIdentity > .identity-panel),
 [data-glass-page=space] :is(#daily > button[data-tool="period"]),
-[data-glass-page=space] :is(#daily > button:is([data-tool="place"],[data-ui-daily-entry="diary"])),
-[data-glass-page=space] :is(#daily > button:is([data-tool="sign"],[data-ui-daily-entry="travel"])),
+[data-glass-page=space] :is(#daily > button[data-ui-daily-entry="diary"]),
+[data-glass-page=space] :is(#daily > button[data-ui-daily-entry="travel"]),
 [data-glass-page=space] :is(#daily > button[data-tool="presence"]),
 [data-glass-page=space] :is(#play .space-games > button[data-play="match"]),
 [data-glass-page=space] :is(#play .space-games > button[data-play="arcade"]),
@@ -2353,7 +2192,7 @@ body:has(#homeRoom[open]) { overflow:hidden }
 [data-glass-page=admin] :is(#usersTable button[data-toggle][data-active]),
 [data-glass-page=admin] :is(#usersTable button[data-reset]),
 [data-glass-page=admin] :is(#siteConfirmDialog > * button#siteConfirmCancel),
-[data-glass-page=space] :is(#profile :is(.profile-heading a.space-button,#profileRetry),#dailyBody button.space-button:not(.danger,.tool-province),#playStage button:is(.space-button,[data-play-choice]),#photoViewer [data-close-dialog],#heroDanmakuDialog #heroDanmakuClose),
+[data-glass-page=space] :is(#profile :is(.profile-heading a.space-button,#profileRetry),#dailyBody button.space-button:not(.danger),#playStage button:is(.space-button,[data-play-choice]),#photoViewer [data-close-dialog],#heroDanmakuDialog #heroDanmakuClose),
 [data-glass-page=admin] :is(#adminNav > nav.tabs > button[data-tab][aria-controls]),
 [data-glass-page=admin] :is(#dbTables > button[aria-pressed]),
 [data-glass-page=space] :is(#app #accountMoodShare),
@@ -2403,57 +2242,161 @@ body:has(#homeRoom[open]) { overflow:hidden }
 }
 
 /* Approved shared native control variants. */
-/* Only an explicit opt-in overrides old high-specificity page paint; geometry/behavior and official canvases stay with the feature. */
+/* Explicit opt-in changes paint only; geometry, semantics and optical canvases stay with each feature. */
+:where([data-glass-page]) {
+  --control-rose-ink:#69374c;
+  --control-rose-focus:#8b4e68;
+  --control-rose-edge:#bc8ea1;
+  --control-rose-rule:rgb(155 83 113 / .25);
+  --control-rose-tint:rgb(252 233 241 / .49);
+  --control-rose-hover:rgb(245 217 230 / .70);
+  --control-rose-paper:rgb(255 249 251 / .72);
+  --control-rose-rim:rgb(255 255 255 / .81);
+  --control-rose-wash:linear-gradient(169deg,var(--control-rose-rim),transparent 54%,rgb(141 58 92 / .075));
+}
+[data-glass-page] [data-ui-surface=glass-form] {
+  --ui-form-radius:24px;
+  --ui-form-paper:rgb(255 249 251 / .96);
+  --ui-form-edge:var(--control-rose-edge);
+  --ui-form-ink:var(--control-rose-ink);
+  --ui-form-muted:#715363;
+  --ui-form-error:var(--couple-danger,#893b43);
+  --ui-form-focus:var(--control-rose-focus);
+  --ui-form-icon-hover:var(--control-rose-hover);
+  --ui-form-depth:inset 0 1px 0 var(--control-rose-rim),0 16px 48px rgb(71 35 54 / .19);
+  --ui-form-backdrop:rgb(47 28 42 / .61);
+}
+[data-glass-page] [data-ui-surface=glass-form][data-glass-tone=dark]:not([data-glass-off]) {
+  --ui-form-ink:#f9e9ef;
+  --ui-form-focus:#ffe1ea;
+  --ui-form-error:#ffddd7;
+  --ui-form-icon-hover:rgb(255 239 245 / .16);
+}
 @media not (forced-colors:active) {
-  [data-glass-page=space] :is(button,a)[data-ui-button]:not([data-glass-ready]) {
-    --ui-action-ink:var(--control-rose-ink,#69374c);
-    --ui-action-edge:var(--control-rose-edge,#bc8ea1);
-    --ui-action-surface:var(--control-rose-tint,rgb(252 233 241 / .49));
-    color:var(--ui-action-ink) !important;border:1px solid var(--ui-action-edge) !important;border-radius:var(--ui-glass-pill,999px);
-    background-color:var(--ui-action-surface) !important;background-image:var(--control-rose-wash,linear-gradient(169deg,#fffe,transparent 54%,#8d3a5c13)) !important;
-    box-shadow:inset 0 1px 0 var(--control-rose-rim,#fffd),0 3px 10px -8px var(--ui-action-ink) !important;
+  [data-glass-page]:not([data-glass-page=admin]) [data-ui-surface=glass-form] {
+    border-radius:var(--ui-form-radius) !important;color:var(--ui-form-ink) !important;
   }
-  [data-glass-page=space] :is(button,a)[data-ui-button=primary]:not([data-glass-ready]) {
+  /* Keep the real popover's paint on its own canvas. Use the same CSS glass fallback
+     for the native editor/confirmation dialogs and the popover with optics off. */
+  [data-glass-page]:not([data-glass-page=admin]) [data-ui-surface=glass-form]:is(:not([data-glass-popup]),[data-glass-off]) {
+    border:1px solid var(--ui-form-edge) !important;
+    background-color:var(--ui-form-paper) !important;background-image:var(--control-rose-wash) !important;
+    box-shadow:var(--ui-form-depth) !important;
+  }
+  [data-glass-page] dialog[data-ui-surface=glass-form]::backdrop {background-color:var(--ui-form-backdrop);}
+  [data-glass-page] :is(button,a,summary)[data-ui-button]:not([data-glass-ready]) {
+    --ui-action-ink:var(--control-rose-ink);
+    --ui-action-edge:var(--control-rose-edge);
+    --ui-action-surface:var(--control-rose-tint);
+    color:var(--ui-action-ink) !important;border:1px solid var(--ui-action-edge) !important;border-radius:var(--ui-glass-pill,999px);
+    background-color:var(--ui-action-surface) !important;background-image:var(--control-rose-wash) !important;
+    box-shadow:inset 0 1px 0 var(--control-rose-rim),0 3px 10px -8px var(--ui-action-ink) !important;
+  }
+  [data-glass-page] :is(button,a,summary)[data-ui-button=primary]:not([data-glass-ready]) {
     --ui-action-surface:rgb(245 213 227 / .72);font-weight:650;
   }
-  [data-glass-page=space] :is(button,a)[data-ui-button=danger]:not([data-glass-ready]) {
+  [data-glass-page] :is(button,a,summary)[data-ui-button=danger]:not([data-glass-ready]) {
     --ui-action-surface:var(--couple-danger-surface,#f9e9e6);--ui-action-edge:#c58c94;--ui-action-ink:var(--couple-danger,#893b43);
   }
-  [data-glass-page=space] :is(button,a)[data-ui-button=icon]:not([data-glass-ready]) {
-    --ui-action-surface:transparent;border-color:transparent !important;background-image:none !important;box-shadow:none !important;
+  [data-glass-page] :is(button,a,summary)[data-ui-button=icon]:not([data-glass-ready]) {
+    --ui-action-surface:transparent;--ui-action-ink:var(--ui-form-ink,var(--control-rose-ink));
+    border-color:transparent !important;background-image:none !important;box-shadow:none !important;
   }
   @media(hover:hover){
-    [data-glass-page=space] :is(button,a)[data-ui-button]:not([data-glass-ready],:disabled,[aria-disabled=true]):hover {
-      background-color:var(--control-rose-hover,rgb(245 217 230 / .7)) !important;
+    [data-glass-page] :is(button,a,summary)[data-ui-button]:not([data-glass-ready],:disabled,[aria-disabled=true]):hover {
+      background-color:var(--control-rose-hover) !important;
+    }
+    [data-glass-page] :is(button,a,summary)[data-ui-button=icon]:not([data-glass-ready],:disabled,[aria-disabled=true]):hover {
+      background-color:var(--ui-form-icon-hover,var(--control-rose-hover)) !important;
     }
   }
-  [data-glass-page=space] :is(button,a)[data-ui-button][aria-pressed=true]:not([data-glass-ready]){
+  [data-glass-page] :is(:is(button,a,summary)[data-ui-button][aria-pressed=true],details[open] > summary[data-ui-button]):not([data-glass-ready]){
     --ui-action-surface:#f2cedf;--ui-action-edge:#9f627d;box-shadow:inset 0 0 0 1px var(--ui-action-edge) !important;
   }
-  [data-glass-page=space] :is(input,select,textarea)[data-ui-field]{
-    color:var(--control-rose-ink,#69374c) !important;border-color:var(--control-rose-edge,#bc8ea1) !important;
-    background-color:var(--control-rose-paper,#fff9fb) !important;background-image:linear-gradient(to bottom,#9e53720d,transparent 55%) !important;
+  [data-glass-page]:not([data-glass-page=admin]) :is(input:not([type=checkbox],[type=radio],[type=file],[type=range],[type=color],[type=hidden],[type=button],[type=submit],[type=reset],[type=image]),select,textarea)[data-ui-field]{
+    color:var(--control-rose-ink) !important;border-color:var(--control-rose-edge) !important;
+    background-color:var(--control-rose-paper) !important;background-image:linear-gradient(to bottom,#9e53720d,transparent 55%) !important;
   }
-  [data-glass-page=space] [data-ui-field][aria-invalid=true]{border-color:var(--couple-danger,#893b43) !important;}
-  [data-glass-page=space] [data-ui-error]:not(:empty){color:var(--couple-danger,#893b43) !important;font-size:.82rem;line-height:1.4;}
+  [data-glass-page] [data-ui-field][aria-invalid=true]{border-color:var(--couple-danger,#893b43) !important;}
+  [data-glass-page] [data-ui-error]:not(:empty){color:var(--ui-form-error,var(--couple-danger,#893b43)) !important;font-size:.82rem;line-height:1.4;}
   [data-glass-page=space] :is(#photoRenameError,#eventError)[data-ui-error]:not(:empty){
     box-sizing:border-box;width:fit-content;max-width:100%;padding:.27rem .66rem;
     border:1px solid #dfa4b3 !important;border-radius:.8rem;color:#572037 !important;background:rgb(255 242 246 / .92) !important;
     box-shadow:inset 0 1px 0 #fff9,0 2px 5px #3c16260d !important;overflow-wrap:anywhere;
   }
-  [data-glass-page=space] :is([data-ui-button],[data-ui-field]):focus-visible {
-    outline:2px solid var(--control-rose-focus,#8b4e68) !important;outline-offset:2px !important;
+  [data-glass-page] :is([data-ui-button],[data-ui-field]):focus-visible {
+    outline:2px solid var(--ui-form-focus,var(--control-rose-focus)) !important;outline-offset:2px !important;
   }
-  [data-glass-page=space] [data-ui-button]:is(:disabled,[aria-disabled=true]){opacity:.59;cursor:not-allowed;}
+  [data-glass-page] [data-ui-button]:is(:disabled,[aria-disabled=true]){opacity:.59;cursor:not-allowed;}
 }
 @media(prefers-reduced-motion:reduce) {
-  [data-glass-page] :is([data-ui-button],[data-ui-field]){transition:none;animation:none;}
+  [data-glass-page] :is([data-ui-button],[data-ui-field],[data-ui-surface=glass-form]){transition:none;animation:none;}
 }
 @media(forced-colors:active) {
+  [data-glass-page] [data-ui-surface=glass-form]{color:CanvasText !important;background:Canvas !important;border:1px solid CanvasText !important;box-shadow:none !important;}
   [data-glass-page] [data-ui-button]{color:ButtonText !important;background:ButtonFace !important;border:1px solid ButtonText !important;box-shadow:none !important;}
-  [data-glass-page] [data-ui-button][aria-pressed=true]{color:HighlightText !important;background:Highlight !important;border-color:Highlight !important;}
+  [data-glass-page] :is([data-ui-button][aria-pressed=true],details[open] > summary[data-ui-button]){color:HighlightText !important;background:Highlight !important;border-color:Highlight !important;}
   [data-glass-page] [data-ui-button]:is(:disabled,[aria-disabled=true]){color:GrayText !important;border-color:GrayText !important;}
   [data-glass-page] :is([data-ui-button],[data-ui-field]):focus-visible{outline:2px solid Highlight !important;outline-offset:2px !important;}
+}
+
+/* Shared original clear glass: native host, renderer-owned optics. */
+:where([data-glass-page]) {
+  --ui-clear-bg:rgb(255 255 255 / .13);--ui-clear-hover:rgb(255 255 255 / .26);
+  --ui-clear-border:rgb(52 49 45 / .22);--ui-clear-hover-border:rgb(52 49 45 / .35);
+  --ui-clear-danger:#823849;--ui-clear-ink:#353631;--ui-clear-focus:#474843;--ui-clear-painted-ink:var(--ui-clear-ink);
+}
+:where([data-glass-theme=dark],[data-glass-theme=dark] [data-glass-page],[data-glass-page] [data-glass-theme=dark],
+  [data-glass-page] [data-ui-surface=glass-form][data-glass-tone=dark]:not([data-glass-off])) {
+  --ui-clear-bg:rgb(255 255 255 / .09);--ui-clear-hover:rgb(255 255 255 / .16);
+  --ui-clear-border:rgb(251 249 244 / .34);--ui-clear-hover-border:rgb(251 249 244 / .53);
+  --ui-clear-danger:#ffd6df;--ui-clear-ink:#fbf9f4;--ui-clear-focus:#fbf9f4;--ui-clear-painted-ink:#21221f;
+}
+[data-glass-page] :is(#app #memories #uploadPhoto,:is(#miniAccountOnly,#eventEditor,#users,#adminResetDialog,#registerForm,#passwordResetDialog,#siteConfirmDialog) button:is([data-official-glass-button],[data-personal-glass-button])) {
+  position:relative;isolation:isolate;display:inline-flex;flex:none;align-items:center;justify-content:center;box-sizing:border-box;
+  min-inline-size:var(--glass-press-min-inline,44px);min-block-size:var(--glass-press-min-block,44px);max-inline-size:100%;
+  border:1px solid var(--ui-clear-border);border-radius:var(--glass-press-radius,999px);
+  background:var(--ui-clear-bg);color:var(--ui-clear-ink);box-shadow:none;white-space:nowrap;
+}
+[data-glass-page] :is(#app #memories #uploadPhoto,:is(#miniAccountOnly,#eventEditor,#users,#adminResetDialog,#registerForm,#passwordResetDialog,#siteConfirmDialog) button:is([data-official-glass-button],[data-personal-glass-button])):focus-visible {outline:2px solid var(--ui-clear-focus);outline-offset:2px;}
+[data-glass-page] :is(#app #memories #uploadPhoto,:is(#miniAccountOnly,#eventEditor,#users,#adminResetDialog,#registerForm,#passwordResetDialog,#siteConfirmDialog) button:is([data-official-glass-button],[data-personal-glass-button]))[aria-busy=true] {cursor:progress;}
+[data-glass-page] :is(#app #memories #uploadPhoto,:is(#miniAccountOnly,#eventEditor,#users,#adminResetDialog,#registerForm,#passwordResetDialog,#siteConfirmDialog) button:is([data-official-glass-button],[data-personal-glass-button]))[data-glass-ready] {color:var(--ui-clear-painted-ink);}
+[data-glass-page] :is(#app #memories #uploadPhoto,:is(#miniAccountOnly,#eventEditor,#users,#adminResetDialog,#registerForm,#passwordResetDialog,#siteConfirmDialog) button:is([data-official-glass-button],[data-personal-glass-button])):is([data-personal-glass-mounted],[data-official-glass-mounted],[data-official-album-upload])[data-glass-ready]:enabled:active {transform:none;}
+[data-glass-page] :is(#app #memories #uploadPhoto,:is(#miniAccountOnly,#eventEditor,#users,#adminResetDialog,#registerForm,#passwordResetDialog,#siteConfirmDialog) button:is([data-official-glass-button],[data-personal-glass-button])):is([data-personal-glass-mounted],[data-official-glass-mounted],[data-official-album-upload]) > canvas[aria-hidden=true] {pointer-events:none;opacity:var(--glass-press-opacity,.64);}
+:where([data-glass-page]) :is(#miniAccountOnly,#eventEditor,#users,#adminResetDialog,#registerForm,#passwordResetDialog,#siteConfirmDialog) button:not(#uploadPhoto)[data-official-glass-button] {--glass-press-radius:14px;}
+body#admin-workbench #users .account-actions button[data-official-glass-button] {--glass-press-min-inline:0px;--glass-press-min-block:32px;--glass-press-radius:10px;}
+@media not (forced-colors:active) {
+  [data-glass-page] :is(#app #memories #uploadPhoto,:is(#miniAccountOnly,#eventEditor,#users,#adminResetDialog,#registerForm,#passwordResetDialog,#siteConfirmDialog) button:is([data-official-glass-button],[data-personal-glass-button]))[data-official-glass-button=primary] {font-weight:650;}
+  [data-glass-page] :is(#app #memories #uploadPhoto,:is(#miniAccountOnly,#eventEditor,#users,#adminResetDialog,#registerForm,#passwordResetDialog,#siteConfirmDialog) button:is([data-official-glass-button],[data-personal-glass-button]))[data-official-glass-button=danger]:enabled {border-color:rgb(149 53 73 / .5);color:var(--ui-clear-danger);}
+  [data-glass-page] :is(#app #memories #uploadPhoto,:is(#miniAccountOnly,#eventEditor,#users,#adminResetDialog,#registerForm,#passwordResetDialog,#siteConfirmDialog) button:is([data-official-glass-button],[data-personal-glass-button])):is(:disabled,[aria-disabled=true]) {opacity:.59;cursor:not-allowed;}
+  @media(hover:hover) {
+    [data-glass-page] :is(#app #memories #uploadPhoto,:is(#miniAccountOnly,#eventEditor,#users,#adminResetDialog,#registerForm,#passwordResetDialog,#siteConfirmDialog) button:is([data-official-glass-button],[data-personal-glass-button])):not([data-glass-ready],:disabled,[aria-disabled=true]):hover {border-color:var(--ui-clear-hover-border);background:var(--ui-clear-hover);}
+  }
+}
+@media (forced-colors:active) {
+  #app #memories #uploadPhoto {--glass-press-radius:10px;}
+  [data-glass-page] :is(#app #memories #uploadPhoto,:is(#miniAccountOnly,#eventEditor,#users,#adminResetDialog,#registerForm,#passwordResetDialog,#siteConfirmDialog) button:is([data-official-glass-button],[data-personal-glass-button])) {border-color:ButtonText !important;background:ButtonFace !important;color:ButtonText !important;box-shadow:none !important;}
+  [data-glass-page] :is(#app #memories #uploadPhoto,:is(#miniAccountOnly,#eventEditor,#users,#adminResetDialog,#registerForm,#passwordResetDialog,#siteConfirmDialog) button:is([data-official-glass-button],[data-personal-glass-button])):is(:disabled,[aria-disabled=true]) {border-color:GrayText !important;color:GrayText !important;}
+  [data-glass-page] :is(#app #memories #uploadPhoto,:is(#miniAccountOnly,#eventEditor,#users,#adminResetDialog,#registerForm,#passwordResetDialog,#siteConfirmDialog) button:is([data-official-glass-button],[data-personal-glass-button])):focus-visible {outline-color:Highlight !important;}
+  [data-glass-page] :is(#app #memories #uploadPhoto,:is(#miniAccountOnly,#eventEditor,#users,#adminResetDialog,#registerForm,#passwordResetDialog,#siteConfirmDialog) button:is([data-official-glass-button],[data-personal-glass-button])) > canvas[aria-hidden=true] {display:none;}
+}
+
+/* Reveal the genuine card face only after renderer readiness. */
+[data-glass-page=space] [data-official-glass-card-host]>[data-official-glass-card-face] {
+  position:absolute;inset:0;z-index:0;box-sizing:border-box;
+  border-radius:var(--personal-feature-radius,10px);opacity:0;pointer-events:none;
+}
+[data-glass-page=space] [data-official-glass-card-host]>[data-official-glass-card-face] :where(*) {pointer-events:none;}
+@media not (forced-colors:active) {
+  [data-glass-page=space] [data-official-glass-card-host][data-official-glass-card-mounted][data-official-glass-card-ready]>[data-official-glass-card-face] {opacity:1;}
+  [data-glass-page=space] [data-official-glass-card-host][data-official-glass-card-mounted][data-official-glass-card-ready]>button[data-official-glass-card] {
+    background:transparent !important;border-color:transparent !important;box-shadow:none !important;
+  }
+  [data-glass-page=space] [data-official-glass-card-host][data-official-glass-card-mounted][data-official-glass-card-ready]:has(>[data-official-glass-card-face][data-glass-tone=dark])>button[data-official-glass-card] {color:#f9f5f3;}
+  [data-glass-page=space] [data-official-glass-card-host][data-official-glass-card-mounted][data-official-glass-card-ready]:has(>[data-official-glass-card-face][data-glass-tone=dark])>button[data-official-glass-card] .personal-home-feature__copy>span {color:#e6d8de;}
+}
+@media (forced-colors:active) {
+  [data-glass-page=space] [data-official-glass-card-host]>[data-official-glass-card-face] {visibility:hidden;}
 }
 /* End shared Liquid Glass system. */
 
@@ -3471,20 +3414,22 @@ body:has(#homeRoom[open]) { overflow:hidden }
 .space-session-menu[data-glass-popup][popover][data-glass-off]{
   border:1px solid rgb(255 255 255 / .86);
 }
-/* Keep keyboard focus alive for Escape/arrow navigation, but hidden rows cannot be activated. */
+/* Keep the official clipped fade separate from hit testing of not-yet-settled rows. */
 .space-session-menu[data-session-guard][data-glass-popup] [data-glass-list]{
-  opacity:0;pointer-events:none;filter:none;transition:none;
+  opacity:var(--glass-out,0);pointer-events:none;transition:none;
 }
 .space-session-menu[data-session-guard][data-open]:is([data-session-rows-ready],[data-glass-off]) [data-glass-list]{
-  opacity:1;pointer-events:auto;transition:opacity .105s ease-out;
-  animation:session-menu-row-hit .035s step-end both;
+  pointer-events:auto;animation:session-menu-row-hit .035s step-end both;
+}
+.space-session-menu[data-session-guard][data-open][data-glass-off] [data-glass-list]{
+  opacity:1;transition:opacity .105s ease-out;
 }
 @keyframes session-menu-row-hit { from{pointer-events:none}to{pointer-events:auto} }
 .space-session-menu[data-session-guard][data-glass-popup] .space-session-menu-row{opacity:1;translate:none}
 @media(prefers-reduced-motion:reduce){.space-session-menu[data-session-guard][data-glass-popup] [data-glass-list]{transition:none;animation:none}}
 .space-session-menu .space-session-menu-row:focus-visible{outline:2px solid #7a5260;outline-offset:-2px}
 
-.space-session-menu{inline-size:max-content;min-inline-size:132px;padding:5px;border-radius:19px;color:#332831}
+.space-session-menu{inline-size:max-content;min-inline-size:132px;padding:var(--session-menu-padding,5px);border-radius:19px;color:#332831}
 .space-session-menu[data-glass-off],#spaceSession .space-session-native .space-session-menu{
   border:1px solid rgb(255 255 255 / .86);background:rgb(254 251 249 / .97);
   box-shadow:0 9px 22px rgb(58 38 43 / .15);
@@ -3493,7 +3438,7 @@ body:has(#homeRoom[open]) { overflow:hidden }
 .space-session-menu .space-session-menu-row,
 #app #spaceHeader #spaceSession .space-session-native .space-session-menu :is(#adminLink,#logout,#shareSiteUrl){
   display:flex;align-items:center;justify-content:flex-start;gap:9px;color:#332831;background:none;
-  border:0;inline-size:100%;block-size:40px;padding:0 10px;margin:0;border-radius:13px;
+  border:0;inline-size:100%;block-size:var(--session-menu-row-height,40px);padding:0 10px;margin:0;border-radius:13px;
   font:inherit;font-size:14px;text-decoration:none;cursor:pointer;
   -webkit-user-select:none;user-select:none;
 }
@@ -3641,11 +3586,11 @@ body:has(#homeRoom[open]) { overflow:hidden }
 #app #spaceHeader #selfMoodBadge:not([hidden]){
   inset:0;translate:none;inline-size:100%;block-size:100%;border-radius:inherit;
 }
-#app #spaceHeader #selfMoodBadge[data-mood-label=""] .self-mood-badge-native{
+#app #spaceHeader #selfMoodBadge[data-mood-label=""] .self-mood-badge-native,#personalMoodTrigger #personalMoodBadge[data-mood-label=""] .self-mood-badge-native{
   background:rgb(247 234 241 / .86);color:#694857;box-shadow:inset 0 1px 1px #fffc;
 }
 #app #spaceHeader [data-identity-mood-badge] [hidden]{display:none!important}
-#app #spaceHeader :is(.self-mood-badge-optic,.self-mood-badge-native){
+#app #spaceHeader :is(.self-mood-badge-optic,.self-mood-badge-native),#personalMoodTrigger .self-mood-badge-native{
   position:relative;display:flex;align-items:center;justify-content:center;
   inline-size:100%;block-size:100%;border-radius:999px;
   color:var(--mood-badge-ink,#62354b);background:rgb(238 171 198 / .66);
@@ -3664,11 +3609,11 @@ body:has(#homeRoom[open]) { overflow:hidden }
 }
 #app #spaceHeader .self-mood-badge-optic [data-glass-marquee]{gap:0}
 @media(forced-colors:active){
-  #app #spaceHeader .self-mood-badge-native{background:Canvas;color:CanvasText;border-color:CanvasText;box-shadow:none}
+  #app #spaceHeader .self-mood-badge-native,#personalMoodTrigger .self-mood-badge-native{background:Canvas;color:CanvasText;border-color:CanvasText;box-shadow:none}
 }
 
-#app #spaceHeader .self-mood-badge-text{
-  display:block;min-inline-size:0;overflow:hidden;text-overflow:ellipsis;line-height:15px;
+#app #spaceHeader .self-mood-badge-text,#personalMoodTrigger .self-mood-badge-text{
+  display:block;min-inline-size:0;overflow:hidden;text-overflow:ellipsis;line-height:15px;white-space:nowrap;
 }
 #app #spaceHeader .self-mood-badge-optic > [data-glass-fallback]:has([data-glass-marquee]){
   display:flex;inline-size:100%;overflow:hidden;border-radius:inherit;white-space:nowrap;
@@ -3703,90 +3648,49 @@ body:has(#homeRoom[open]) { overflow:hidden }
 #app #profile #profileEditDialog .profile-simple-fields { grid-template-columns:minmax(0,1fr);gap:11px }
 #app #profile #profileEditDialog .profile-submit { justify-content:flex-start;margin-top:18px }
 
-/* One transient notification corner. The React layer samples synthetic paper only. */
+/* The official toast layout and motion are generated from the registry classes. */
 .site-glass-toast-region,.site-toast-fallback{
-  position:fixed;box-sizing:border-box;inline-size:min(294px,calc(100vw - 36px));
-  margin:0;padding:0;overflow:visible;border:0;background:transparent;
+ position:fixed;box-sizing:border-box;inline-size:min(22.5rem,calc(100vw - 36px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px)));
+ z-index:120;pointer-events:none;color:#171717
 }
-.site-glass-toast-region {
-  contain:layout;interpolate-size:numeric-only;pointer-events:none;
-  block-size:var(--toast-front-height,0px);color:#483640;
+.site-glass-toast-region [data-slot=toast-list]{list-style:none;margin:0;padding:0}
+.site-glass-toast-card,.site-toast-fallback,.site-glass-toast-region>div:not([inert]){pointer-events:auto}
+.site-glass-toast-card,.site-toast-fallback{overflow-wrap:anywhere;font:400 14px/1.375 system-ui,"Microsoft YaHei",sans-serif}
+.site-glass-toast-card{isolation:isolate}
+.site-glass-toast-region button{border:0;font-family:inherit}
+.site-glass-toast-region>div:not([inert]){z-index:102}
+.site-glass-toast-icon{display:grid;place-items:center;color:#a2486c}
+.site-glass-toast-copy{display:flex;min-width:0;flex:1;flex-direction:column;gap:2px;padding-block:2px}
+.site-glass-toast-description{font-size:13px}
+.site-glass-toast-card>:has(>.site-glass-toast-copy){padding-inline-end:46px}
+.site-glass-toast-card>.site-glass-toast-close{
+  left:auto;right:12px;top:50%;margin-top:-11px;padding:0;
+  width:22px;height:22px;border-radius:50%;display:grid;place-items:center;
+  background:rgb(95 67 81 / .09);color:inherit;box-shadow:none;opacity:.9
 }
-.site-glass-toast-region[data-listed]{block-size:calc(var(--toast-stack-height,0px) + (var(--toast-count,1) - 1)*var(--glass-toast-gap,0px) + var(--glass-toast-head,0px))}
-.site-glass-toast-region [data-slot="toast-list"]{
-  list-style:none;margin:0;padding:0;pointer-events:none;
+.site-glass-toast-region .site-glass-toast-card .site-glass-toast-close>svg{
+  position:absolute;inset:0;margin:auto;display:block;width:14px;height:14px;transform:none;translate:none
 }
-.site-glass-toast-card,.site-toast-fallback{
-  border:1px solid rgb(255 252 249 / .92);border-radius:17px;
-  background:rgb(255 249 247 / .83);color:#483640;
-  backdrop-filter:blur(12px) saturate(1.2);
-  box-shadow:0 8px 25px rgb(70 38 53 / .14),inset 0 1px 1px #fff9;
-}
-.site-glass-toast-card {
-  --site-index:var(--glass-toast-index,var(--toast-index,0));
-  --site-open:var(--glass-toast-open,0);
-  --site-y:calc(var(--site-open) * (var(--glass-toast-offset,var(--toast-offset,0px)) + var(--site-index)*var(--glass-toast-gap,0px) + var(--glass-toast-head,0px)) + (1 - var(--site-open))*var(--site-index)*8px);
-  position:absolute;inset:0 0 auto;z-index:calc(100 - var(--site-index));pointer-events:auto;
-  transform-origin:50% 100%;
-  translate:var(--toast-swipe-x,0px) calc(var(--site-y) + var(--toast-swipe-y,0px));
-  scale:calc(1 - (1 - var(--site-open))*var(--site-index)*.045);
-  transition:translate .28s ease,scale .32s ease,opacity .16s ease;
-}
-.site-glass-toast-card[data-starting-style]{opacity:0;scale:.94;transition:none}
-.site-glass-toast-card[data-ending-style]{opacity:0;pointer-events:none;transition:opacity .15s ease,scale .15s ease,translate .22s ease}
-.site-glass-toast-card[data-ending-style][data-swipe-direction=left]{translate:-110% var(--site-y)}
-.site-glass-toast-card[data-ending-style][data-swipe-direction=right]{translate:110% var(--site-y)}
-.site-glass-toast-card[data-swiping]{transition:none}
-.site-glass-toast-card:focus-visible,.site-glass-toast-close:focus-visible,.site-toast-fallback button:focus-visible{outline:2px solid #8d516e;outline-offset:2px}
-.site-glass-toast-content{display:flex;align-items:center;gap:9px;min-block-size:57px;padding:10px 15px;border-radius:inherit}
-.site-glass-toast-card:not([data-front]) .site-glass-toast-content{opacity:var(--site-open)}
-.site-glass-toast-icon{
-  display:grid;place-items:center;inline-size:27px;block-size:27px;flex:none;
-  color:#924b6d;background:#f7e6ef;border-radius:50%;
-}
-.site-glass-toast-message,.site-toast-fallback [role=status]{min-inline-size:0;overflow-wrap:anywhere;font:650 13px/1.45 "PingFang SC","Microsoft YaHei",sans-serif}
-.site-glass-toast-close,.site-toast-fallback button {
-  position:absolute;z-index:2;inset-block-start:-7px;inset-inline-start:-7px;display:grid;place-items:center;
-  inline-size:22px;block-size:22px;padding:0;border:1px solid #e9d3df;border-radius:50%;
-  background:#fffafc;color:#755164;cursor:pointer;opacity:0;transition:opacity .12s ease;
-  box-shadow:0 2px 5px rgb(58 27 43 / .16);
-}
-.site-glass-toast-close svg{width:11px;height:11px}
-.site-glass-toast-card:is(:hover,:focus-within) .site-glass-toast-close,
-.site-toast-fallback:is(:hover,:focus-within) button{opacity:1}
-.site-glass-toast-card[data-ending-style] .site-glass-toast-close,
-.site-glass-toast-card:not([data-front]) .site-glass-toast-close{visibility:var(--glass-toast-behind,hidden)}
-.site-toast-fallback{z-index:20;inset-block-start:18px;inset-inline-end:18px;padding:13px 16px}
+.site-glass-toast-close::after{content:"";position:absolute;inset:-9px}
+.site-toast-fallback{border:1px solid #0002;background:#fffefc;border-radius:22px;box-shadow:0 10px 30px #0002}
+.site-toast-fallback button{position:absolute;left:-8px;top:-8px;background:white;border-radius:50%;width:30px;height:30px;color:#555;border:1px solid #0002}
+.site-toast-fallback{z-index:20;inset-block-start:calc(18px + env(safe-area-inset-top,0px));inset-inline-end:calc(18px + env(safe-area-inset-right,0px));padding-block:14px;padding-inline:32px 16px;font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
 .site-toast-fallback[hidden]{display:none!important}
-.site-toast-fallback button{font:15px/1 sans-serif}
-@media(max-width:600px){
-  .site-glass-toast-region,.site-toast-fallback{top:max(22px,var(--site-toast-mobile-top,122px))!important}
-}
-@media(hover:none),(pointer:coarse){
-  .site-glass-toast-close,.site-toast-fallback button{opacity:1;inline-size:28px;block-size:28px}
-}
+
+@media(max-width:600px){.site-glass-toast-region,.site-toast-fallback{top:max(calc(env(safe-area-inset-top) + 22px),var(--site-toast-mobile-top,18px))!important}}
+@media(hover:none),(pointer:coarse){.site-glass-toast-close,.site-toast-fallback button{opacity:1!important}}
 @media(prefers-reduced-motion:reduce){
-  .site-glass-toast-card,.site-glass-toast-close,.site-toast-fallback button{transition:none!important}
-  .site-glass-toast-card[data-starting-style]{scale:1}
+  .site-glass-toast-card,.site-glass-toast-close,.site-glass-toast-action,.site-toast-fallback button{transition:none!important;scale:1}
 }
 @media(forced-colors:active){
-  .site-glass-toast-card,.site-toast-fallback,.site-glass-toast-close,.site-toast-fallback button{
-    color:CanvasText;background:Canvas;border:1px solid CanvasText;box-shadow:none;backdrop-filter:none;
+  .site-glass-toast-card,.site-toast-fallback,.site-glass-toast-action{
+    color:CanvasText!important;background:Canvas!important;border:1px solid CanvasText!important;box-shadow:none!important;backdrop-filter:none
   }
+  .site-glass-toast-card[data-glass-ready]::before{content:none}
+  .site-glass-toast-close,.site-toast-fallback button{color:CanvasText!important}
+  .site-glass-toast-close::before,.site-toast-fallback button::before{background:Canvas!important;border:1px solid CanvasText;box-shadow:none!important}
+  .site-glass-toast-close:focus-visible::before,.site-toast-fallback button:focus-visible::before{outline-color:Highlight}
 }
-
-.site-glass-toast-head{
-  position:absolute;inset:0 0 auto;z-index:102;block-size:44px;
-  pointer-events:auto;border-radius:14px;background:rgb(255 249 247 / .87);
-  box-shadow:0 4px 15px rgb(70 38 53 / .12);backdrop-filter:blur(9px);
-}
-.site-glass-toast-head[inert],.site-glass-toast-haze{display:none}
-.site-glass-toast-head-row{display:flex;align-items:center;gap:5px;block-size:100%;padding-inline:11px 5px}
-.site-glass-toast-head-row > span:first-child{flex:1;min-inline-size:0;font-size:13px;font-weight:650}
-.site-glass-toast-head-row button{inline-size:37px;min-block-size:29px;flex:none;padding:0 4px}
-.site-glass-toast-head-row button svg{inline-size:12px;block-size:12px}
-.site-glass-toast-card[data-ending-style] .site-glass-toast-close{visibility:hidden}
-
 #app #spaceHeader .self-mood-badge-native{gap:2px;padding-inline:3px;overflow:hidden}
 #app #spaceHeader :is(.self-mood-badge-native>svg,.glass-badge-glyph){display:block;inline-size:12px;block-size:12px;flex:none}
 
@@ -4006,19 +3910,6 @@ body:has(#homeRoom[open]) { overflow:hidden }
 
 #app #events [data-event-edit][aria-expanded="true"]{color:#235a60;background:#e1e9e660}
 
-/* Neutral control pigment: keep mood artwork, connection status, danger and
-   original optical buttons separate from this quiet rose accent. */
-[data-glass-page="space"] {
-  --control-rose-ink:#69374c;
-  --control-rose-focus:#8b4e68;
-  --control-rose-edge:#bc8ea1;
-  --control-rose-rule:rgb(155 83 113 / .25);
-  --control-rose-tint:rgb(252 233 241 / .49);
-  --control-rose-hover:rgb(245 217 230 / .70);
-  --control-rose-paper:rgb(255 249 251 / .72);
-  --control-rose-rim:rgb(255 255 255 / .81);
-  --control-rose-wash:linear-gradient(169deg,var(--control-rose-rim),transparent 54%,rgb(141 58 92 / .075));
-}
 @media(forced-colors:none){
   #app #events .space-event time {
     color:var(--control-rose-ink);background:var(--control-rose-tint);box-shadow:inset 0 0 0 1px var(--control-rose-rule);
@@ -4028,13 +3919,9 @@ body:has(#homeRoom[open]) { overflow:hidden }
     color:var(--control-rose-ink);background:var(--control-rose-tint);
   }
   #app #events .timeline-row-action:not(.timeline-row-delete):focus-visible { outline:2px solid var(--control-rose-focus);outline-offset:-2px }
-  #eventPopover[data-glass-popup] { --event-edge:var(--control-rose-edge); --event-ink:var(--control-rose-ink) }
-  #eventEditor { --couple-edge:var(--control-rose-edge); --couple-focus:var(--control-rose-focus); --couple-sheet:var(--control-rose-paper); --couple-shade:rgb(158 83 114 / .05) }
   #app #profile .profile-field :is(input,select), #app #dailyBody:has(.tool-presence-settings) #visitDay {
     --couple-edge:var(--control-rose-edge); --couple-focus:var(--control-rose-focus); --couple-sheet:var(--control-rose-paper); --couple-shade:rgb(158 83 114 / .05);
   }
-  #eventPopover[data-glass-popup][data-glass-off] { --event-paper:rgb(255 249 251 / .96) }
-  #eventPopover[data-glass-tone=dark]:not([data-glass-off]) { --event-ink:#f9e9ef }
 
   #app #profile .profile-property-list,#app #profile .profile-property-list > div,
   #app #profile #profileEditDialog :is(.space-dialog-head,#profileEditStatus,.profile-sheet>form),
@@ -4043,8 +3930,7 @@ body:has(#homeRoom[open]) { overflow:hidden }
   }
   #app #profile #profileEditDialog { border-color:var(--control-rose-edge) }
   #app #profile :is(#profileEdit,#profileCopyPublicId,#profileRetry,.profile-actions .space-button:not(#profileRemoveAvatar)),
-  #app #accountMoodForm #accountMoodSave,
-  :is(#eventDialog,#eventPopover) #eventEditor .timeline-editor-actions > button {
+  #app #accountMoodForm #accountMoodSave {
     background-color:var(--control-rose-tint);
     background-image:var(--control-rose-wash);
     border-color:var(--control-rose-edge);
@@ -4052,15 +3938,13 @@ body:has(#homeRoom[open]) { overflow:hidden }
     box-shadow:inset 0 1px 0 var(--control-rose-rim),0 3px 10px -8px var(--control-rose-ink);
   }
   #app #profile :is(#profileEdit,#profileCopyPublicId,#profileRetry,.profile-actions .space-button:not(#profileRemoveAvatar)):enabled:hover,
-  #app #accountMoodForm #accountMoodSave:enabled:hover,
-  :is(#eventDialog,#eventPopover) #eventEditor .timeline-editor-actions > button:enabled:hover {
+  #app #accountMoodForm #accountMoodSave:enabled:hover {
     background-color:var(--control-rose-hover);
     background-image:var(--control-rose-wash);
   }
   #app #profile .profile-back-link:is(:hover,:focus-visible) { color:var(--control-rose-ink);background:var(--control-rose-tint) }
   #app #profile .profile-field :is(input,select),
-  #app #dailyBody:has(.tool-presence-settings) #visitDay,
-  :is(#eventDialog,#eventPopover) #eventEditor :is(input,textarea) {
+  #app #dailyBody:has(.tool-presence-settings) #visitDay {
     color:var(--control-rose-ink);border-color:var(--control-rose-edge);
     background-color:var(--control-rose-paper);
     background-image:linear-gradient(to bottom,rgb(158 83 114 / .05),transparent 55%);
@@ -4068,8 +3952,7 @@ body:has(#homeRoom[open]) { overflow:hidden }
   #app #profile :is(#profileEdit,#profileCopyPublicId,#profileRetry,.profile-back-link,.profile-actions .space-button:not(#profileRemoveAvatar),.profile-field :is(input,select)):focus-visible,
   #app #accountMoodForm #accountMoodSave:focus-visible,
   #app #dailyBody:has(.tool-presence-settings) #visitDay:focus-visible,
-  #app button.couple-glass-switch:focus-visible,
-  :is(#eventDialog,#eventPopover) #eventEditor :is(input,textarea,.timeline-editor-actions>button):focus-visible {
+  #app button.couple-glass-switch:focus-visible {
     outline:2px solid var(--control-rose-focus);outline-offset:2px;
   }
   #app button.couple-glass-switch {
@@ -4091,4 +3974,34 @@ body:has(#homeRoom[open]) { overflow:hidden }
   }
 }
 
-#app #daily > :is(#travelChecklistOpen,#legacySignEntrance)[hidden] { display:none!important }
+#app #daily > #travelChecklistOpen[hidden] { display:none!important }
+
+/* Standalone host for the original picker/badge styles, without the family header's layout. */
+#personalMoodDialog{box-sizing:border-box;inline-size:min(352px,calc(100% - 24px));max-block-size:calc(100dvh - 28px);margin:auto;padding:14px;border:1px solid var(--rule);border-radius:12px;background:var(--sheet);box-shadow:var(--elevation);color:var(--text);font:.88rem/1.55 "PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;overflow:auto;overscroll-behavior:contain}
+#personalMoodDialog::backdrop{background:#2b202a60}
+#personalMoodDialog .identity-panel{display:grid;gap:10px;min-inline-size:0}
+#personalMoodDialog :is(form,label){margin:0}
+#personalMoodDialog .identity-mood-heading :is(h2,p){margin:0}
+#personalMoodDialog :is(.personal-mood-close,#personal-accountMoodSave){display:inline-flex;justify-content:center;align-items:center;min-block-size:44px;margin:0;padding:5px 8px;border:1px solid var(--rule);border-radius:8px;background:var(--sheet);color:var(--text);font:inherit;font-weight:650}
+#personalMoodDialog .personal-mood-close{grid-area:1 / 2;justify-self:end;align-self:start}
+#personalMoodDialog #personal-accountMoodSave{gap:5px}
+#personalMoodDialog .identity-mood-face>span{overflow-wrap:anywhere}
+#personalMoodDialog #personal-accountMoodStatus:not(:empty){margin-block-start:4px}
+#personalMoodTrigger{display:inline-flex;align-items:center;max-inline-size:100%;min-inline-size:44px;min-block-size:44px;margin:0;padding:0;border:0;background:transparent;font:650 .78rem/1.2 "PingFang SC","Microsoft YaHei",sans-serif}
+#personalMoodTrigger:disabled{opacity:.7}
+#personalMoodBadge{display:block;max-inline-size:100%;min-inline-size:0}
+#personalMoodTrigger .self-mood-badge-native{min-block-size:24px;max-inline-size:12rem;gap:4px;padding:2px 8px}
+#personalMoodTrigger .self-mood-badge-text{max-inline-size:min(9rem,42vw)}
+#personalMoodTrigger .self-mood-badge-native>svg{inline-size:15px;block-size:15px;flex:none}
+#personalMoodPresence{display:inline-flex;align-items:center;flex:none;gap:4px;padding:0;border:0;background:none;font-size:.72rem;line-height:1.3;white-space:nowrap}
+#personalMoodPresence>svg.site-icon{inline-size:16px;block-size:16px;flex:none}
+@media(max-width:360px){#personalMoodDialog{padding:11px}}
+
+/* Secondary panels can still scroll with touch, wheel or keyboard. */
+@media not (forced-colors:active) {
+  .travel-dialog .travel-edit{overflow-y:auto;scrollbar-gutter:auto}
+  .travel-dialog :is(.travel-edit,.travel-scroll),#diaryDialog .diary-content{overflow-x:hidden}
+  :is(.travel-dialog,#diaryDialog) :is(.travel-edit,.travel-scroll,.diary-index,.diary-content,.diary-status),
+  #app :is(dialog.space-dialog,.identity-panel,#dailyBody),#admin-workbench dialog{scrollbar-width:none}
+  :is(dialog,.identity-panel,.travel-edit,.travel-scroll,.diary-index,.diary-content,.diary-status,#dailyBody)::-webkit-scrollbar{display:none}
+}

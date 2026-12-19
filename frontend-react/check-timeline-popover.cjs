@@ -20,7 +20,7 @@ const selectors = Object.freeze({
   form: '#eventEditor', title: '#eventTitleNew', date: '#eventDateNew', note: '#eventNoteNew',
   error: '#eventError', cancel: '[data-event-popover-close]', submit: '#eventEditor [type="submit"]',
 });
-const publicFiles = new Set(['space.css','motion.js','together.js','lake.svg','album-glass.js',
+const publicFiles = new Set(['space.css','motion.js','together.js','lake.svg','album-glass.js','glass-extra-controls.js','glass-runtime.js','glass-sheet-presentation.js',
   'space-glass.js','space-nav-glass.css','timeline-popover.css','event-popover.css',
   'timeline-glass-popover.css','timeline-glass.css','login-action-style.css']);
 const me = Object.freeze({

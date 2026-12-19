@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>情侣网站使用说明</title>
+<style>
+:root{--ink:#31252b;--soft:#67565e;--rose:#8b3e57;--line:#ead9df;--paper:#fffaf8;--white:#fff;--wash:#f8eaf0}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.8 system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+.page{width:min(100% - 2rem,49rem);margin-inline:auto}
+.bar{padding-block:1rem}
+a{color:var(--rose);text-underline-offset:.2em;text-decoration-thickness:.08em;overflow-wrap:anywhere}
+a:focus-visible{outline:2px solid var(--rose);outline-offset:3px}
+.back{display:inline-flex;min-height:44px;align-items:center;gap:.5rem;font-weight:650}
+main{padding-bottom:2rem}
+.hero{padding:1.5rem clamp(1.1rem,5vw,2.5rem);border:1px solid var(--line);border-radius:1.25rem;background:var(--wash)}
+.kicker{margin:0;color:var(--rose);font-size:.85rem;font-weight:700;letter-spacing:.1em}
+h1,h2,h3{line-height:1.3;overflow-wrap:anywhere}
+h1{margin:.35rem 0 .65rem;font-size:clamp(1.9rem,6vw,2.8rem);letter-spacing:.025em}
+h2{margin:0 0 .65rem;font-size:1.35rem}
+h3{margin:1.05rem 0 .25rem;font-size:1.08rem}
+p{margin:.45rem 0 .75rem}
+.hero p:last-child{margin:0;color:var(--soft)}
+.toc{padding:1rem 1.15rem;margin:1rem 0;border:1px solid var(--line);border-radius:1rem;background:var(--white)}
+.toc h2{font-size:1rem;margin-bottom:.35rem}
+.toc ol{display:grid;grid-template-columns:repeat(auto-fit,minmax(12rem,1fr));gap:.2rem .8rem;margin:0;padding-inline-start:1.25rem}
+.toc a{display:inline-block;min-height:44px;padding-block:.4rem}
+.section{padding:clamp(1rem,4vw,1.65rem);margin-block:.85rem;border:1px solid var(--line);border-radius:1rem;background:var(--white);scroll-margin-top:1rem}
+.section ol,.section ul{margin:.45rem 0 .65rem;padding-inline-start:1.45rem}
+li+li{margin-top:.25rem}
+.toc li+li{margin-top:0}
+.note{margin:.85rem 0 0;padding:.55rem .8rem;border-left:3px solid var(--rose);background:var(--paper);color:var(--soft)}
+.foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.55rem 1rem;margin-top:1.3rem}
+.foot a{display:inline-flex;align-items:center;min-height:44px}
+@media (max-width:35rem){.page{width:calc(100% - 1.25rem)}.toc ol{grid-template-columns:repeat(auto-fit,minmax(8.7rem,1fr))}}
+@media (forced-colors:active){.hero,.toc,.section{border:1px solid CanvasText}.note{border-color:CanvasText}}
+@media print{body,.hero,.toc,.section{background:#fff;color:#000}.bar,.foot{display:none}.page{width:100%}.section{break-inside:avoid}}
+</style>
+</head>
+<body id="top">
+<header class="page bar"><a class="back" href="/"><span aria-hidden="true">←</span> 返回登录页</a></header>
+<main class="page">
+  <div class="hero">
+    <p class="kicker">网页版 · 新手手册</p>
+    <h1>情侣网站使用说明</h1>
+    <p>从第一次登录，到邀请另一半、上传照片、写下今天的日记。这里是操作说明，不需要输入账号或暗号。</p>
+  </div>
+  <nav class="toc" aria-labelledby="contents">
+    <h2 id="contents">快速跳转</h2>
+    <ol><li><a href="#login">登录与退出</a></li><li><a href="#pair">资料与配对</a></li><li><a href="#mood">心情与弹幕</a></li><li><a href="#album">相册</a></li><li><a href="#timeline">纪念日</a></li><li><a href="#daily">日常工具</a></li><li><a href="#play">一起玩</a></li><li><a href="#help">找不到入口</a></li></ol>
+  </nav>
+  <section class="section" id="login">
+    <h2>1. 登录与退出</h2>
+    <ol>
+      <li>点「返回登录页」。输入「账号」和「暗号」，然后点「打开我们的空间」。</li>
+      <li>等安全验证完成。已有双人空间可能显示「首页、日常、相册、时间线、一起玩」；独立账号先看到自己的首页和邀请入口。</li>
+      <li>离开时用「退出登录」。如果在同一浏览器换过账号，关闭旧页面，再核对当前昵称后操作。</li>
+    </ol>
+    <p class="note">登录页有「新用户注册」且表单已开放时，可以自行建号。选好自己的性别；对方的三位 ID 可留空。选「注册并发送邀请」只发站内邀请，对方接受才配对。注册成功后进入自己的首页，不会自动绑定微信。</p>
+  </section>
+  <section class="section" id="pair">
+    <h2>2. 编辑资料、邀请另一半</h2>
+    <h3>修改自己的资料</h3>
+    <p>点自己的头像、名字，或首页上的「个人资料」，打开「编辑资料」。修改后点「保存资料」。如有头像入口，选图并确认上传才会保存。</p>
+    <h3>让邀请生效</h3>
+    <ol>
+      <li>双方分别在个人资料里选择性别，并找到自己的三位个人 ID。当前配对规则要求两位分别选择男、女。</li>
+      <li>一方在首页点「邀请另一半」，填写对方的三位 ID，再点「发送邀请」。</li>
+      <li>对方用自己的账号登录，在配对区域点「接受邀请」。回到首页确认显示已配对，再进入相册、日记或纪念日。</li>
+    </ol>
+    <p class="note">发出邀请不等于配对成功。未配对时可以维护自己的资料，但不能保存情侣空间里的内容。</p>
+  </section>
+  <section class="section" id="mood">
+    <h2>3. 设置心情、发送弹幕</h2>
+    <ul>
+      <li>有心情入口时，点自己的「心情」徽章，选好再保存，24 小时后自动到期。独立首页的心情只自己可见；原双人首页有分享开关时，才可自行选择是否分享。</li>
+      <li>首页背景区有「发弹幕」时，点开并输入留言，确认后发送。双人弹幕需要有效配对。</li>
+      <li>背景区的「上传图片」不是上传相册。添加相册照片，请到「相册」。</li>
+    </ul>
+  </section>
+  <section class="section" id="album">
+    <h2>4. 上传和翻看照片</h2>
+    <ol>
+      <li>在配对后的首页或导航点「相册」，再点「上传照片」。按当前页面允许的格式和单张大小选择图片。</li>
+      <li>保存后先核对上传结果。如有失败清单，只重试未成功的照片。</li>
+      <li>若页面显示相册本，点封面打开，用「上一页／下一页」翻看；要看细节可点照片放大。</li>
+    </ol>
+    <p class="note">相册是共享空间，不是个人草稿。若页面允许删除，确认前先核对选中的是哪张照片。</p>
+  </section>
+  <section class="section" id="timeline">
+    <h2>5. 添加或修改纪念日</h2>
+    <ol>
+      <li>点「时间线」或首页的「纪念日」，选「添加纪念日」或「新建纪念日」。</li>
+      <li>填名称、日期和可选备注，点「保存纪念日」。</li>
+      <li>要修改时先选中那条记录或点编辑图标。出现「下一次纪念日」或「最新记录日期」时，可切换排序。</li>
+    </ol>
+  </section>
+  <section class="section" id="daily">
+    <h2>6. 使用日常工具</h2>
+    <h3>日记本</h3>
+    <p>从「日常」或首页的「日记」进入，选自己的今天，写完点保存。过去的日记不能补写或改写。</p>
+    <p>只有在有效配对、且对方已分享时，才能读取符合日期条件的伴侣日记。按北京时间，今天、昨天和前天的正文不可见；大前天及更早才可能打开。是否有留言或批注，以页面上的按钮为准。</p>
+    <h3>出行清单</h3>
+    <p>如果「日常」有「出行清单」，先选择行程，再编辑自己一列的备注。变更项目或分享范围，请进对应的管理入口。「导出 PDF」出现时可通过浏览器打印另存。</p>
+    <h3>姨妈助手</h3>
+    <p>如果看到此功能且有记录权限，选择开始日期后保存。记录默认私密，由记录者决定是否分享；另一半只读，不能代改。</p>
+    <h3>站内活动</h3>
+    <p>从页面实际显示的「站内活动」入口打开并阅读说明。双人记录要双方同意，更细的栏目停留信息需要另行同意。它不是手机、位置或其他应用的记录。</p>
+  </section>
+  <section class="section" id="play">
+    <h2>7. 一起玩</h2>
+    <p>导航出现「一起玩」时，可查看可用游戏：例如三消选择时长后开始、大转盘点「GO」，或拳皇先单人练习。只有页面显示邀请并且对方接受时，才能进入可用的联机模式。</p>
+  </section>
+  <section class="section" id="help">
+    <h2>8. 找不到入口？</h2>
+    <ul>
+      <li>先核对是否登录了自己的账号，以及对方是否已接受配对。</li>
+      <li>若某项功能没有显示，可能与当前角色、版本、分享范围或功能开关有关，请以当前页面为准。</li>
+      <li>这份说明只介绍网页操作，不代表微信登录或其他平台功能已启用。</li>
+    </ul>
+  </section>
+  <nav class="foot" aria-label="手册页尾"><a href="#top">回到顶部</a><a class="back" href="/"><span aria-hidden="true">←</span> 返回登录页</a></nav>
+</main>
+</body>
+</html>

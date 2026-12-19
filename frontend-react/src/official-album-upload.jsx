@@ -1,7 +1,7 @@
 import { createPortal, flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
 import { GlassButton } from './vendor/liquid-glass/glass-button';
-import { registerAlbumOptics } from './album-paper-optics';
+import {glassButtonProps,registerAlbumOptics} from './album-paper-optics';
 import { getGlassEngine, prepareAlbumGlassEngine } from './vendor/liquid-glass/engine';
 
 const installed = new WeakMap();
@@ -85,7 +85,7 @@ export function mountOfficialAlbumUpload() {
     root = createRoot(document.createElement('div'), {onUncaughtError: fallback});
     try {
       flushSync(() => root.render(createPortal(
-        <GlassButton type="button" material="clear" tint={0} pull={false} size="md" iconPosition="start"
+        <GlassButton type="button" {...glassButtonProps} pull={false} size="md" iconPosition="start"
           icon={<svg className="site-icon" viewBox="0 0 24 24" width="16" height="16"
             aria-hidden="true" focusable="false"><use href="#site-plus" /></svg>}
           className={native.className + ' official-album-upload'} style={paintStyle} data-official-album-upload="">

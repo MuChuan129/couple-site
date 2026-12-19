@@ -1,3 +1,4 @@
+import {glassButtonProps,registerAlbumOptics} from './album-paper-optics';
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
 import { GlassActionButton } from './vendor/liquid-glass/glass-action-button';
@@ -45,10 +46,11 @@ function bind(slot){
     const focus=document.activeElement===initial;
     container=document.createElement('div');
     container.className='login-official-action-root';
+    registerAlbumOptics(container);
     slot.append(container);
     activeRoot=createRoot(container);
     flushSync(()=>activeRoot.render(
-      <GlassActionButton size="lg" material="tinted" className="login-official-action"
+      <GlassActionButton size="lg" {...glassButtonProps} className="login-official-action"
         data-official-login-action="" onAction={request}
         pendingLabel="正在验证…" successLabel="进入空间"
         errorLabel="打开我们的空间">

@@ -4,6 +4,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
+    <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjYyIDQ5IDExMzIgMTEzMiIgd2lkdGg9IjUxMiIgaGVpZ2h0PSI1MTIiIHJvbGU9ImltZyIgYXJpYS1sYWJlbD0i6JOd57KJ5Lmm6aG15LiO5b+D5b2i55WZ55m9Ij4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iY292ZXIiPgogICAgICA8c3RvcCBvZmZzZXQ9Ii41IiBzdG9wLWNvbG9yPSIjNzJBOUQ4Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iLjUiIHN0b3AtY29sb3I9IiNERDgzOTMiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgPC9kZWZzPgogIDxwYXRoIGZpbGw9IiM5MEJDRTMiIGQ9Ik02MjAgMzcyVjQ5NkM1NjMgMzk2IDQyOSA0MzAgNDI5IDUzMEM0MjkgNjEwIDUyMiA2NjggNjIwIDc1NFY4NjZDNDcwIDc5MiAzMTIgNzgxIDE1NSA4MzZROTIgODU2IDkyIDc3MFE4OSA1NDUgMTAwIDQyOEMxMDUgMzQ2IDE1NCAzMTggMjI2IDI5MkMzOTUgMjM0IDYyMCAyODQgNjIwIDM3MloiLz4KICA8cGF0aCBmaWxsPSIjRUE5REFBIiBkPSJNNjM2IDM3MlY0OTZDNjkzIDM5NiA4MjMgNDMwIDgyMyA1MzBDODIzIDYxMCA3MzAgNjY4IDYzNiA3NTRWODY2Qzc4NiA3OTIgOTQ0IDc4MSAxMTAxIDgzNlExMTYwIDg1NiAxMTYwIDc3MFExMTYzIDU0NSAxMTUyIDQyOEMxMTQ3IDM0NiAxMDk4IDMxOCAxMDI2IDI5MkM4NTcgMjM0IDYzNiAyODQgNjM2IDM3MloiLz4KICA8cGF0aCBmaWxsPSJ1cmwoI2NvdmVyKSIgZD0iTTEzNCA4NzhDMjkyIDgxOCA0NjEgODI1IDYyOCA5MDVDNzk1IDgyNSA5NjAgODE4IDExMTggODc4QTI2IDI2IDAgMCAxIDExMDAgOTI3Qzk1MSA4NzEgODAzIDg3MyA2NDUgOTU0UTYyOCA5NjIgNjExIDk1NEM0NTMgODczIDMwMSA4NzEgMTUyIDkyN0EyNiAyNiAwIDAgMSAxMzQgODc4WiIvPgo8L3N2Zz4K" type="image/svg+xml" sizes="any">
     <meta name="theme-color" content="#fff8f3">
     <title>小小的我们</title>
     <noscript><style>#entryStatus{display:none!important}</style></noscript>
@@ -442,10 +443,47 @@
             #togglePassword svg, #togglePassword svg g { transition: none; transform: none !important }
         }
         #loginBtn { min-height: 48px; margin-top: 20px }
+        /* Center only the label in the long body, excluding the 48px arrow and 12px gap. */
+        #login #loginActionSlot button#loginBtn > [data-login-action-label],
+        #login #loginActionSlot button#loginBtn[data-official-login-action] > span:first-of-type {
+            position:absolute; left:calc(50% - 30px); top:50%; margin:0; translate:-50% -50%;
+        }
         #loginBtn:focus-visible { outline: 2px solid currentColor; outline-offset: 3px }
         #loginBtn:disabled { opacity: .68; cursor: wait }
         #loginError { display: block; margin: 10px 0 0; color: #ffe1e9; font-size: 13px; font-weight: 650 }
         #loginError:empty { margin: 0 }
+        .auth-inline-error{margin:4px 0 0;color:#8c274c;font-size:.8125rem;font-weight:650;line-height:1.45;overflow-wrap:anywhere}
+        .auth-inline-error:empty{display:none}
+        #login:has(#loginBackground > *) .auth-inline-error{color:#ffdee9}
+        #login #username[aria-invalid="true"],#login #password[aria-invalid="true"],
+        #passwordResetDialog input[aria-invalid="true"]{border-color:#aa486d}
+        .auth-inline-announcer,#passwordResetDialog #passwordResetStatus:empty{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0}
+        @media(forced-colors:active){.auth-inline-error{color:CanvasText}}
+        #forgotPassword{display:inline-flex;min-height:44px;align-items:center;justify-content:center;margin:2px 0 0;padding:0 8px;color:inherit;background:none;border:0;text-decoration:underline;text-underline-offset:.2em;font-size:.875rem}
+        #forgotPassword[hidden],#passwordResetNotice[hidden]{display:none}
+        #passwordResetNotice{margin:8px 0 0;color:inherit;font-weight:650;font-size:.875rem}
+        #passwordResetDialog{width:min(100% - 24px,420px);padding:clamp(14px,4vw,24px);max-height:calc(100dvh - 24px);overflow:auto;overscroll-behavior:contain;border:1px solid #e8cbd8;border-radius:16px;background:#fffafd;color:#4f3041;box-shadow:0 16px 45px #62334b2a}
+        #passwordResetDialog::backdrop{background:#2a192b6b}
+        #passwordResetDialog h2,#passwordResetDialog p{margin:0 0 10px;line-height:1.5;overflow-wrap:anywhere}
+        #passwordResetDialog .reset-field{display:grid;gap:4px;margin-top:10px;min-width:0}
+        #passwordResetDialog .reset-field label{font-weight:650}
+        #passwordResetDialog .reset-field .auth-inline-error{margin:0}
+        #passwordResetDialog input{width:100%;min-width:0;min-height:44px;padding:8px 10px;border:1px solid #e7cbd8;border-radius:10px;background:#fff;color:inherit;font-size:16px}
+        #passwordResetDialog .reset-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+        #passwordResetDialog .reset-actions button{min-height:44px;padding:6px 8px;border:1px solid #e6cbd7;border-radius:10px;background:#fff;color:#6f3c56;font-weight:700}
+
+        #passwordResetDialog button:disabled{opacity:.6}
+        #passwordResetDialog #passwordResetStatus{margin:8px 0 0;color:#783552}
+        #passwordResetDialog [data-account-altcha-status]:empty{display:none}
+
+        #login > .box { padding-block-start:56px }
+        #login .login-corner-links { position:absolute; inset-block-start:7px; inset-inline:clamp(10px,3.5vw,18px); display:flex; align-items:center; justify-content:space-between; gap:8px }
+        #login .login-corner-links a { display:inline-flex; align-items:center; justify-content:center; min-height:44px; padding:0 11px; border-radius:13px; color:inherit; background:transparent; text-decoration:none; border:0; box-shadow:none; font-size:13px; font-weight:700; line-height:1.2; white-space:nowrap; -webkit-tap-highlight-color:transparent }
+        #login .login-corner-links :is(#loginGuide,#loginRegister):is(:hover,:active) { color:inherit; background:transparent; border:0; box-shadow:none }
+        #login .login-corner-links a:focus-visible { outline:2px solid currentColor; outline-offset:2px }
+        #login .login-corner-links #loginGuide { min-width:44px; padding:0 }
+        #login .login-corner-links #loginRegister[hidden], #registerSuccess[hidden] { display:none }
+        #registerSuccess { margin:12px 0 0; color:inherit; font-size:14px; font-weight:650; line-height:1.5 }
 
         /* Signed-in space: scoped so the separate login and verification retain their appearance. */
         #app { --paper:#fffdf8; --coal:#272039; --soft:#63596e; --edge:#e8deeb; --accent:#644590; color:var(--coal); background:#f6f1f4; min-height:100vh; overflow-wrap:anywhere }
@@ -519,10 +557,8 @@
         #app .space-event-form input, #app .space-event-form textarea { border:1px solid #a895b8; border-radius:10px; background:#fff; padding:10px; color:var(--coal); width:100%; min-width:0; font-size:16px }
         #app .space-error { color:#a1244e; margin:0 }
         #app .space-error:empty { display:none }
-        #app .space-play-status { color:#684880; font-size:.82rem; font-weight:750 }
         #app .space-options { display:grid; gap:8px; margin-top:12px }
         #app .space-play-prompt { font-size:1.24rem; font-weight:750; line-height:1.4; margin:10px 0 14px }
-        #app .space-play-note { color:var(--soft); line-height:1.5 }
         #app .space-play-result { margin:12px 0; padding:14px; border-radius:12px; background:#f1e7fa }
         body:has(#app .space-dialog[open]) { overflow:hidden }
         body:has(#app[style*="display: block"]) #toast { z-index:4 }
@@ -663,8 +699,13 @@
         }
         #app .album-mesh { position:absolute; z-index:4; pointer-events:none; }
         #app .album-paper-back { background:#fff7e8; }
+        /* A timeline trash icon has no button face; keep the shared danger ink and keyboard outline. */
+        #app #timeline #events .timeline-event-actions > button[data-space-delete="event"] {
+            background:none !important; border:0 !important; box-shadow:none !important;
+        }
     </style>
-    <link rel="stylesheet" href="/space.css?v=86ba193cc342">
+    <link rel="stylesheet" href="/space.css?v=31f3b85e0b22">
+    <link rel="stylesheet" href="/personal-space.css?v=e0afff961e48">
     <script type="importmap">{"imports":{"three":"/api/home-game/three.module.min.js"}}</script>
 </head>
 
@@ -702,18 +743,27 @@
     <section class="login" id="login" data-login-input-errors hidden>
         <div id="loginBackground" aria-hidden="true"></div>
         <div class="box">
+            <nav class="login-corner-links" aria-label="登录帮助与注册">
+                <a id="loginGuide" href="/user-guide" aria-label="使用手册" title="使用手册">
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" aria-hidden="true" focusable="false">
+                        <circle cx="12" cy="12" r="9"></circle><path d="M9.5 9a2.5 2.5 0 0 1 5 .2c0 1.9-2.5 2.2-2.5 4"></path><path d="M12 16.5h.01"></path>
+                    </svg>
+                </a>
+                <a id="loginRegister" href="/register" hidden>新用户注册</a>
+            </nav>
             <div class="logo" id="loginLogo"></div>
             <h1>小小的我们</h1>
             <p class="login-description">只属于我们两个人的温柔角落</p>
             <div class="login-fields">
                 <div class="login-field">
                     <label for="username">账号</label>
-                    <input id="username" autocomplete="username" placeholder="账号名称">
+                    <input id="username" autocomplete="username" placeholder="账号名称" aria-required="true">
+                    <p id="loginNameError" class="auth-inline-error"></p>
                 </div>
                 <div class="login-field">
                     <label for="password">暗号</label>
                     <div class="pass-control">
-                        <input id="password" type="password" placeholder="输入我们的暗号" autocomplete="current-password" autocapitalize="none" spellcheck="false">
+                        <input id="password" type="password" placeholder="输入我们的暗号" autocomplete="current-password" aria-required="true" autocapitalize="none" spellcheck="false">
                         <button id="togglePassword" type="button" aria-controls="password" aria-label="显示暗号">
                             <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <g class="eye-closed">
@@ -726,13 +776,102 @@
                             </svg>
                         </button>
                     </div>
+                    <p id="loginPasswordError" class="auth-inline-error"></p>
+                    <p id="loginCredentialsError" class="auth-inline-error"></p>
                 </div>
             </div>
+            <p id="loginInlineAnnouncer" class="auth-inline-announcer" role="status" aria-atomic="true"></p>
             <div data-login-altcha-mount hidden inert aria-hidden="true"></div>
             <p id="loginAltchaStatus" role="status" aria-atomic="true"></p>
             <div id="loginActionSlot"><button class="btn" id="loginBtn" type="button"><span data-login-action-label>打开我们的空间</span><span data-login-fallback-arrow aria-hidden="true">→</span></button></div>
+            <a id="wechatWebLogin" href="/wechat-web-login" hidden>用已绑定的小程序登录</a>
+            <button id="forgotPassword" type="button" aria-haspopup="dialog" hidden>忘记暗号？</button>
+            <p id="passwordResetNotice" role="status" hidden></p>
+            <p id="registerSuccess" role="status" hidden></p>
             <p id="loginError" aria-live="polite" aria-atomic="true" data-login-error-anchor="loginBtn"></p>
         </div>
+    </section>
+
+    <dialog id="passwordResetDialog" data-ui-surface="glass-form" aria-labelledby="passwordResetTitle" aria-describedby="passwordResetHelp">
+        <h2 id="passwordResetTitle">重设暗号</h2>
+        <p id="passwordResetHelp">请先联系网站管理员核实本人，领取一次性重设码。重设码请勿转发，15 分钟内使用。</p>
+        <form id="passwordResetForm" method="dialog" novalidate>
+            <div class="reset-field">
+                <label for="passwordResetCode">一次性重设码</label>
+                <input id="passwordResetCode" data-ui-field type="text" autocomplete="off" autocapitalize="none" spellcheck="false" required>
+                <p id="passwordResetCodeError" data-ui-error class="auth-inline-error"></p>
+            </div>
+            <div class="reset-field">
+                <label for="passwordResetNew">新暗号（6–128 个字符）</label>
+                <input id="passwordResetNew" data-ui-field type="password" autocomplete="new-password" required>
+                <p id="passwordResetNewError" data-ui-error class="auth-inline-error"></p>
+            </div>
+            <div class="reset-field">
+                <label for="passwordResetConfirm">确认新暗号</label>
+                <input id="passwordResetConfirm" data-ui-field type="password" autocomplete="new-password" required>
+                <p id="passwordResetConfirmError" data-ui-error class="auth-inline-error"></p>
+            </div>
+            <p id="passwordResetInlineAnnouncer" class="auth-inline-announcer" role="status" aria-atomic="true"></p>
+            <div data-login-altcha-mount hidden inert aria-hidden="true"></div>
+            <p data-account-altcha-status role="status" aria-atomic="true"></p>
+            <p id="passwordResetStatus" role="status" aria-atomic="true"></p>
+            <div class="reset-actions"><button id="passwordResetClose" data-official-glass-button="secondary" type="button">返回登录</button><button id="passwordResetSubmit" data-official-glass-button="primary" type="submit"><span id="passwordResetSubmitLabel">保存新暗号</span></button></div>
+        </form>
+    </dialog>
+    <section id="miniAccountOnly" hidden aria-labelledby="miniAccountTitle" style="max-width:30rem;margin:12vh auto 0;padding:24px">
+      <h1 id="miniAccountTitle">我的账号</h1>
+      <section id="privatePersonalSpace" class="personal-space" hidden aria-label="账号与情侣空间">
+        <h2>我的资料</h2>
+        <details><summary>编辑资料</summary><form data-personal="profileForm">
+          <label>昵称<input data-personal="displayName" maxlength="32" required></label>
+          <label>性别<select data-personal="gender"><option value="">未设置</option><option value="male">男</option><option value="female">女</option></select></label>
+          <button>保存资料</button></form>
+          <div data-personal="ownAvatar" hidden><img data-personal="avatarImage" alt="我的头像" hidden>
+            <form data-personal="avatarForm" hidden><label>更换自己的头像<input data-personal="avatarFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif" required></label><button>保存头像</button></form>
+            <button type="button" data-personal="removeAvatar" hidden>移除头像</button></div>
+          </details>
+        <section aria-label="情侣配对"><h2>邀请另一半</h2><p data-personal="pairState" aria-live="polite">正在确认配对状态…</p>
+          <p data-personal="publicId"></p><div data-personal="invitations"></div>
+          <form data-personal="inviteForm" hidden><label>对方的三位个人 ID<input data-personal="inviteId" placeholder="请输入三位数字" inputmode="numeric" pattern="[1-9][0-9]{2}" maxlength="3" required></label><button>发送邀请</button></form>
+          <button type="button" data-personal="reload">刷新配对状态</button>
+        </section>
+        <p data-personal="status" role="status"></p>
+        <section data-personal="business" hidden aria-label="你们的共享空间">
+        <h2>我们的空间</h2>
+        <details open><summary>相册</summary>
+          <form data-personal="upload"><label>选择 JPG、PNG 或 WebP（不超过 2 MiB）<input type="file" data-personal="photoFile" accept="image/png,image/jpeg,image/webp" required></label><button>保存照片</button></form>
+          <div data-personal="photos"></div><div data-personal="photoPreview"></div>
+        </details>
+        <details><summary>日记</summary>
+          <button type="button" data-personal="today">写今天的日记</button><div data-personal="diaries"></div>
+          <form data-personal="diaryForm"><label>我的日记 <span data-personal="diaryDate"></span><textarea data-personal="diaryText" maxlength="4000" rows="5" readonly></textarea></label><button data-personal="saveDiary" disabled>保存今天的日记</button></form>
+          <button type="button" data-personal="shareDiary" disabled>分享这篇日记</button>
+          <h3>另一半的日记</h3><p>仅显示对方已分享且已解锁的日记。今天及前两天的正文不会显示。</p>
+          <div data-personal="partnerDiaries"></div><p data-personal="partnerNote" aria-live="polite"></p>
+        </details>
+        <details><summary>纪念日</summary>
+          <button type="button" data-personal="newAnniv" data-ui-button="secondary">新建纪念日</button><div data-personal="anniversaries"></div>
+          <form data-personal="annivForm">
+            <label>名称<input data-personal="annivTitle" data-ui-field maxlength="80" required></label>
+            <label>日期<input data-personal="annivDate" data-ui-field type="date" required></label>
+            <label>备注<textarea data-personal="annivNote" data-ui-field maxlength="300"></textarea></label><button data-ui-button="primary">保存纪念日</button>
+          </form>
+        </details>
+        </section>
+        <details data-personal="passwordSection"><summary>修改网站密码</summary>
+          <form data-personal="passwordForm">
+            <label>当前网站密码<input data-personal="currentPassword" type="password" autocomplete="current-password" maxlength="128" required></label>
+            <label>新网站密码<input data-personal="newPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" required></label>
+            <button>保存并重新登录</button>
+          </form>
+        </details>
+      </section>
+      <a id="restrictedProfileLink" href="#profile" hidden>完整个人资料</a>
+      <a id="restrictedAdminLink" href="/admin" hidden>网站管理</a>
+      <p id="restrictedLinkWechat" hidden><a href="/api/miniprogram/link">管理微信绑定</a></p>
+      <p id="miniAccountSessionStatus" role="status" hidden></p>
+      <button type="button" class="btn" id="miniAccountReload" hidden>刷新并重新打开</button>
+      <button type="button" class="btn" id="miniAccountLogout" disabled>退出登录</button>
     </section>
     <main class="app" id="app">
         <header class="space-top" id="spaceHeader">
@@ -865,17 +1004,13 @@
                     <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#fadad3" d="M24 4C20 13 10 20 10 29a14 14 0 0 0 28 0C38 20 28 13 24 4Z"/><path d="M17 29q0 6 6 7M35 6v8m-4-4h8"/></svg>
                     <span><b>姨妈助手</b><small id="periodHint">经期与周期</small></span>
                 </button>
-                <button data-tool="place" type="button">
-                    <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#cee2d6" d="m4 14 13-5 14 5 13-5v28l-13 5-14-5-13 5Z"/><path d="M17 20v17m14-13v18"/><path fill="#fffaf1" d="M25 27Q14 16 15 12a10 10 0 0 1 20 0q0 5-10 15Z"/><circle cx="25" cy="12" r="3"/></svg>
-                    <span><b>点亮旅行地</b><small id="placeHint">旅行地图与足迹</small></span>
+                <button id="diaryOpen" data-ui-daily-entry="diary" type="button" aria-haspopup="dialog" aria-controls="diaryDialog">
+                    <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#f4c5d3" d="M10 5h27q3 0 3 3v31q0 3-3 3H10z"/><path d="M16 5v37m-7-29h5m-5 9h5m-5 9h5m9-15h11m-11 6h8"/><path fill="#fff5f6" d="M29 41v-8h7v8l-3.5-2.5Z"/></svg>
+                    <span><b>日记本</b><small>圈起写过的那些天</small></span>
                 </button>
-                <button id="travelChecklistOpen" data-ui-daily-entry="travel" type="button" aria-haspopup="dialog" aria-controls="travelChecklistDialog" hidden>
+                <button id="travelChecklistOpen" data-ui-daily-entry="travel" type="button" aria-haspopup="dialog" aria-controls="travelChecklistDialog">
                     <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="11" width="32" height="29" rx="5" fill="#f4d7e5"/><path d="M18 11V8a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v3m-15 11 3 3 6-6m3 4h6m-15 9h15"/></svg>
                     <span><b>出行清单</b><small>逐趟整理，两份备注</small></span>
-                </button>
-                <button id="legacySignEntrance" data-tool="sign" type="button">
-                    <svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#ffe7af" d="M20 5Q20 23 4 25q16 1 16 18 1-17 16-18Q20 23 20 5Z"/><path d="M36 3q0 9-8 9 8 0 8 9 0-9 8-9-8 0-8-9Zm1 29v9m-4-5h8"/></svg>
-                    <span><b>我们的星座运势</b><small id="signHint">查看双人星运对照</small></span>
                 </button>
                 <button data-tool="presence" type="button">
                     <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="23" cy="24" r="18" fill="#d8e7f2"/><path d="M23 13v12l7 4"/><circle cx="37" cy="37" r="6" fill="#eef5ec"/></svg>
@@ -893,7 +1028,7 @@
                 <div class="space-tools" data-album-filter-row><label for="photoPeriod">上传时间<select id="photoPeriod"><option value="">全部时间</option></select></label><button class="space-button primary" id="uploadPhoto" type="button"><svg class="site-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><use href="#site-plus"></use></svg> 上传照片</button><input id="file" type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple hidden><span id="photoCount" class="album-photo-count-sr" aria-live="polite" aria-atomic="true"></span></div>
                 <div class="album-shell" id="albumBook" role="region" aria-label="纸质相册" aria-describedby="albumHint" tabindex="0" hidden>
                     <div class="album-volume" id="albumVolume"><div class="album-leaves" id="photos"></div></div>
-                    <div class="album-toolbar" data-album-glass-src="/album-glass.js?v=4b91f84e0c4c">
+                    <div class="album-toolbar" data-album-glass-src="/album-glass.js">
                         <button class="space-button quiet" id="albumPrev" type="button"><svg class="site-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><use href="#site-left"></use></svg> 上一页</button>
                         <div class="album-position"><span id="albumPageStatus" aria-live="polite" aria-atomic="true"></span></div>
                         <button class="space-button quiet" id="albumNext" type="button"><span id="albumNextLabel">翻开相册</span> <svg class="site-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><use href="#site-right"></use></svg></button>
@@ -904,7 +1039,7 @@
             </section>
             <section class="space-panel" id="timeline" aria-labelledby="timelineTitle" data-event-popover-bridge>
                 <div class="space-heading"><div><div class="space-kicker">03 / 时间线</div><h2 id="timelineTitle">日历里圈出来的日子</h2><p>按日期从新到旧回顾，或按接下来的纪念日排序。</p></div></div>
-                <div class="space-tools" data-timeline-toolbar><label for="eventOrder"><select id="eventOrder" aria-label="&#25490;&#24207;"><option value="upcoming">下一次纪念日</option><option value="original">最新记录日期</option></select></label><div class="timeline-add-action"><button class="space-button primary" id="addEvent" type="button"><svg class="site-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><use href="#site-plus"></use></svg> 添加纪念日</button></div></div>
+                <div class="space-tools" data-timeline-toolbar><label for="eventOrder"><select id="eventOrder" aria-label="&#25490;&#24207;"><option value="upcoming">下一次纪念日</option><option value="original">最新记录日期</option></select></label><div class="timeline-add-action"><button class="space-button primary" id="addEvent" data-ui-button="primary" type="button"><svg class="site-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><use href="#site-plus"></use></svg> 添加纪念日</button></div></div>
                 <ol class="space-events" id="events"></ol><p class="space-empty" id="emptyEvents" hidden>还没有纪念日。可以从一个想每年记住的日子开始。</p>
             </section>
             <section class="space-panel" id="play" aria-labelledby="playTitle">
@@ -921,7 +1056,7 @@
                 <div class="space-games">
                     <button type="button" data-play="match"><span aria-hidden="true">01</span><b>开心三消</b><small>3 / 5 / 10 分钟限时三消 · 各时长独立排行榜</small><svg class="site-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><use href="#site-upper"></use></svg></button>
                     <button type="button" data-play="arcade"><span aria-hidden="true">02</span><b>拳皇 PK</b><small>Q 版街机对战 · 单人打电脑 / 双人同屏</small><svg class="site-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><use href="#site-upper"></use></svg></button>
-                    <button type="button" data-play="talk"><span aria-hidden="true">03</span><b id="coupleWheelEntry">聊一张卡</b><small id="coupleWheelEntryHint">轮流回答，翻到下一张再交换顺序</small><svg class="site-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><use href="#site-upper"></use></svg></button>
+                    <button type="button" data-play="talk"><span aria-hidden="true">03</span><b id="coupleWheelEntry">情侣大转盘</b><small>四款主题，转出今天的小任务</small><svg class="site-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><use href="#site-upper"></use></svg></button>
                 </div>
             </section>
             <footer class="space-footer"><span><svg class="site-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><use href="#site-spark"></use></svg> 小小的我们</span><a href="#overview">回到顶部 <svg class="site-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><use href="#site-up"></use></svg></a></footer>
@@ -944,6 +1079,7 @@
                     <div><dt>性别</dt><dd id="profileSummaryGender"></dd></div>
                     <div id="profilePublicIdRow" hidden><dt>我的 ID</dt><dd><code id="profilePublicId"></code><button id="profileCopyPublicId" data-ui-button="secondary" class="space-button quiet" type="button" aria-label="复制我的 ID">复制</button></dd></div>
                 </dl>
+                <p id="profileWechatBinding" hidden><a href="/api/miniprogram/link">微信号绑定</a> <span id="profileWechatState"></span></p>
                 <button type="button" class="space-button primary" id="profileEdit" data-ui-button="primary" aria-haspopup="dialog">编辑资料</button>
             </div>
             <dialog class="space-dialog hero-glass-dialog-basic profile-edit-dialog" id="profileEditDialog" aria-labelledby="profileEditTitle">
@@ -1019,13 +1155,13 @@
                 <div class="photo-rename-actions"><button type="button" class="space-button quiet" id="photoRenameCancel" data-ui-button="secondary">取消</button><button type="submit" class="space-button primary" id="photoRenameSave" data-ui-button="primary">保存名称</button></div>
             </form>
         </dialog>
-        <dialog class="space-dialog" id="eventDialog" aria-labelledby="eventDialogTitle">
-            <div class="space-dialog-head"><h2 id="eventDialogTitle">添加纪念日</h2><button type="button" class="space-icon" data-close-dialog aria-label="关闭纪念日表单"><svg class="site-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><use href="#site-x"></use></svg></button></div>
+        <dialog class="space-dialog" id="eventDialog" data-ui-surface="glass-form" aria-labelledby="eventDialogTitle">
+            <div class="space-dialog-head"><h2 id="eventDialogTitle">添加纪念日</h2><button type="button" class="space-icon" data-close-dialog data-ui-button="icon" aria-label="关闭纪念日表单"><svg class="site-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><use href="#site-x"></use></svg></button></div>
             <form class="space-event-form" id="eventEditor">
                 <label for="eventTitleNew">纪念日名称<input id="eventTitleNew" data-ui-field aria-describedby="eventError" name="title" maxlength="80" required></label>
                 <label for="eventDateNew">日期<input id="eventDateNew" data-ui-field aria-describedby="eventError" name="date" type="date" required></label>
                 <label for="eventNoteNew">想记下的话（选填）<textarea id="eventNoteNew" data-ui-field name="note" maxlength="300" rows="3"></textarea></label>
-                <p class="space-error" id="eventError" data-ui-error role="alert"></p><div class="timeline-editor-actions"><button type="button" id="eventEditorCancel" data-ui-button="secondary" class="space-button quiet">&#21462;&#28040;</button><button class="space-button primary" data-ui-button="primary" type="submit">保存纪念日</button></div>
+                <p class="space-error" id="eventError" data-ui-error role="alert"></p><div class="timeline-editor-actions"><button type="button" id="eventEditorCancel" data-official-glass-button="secondary" class="space-button quiet">&#21462;&#28040;</button><button class="space-button primary" data-official-glass-button="primary" type="submit">保存纪念日</button></div>
             </form>
         </dialog>
         <dialog id="homeRoom" aria-label="跟着小猫逛家">
@@ -1061,10 +1197,11 @@
     </main>
     <div id="loginSweep" aria-hidden="true" hidden></div>
     <div id="siteGlassToasts"></div>
-    <div class="site-toast-fallback" id="toast" hidden><span id="siteToastFallbackText" aria-hidden="true"></span><button type="button" aria-label="&#20851;&#38381;&#36890;&#30693;">&#215;</button></div>
+    <div class="site-toast-fallback" id="toast" hidden><span id="siteToastFallbackText" aria-hidden="true"></span><button type="button" aria-label="&#20851;&#38381;&#36890;&#30693;"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <span id="siteToastFallbackSpeech" class="space-nudge-announcement" role="status" aria-live="polite" aria-atomic="true"></span>
-    <script src="/motion.js?v=album-views-b38d3bb6deb5"></script>
-    <script src="/together.js?v=daily-ui-2"></script>
+    <script src="/pair-page.js"></script>
+    <script src="/motion.js?v=motion-b573751e5449"></script>
+    <script src="/together.js?v=glass-3"></script>
     <script>
         const $ = s => document.querySelector(s);
         const fallbackToast=$('#toast'),fallbackText=$('#siteToastFallbackText');
@@ -1095,7 +1232,12 @@
         fallbackToast.addEventListener('keydown',event=>{if(event.key==='Escape')hideFallbackToast();});
         fallbackToast.querySelector('button').onclick=hideFallbackToast;
         function paintSiteToast(message,group,duration){
-            if(window.CoupleGlassToast){hideFallbackToast();window.CoupleGlassToast.show(message,{group,duration});return;}
+            if(window.CoupleGlassToast){
+                hideFallbackToast();
+                if(group==='poke')window.CoupleGlassToast.show('收到站内提醒',{group,duration,description:message});
+                else window.CoupleGlassToast.show(message,{group,duration});
+                return;
+            }
             hideFallbackToast();toastGroup=group;toastRemaining=duration;
             fallbackToast.hidden=false;fallbackText.textContent=message;fallbackSpeech.textContent=message;
             resumeFallbackToast();
@@ -1111,7 +1253,10 @@
             pendingSiteToasts.push([String(message),group,duration]);
             if(!toastStartWait)toastStartWait=setTimeout(flushSiteToasts,850);
         }
-        async function api(url, opts = {}) { const r = await fetch(url, { credentials: 'same-origin', ...opts, headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) } }); let d = {}; try { d = await r.json() } catch { } if (!r.ok) { const error = Error(d.error || '请求失败'); error.data = d; error.status = r.status; throw error } return d }
+        function notifyOtherAccountTabs(){
+            try{const channel=new BroadcastChannel('couple-account-session');channel.postMessage('changed');channel.close();}catch{}
+        }
+        async function api(url, opts = {}) { const r = await fetch(url, { credentials: 'same-origin', ...opts, headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) } }); let d = {}; try { d = await r.json() } catch { } if (!r.ok) { const error = Error(d.error || '请求失败'); error.data = d; error.status = r.status; throw error } if(url==='/api/login'||url==='/api/logout')notifyOtherAccountTabs(); return d }
         function readLocalImage(file) {
             if (!file) return Promise.reject(Error('请先选择一张图片。'));
             if (!['image/jpeg','image/png','image/webp','image/gif'].includes(file.type)) return Promise.reject(Error('请选择 JPG、PNG、WebP 或 GIF 图片。'));
@@ -1196,6 +1341,131 @@
             };
             return paintHeaderTheme;
         })();
+
+        // The isolated homepage reuses the original artwork and fields, never its shared-family controller.
+        window.CouplePersonalMood=Object.freeze({
+            createPresence(){
+                const node=$('#accountOnline').cloneNode(true),label=node.querySelector('#accountOnlineText');
+                node.id='personalMoodPresence';label.removeAttribute('id');
+                function paint(connected){
+                    label.textContent=connected===true?'当前在线':connected===false?'连接中断':'状态未知';
+                    if(connected===true||connected===false)node.dataset.connected=String(connected);
+                    else delete node.dataset.connected;
+                }
+                paint(null);return {node,paint};
+            },
+            mount({root,onSave,canUse,signal}){
+                if(!root||typeof onSave!=='function'||signal?.aborted)return null;
+                const editor=$('#accountMoodPanel .identity-mood').cloneNode(true);
+                editor.querySelector('.identity-mood-switch-row')?.remove();
+                editor.querySelector('#accountMoodOperationTitle').textContent='保存心情';
+                editor.querySelector('#accountMoodPrivacy').textContent='心情只对你自己可见。';
+                const rewrites=new Map();
+                for(const field of editor.querySelectorAll('[id]')){
+                    rewrites.set(field.id,'personal-'+field.id);field.id='personal-'+field.id;
+                }
+                for(const field of [editor,...editor.querySelectorAll('[for],[aria-labelledby],[aria-describedby],[aria-controls],[aria-owns]')]){
+                    for(const name of ['for','aria-labelledby','aria-describedby','aria-controls','aria-owns']){
+                        if(field.hasAttribute(name))field.setAttribute(name,field.getAttribute(name).split(/\s+/).map(id=>rewrites.get(id)||id).join(' '));
+                    }
+                }
+                const dialog=document.createElement('dialog'),panel=document.createElement('div');
+                dialog.id='personalMoodDialog';dialog.setAttribute('aria-labelledby','personal-accountMoodTitle');panel.className='identity-panel';
+                panel.append(editor);dialog.append(panel);root.append(dialog);
+                const form=editor.querySelector('form'),picker=editor.querySelector('fieldset');
+                form.method='dialog';
+                const choices=[...editor.querySelectorAll('input[name=accountMood]')];
+                for(const input of choices)input.name='personalAccountMood';
+                const labels=Object.fromEntries(choices.filter(input=>input.value).map(input=>[input.value,input.dataset.label]));
+                const find=id=>editor.querySelector('#personal-'+id);
+                const save=find('accountMoodSave'),custom=find('accountMoodCustom'),wrap=find('accountMoodCustomWrap');
+                const title=editor.querySelector('.identity-mood-heading'),count=find('accountMoodCustomCount'),status=find('accountMoodStatus'),expiry=find('accountMoodExpiry');
+                const closeButton=document.createElement('button');closeButton.type='button';closeButton.className='personal-mood-close';
+                closeButton.textContent='关闭';closeButton.dataset.officialGlassButton='secondary';title.append(closeButton);
+                save.removeAttribute('data-ui-button');save.dataset.officialGlassButton='primary';
+                const trigger=document.createElement('button');trigger.id='personalMoodTrigger';trigger.type='button';
+                trigger.setAttribute('aria-haspopup','dialog');trigger.setAttribute('aria-controls',dialog.id);trigger.setAttribute('aria-expanded','false');
+                const badge=$('#selfMoodBadge').cloneNode(true);badge.id='personalMoodBadge';
+                // Copy the native badge only, not a possibly enhanced presentation subtree.
+                badge.replaceChildren(badge.querySelector('.self-mood-badge-native'));trigger.append(badge);
+                const badgeLabel=badge.querySelector('.self-mood-badge-text'),glyph=badge.querySelector('use');
+                const listener=signal?{signal}:undefined;
+                const useAllowed=()=>!signal?.aborted&&(typeof canUse!=='function'||canUse());
+                const displayExpiry=new Intl.DateTimeFormat('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+                let saved=null,ready=false,busy=false,dirty=false,generation=0,restoreFocus=false;
+                const checked=()=>choices.find(input=>input.checked)?.value||'';
+                const validRow=row=>row&&Object.hasOwn(labels,row.value)&&
+                    Number.isFinite(row.expiresAt)&&row.expiresAt>0&&row.expiresAt<=8640000000000000&&
+                    (row.value!=='custom'||typeof row.customText==='string'&&row.customText.length>0&&[...row.customText].length<=24);
+                const copyState=()=>{
+                    for(const input of choices)input.checked=input.value===(saved?.value||'');
+                    custom.value=saved?.customText||'';
+                };
+                function reflect(){
+                    const value=checked(),text=custom.value.trim(),length=[...text].length;
+                    wrap.hidden=value!=='custom';custom.required=value==='custom';count.textContent=length+' / 24';
+                    picker.disabled=busy||!ready;closeButton.disabled=busy;
+                    save.disabled=picker.disabled||(value==='custom'&&(length===0||length>24))||
+                        (value===(saved?.value||'')&&(value!=='custom'||text===saved?.customText));
+                    const label=saved?(saved.value==='custom'?saved.customText:labels[saved.value]):'';
+                    HeaderMoodTheme.badge(badge,saved);
+                    badge.dataset.moodLabel=label;badgeLabel.textContent=label||'心情';
+                    glyph.setAttribute('href','#mood-'+(saved?.value||'unset'));
+                    trigger.setAttribute('aria-label',label?'我的心情：'+label:'我的心情');
+                    trigger.disabled=!ready;
+                    expiry.hidden=!saved;
+                    expiry.textContent=saved?'有效至 '+displayExpiry.format(saved.expiresAt):'';
+                }
+                function paint(row){
+                    if(signal?.aborted)return;
+                    saved=validRow(row)?{value:row.value,customText:row.value==='custom'?row.customText:'',expiresAt:row.expiresAt}:null;
+                    ready=true;if(!dirty||!dialog.open)copyState();reflect();
+                }
+                function close(restore=false){
+                    restoreFocus=restore;
+                    if(dialog.open)dialog.close();
+                }
+                dialog.addEventListener('close',()=>{
+                    trigger.setAttribute('aria-expanded','false');dirty=false;status.textContent='';copyState();reflect();
+                    if(restoreFocus&&trigger.isConnected&&useAllowed())trigger.focus({preventScroll:true});
+                    restoreFocus=false;
+                },listener);
+                dialog.addEventListener('cancel',event=>{event.preventDefault();if(!busy)close(true);},listener);
+                closeButton.addEventListener('click',()=>close(true),listener);
+                trigger.addEventListener('click',()=>{
+                    if(!ready||!useAllowed()||dialog.open)return;
+                    copyState();dirty=false;status.textContent='';reflect();
+                    dialog.showModal();trigger.setAttribute('aria-expanded','true');closeButton.focus({preventScroll:true});
+                },listener);
+                for(const input of choices)input.addEventListener('change',()=>{dirty=true;reflect();},listener);
+                custom.addEventListener('input',()=>{dirty=true;reflect();},listener);
+                form.addEventListener('submit',async event=>{
+                    event.preventDefault();
+                    if(!dialog.open||!useAllowed()||save.disabled)return;
+                    const value=checked()||null,fields={value},current=generation;
+                    if(value==='custom')fields.customText=custom.value.trim();
+                    busy=true;reflect();status.textContent='正在保存…';
+                    try{
+                        const row=await onSave(fields);
+                        if(current!==generation||signal?.aborted)return;
+                        dirty=false;paint(row);status.textContent=value?'已保存。心情只对你自己可见。':'已清除心情。';
+                    }catch(error){
+                        if(current===generation&&!signal?.aborted)status.textContent=error?.message||'暂时无法保存，请稍后重试。';
+                    }finally{
+                        if(current===generation&&!signal?.aborted){
+                            busy=false;reflect();
+                            if(dialog.open&&document.activeElement===document.body)closeButton.focus({preventScroll:true});
+                        }
+                    }
+                },listener);
+                function clear(){
+                    ++generation;ready=false;busy=false;dirty=false;saved=null;close();status.textContent='';copyState();reflect();
+                    trigger.setAttribute('aria-expanded','false');
+                }
+                signal?.addEventListener('abort',()=>{clear();dialog.remove();},{once:true});clear();
+                return {trigger,paint,clear,close};
+            }
+        });
 
         const AccountHeader=(()=>{
             let queuedNotice=null, postponedReceipt=null, nudgeSending=false, nudgeVersion=0;
@@ -1664,7 +1934,7 @@
             const avatarFile=$('#profileAvatarFile'), chooseAvatar=$('#profileChooseAvatar');
             const saveAvatar=$('#profileSaveAvatar'), discardAvatar=$('#profileDiscardAvatar'), removeAvatar=$('#profileRemoveAvatar');
             let draftUrl='', draftFile=null;
-            const display=$('#profileDisplayName'), username=$('#profileUsername'), gender=$('#profileGender');
+            const display=()=>$('#profileDisplayName'), username=()=>$('#profileUsername'), gender=$('#profileGender');
             const currentPassword=$('#profileCurrentPassword'), newPassword=$('#profileNewPassword');
             const currentSecretRow=$('#profileCurrentPasswordRow');
             const secrets=()=>{currentPassword.value='';newPassword.value='';};
@@ -1681,12 +1951,12 @@
                 removeAvatar.hidden=!validAvatarFor(current);
             }
             function reflectAccount() {
-                const needs=Boolean(current && (username.value.trim().toLowerCase()!==current.username || newPassword.value));
+                const needs=Boolean(current && (username().value.trim().toLowerCase()!==current.username || newPassword.value));
                 currentSecretRow.hidden=!needs;
                 currentPassword.required=needs;currentPassword.disabled=busy||!needs;
                 if(!needs)currentPassword.value='';
             }
-            username.addEventListener('input',reflectAccount);
+            $('#profileDisplayForm').addEventListener('input',reflectAccount);
             newPassword.addEventListener('input',reflectAccount);
             const idRow=$('#profilePublicIdRow'), publicId=$('#profilePublicId'), copyId=$('#profileCopyPublicId');
             copyId.onclick=async()=>{
@@ -1700,10 +1970,19 @@
                 const code=Number.isInteger(next.publicId)&&next.publicId>=100&&next.publicId<=999?String(next.publicId):'';
                 publicId.textContent=code; idRow.hidden=!code;
                 $('#profileAccountTag').textContent=next.username ? '@'+next.username : '未设置';
+                const wxBinding=$('#profileWechatBinding');
+                wxBinding.hidden=true;
+                api('/api/miniprogram/link-status').then(state=>{
+                    if(typeof state.bound==='boolean'&&(state.bindingEnabled===true||state.bound===true)){
+                        wxBinding.querySelector('a').textContent=state.bindingEnabled?'微信号绑定':'管理已绑定微信';
+                        $('#profileWechatState').textContent=state.bound?'已绑定':'未绑定';
+                        wxBinding.hidden=false;
+                    }
+                }).catch(()=>{});
                 $('#profileSummaryNickname').textContent=next.displayName || '未设置';
                 $('#profileSummaryGender').textContent=({male:'男',female:'女'})[next.gender] || '未设置';
-                if(section==='all' || section==='details')display.value=next.displayName || '';
-                if(section==='all' || section==='details')username.value=next.username || '';
+                if(section==='all' || section==='details')display().value=next.displayName || '';
+                if(section==='all' || section==='details')username().value=next.username || '';
                 if(section==='all' || section==='details')gender.value=['female','male'].includes(next.gender)?next.gender:'';
                 fallback.textContent=Array.from(next.displayName || next.username || '我')[0];
                 const imageUrl=validAvatarFor(next);
@@ -1741,6 +2020,11 @@
             }
             function route() {
                 if(!me)return;
+                if(me.accountOnly===true){
+                    const viewing=location.hash==='#profile'&&me.legacyAccount===true;
+                    $('#app').style.display=viewing?'block':'none';
+                    $('#miniAccountOnly').hidden=viewing;
+                }
                 const wasOpen=open;
                 open=location.hash==='#profile';
                 page.hidden=!open;
@@ -1777,6 +2061,7 @@
             function reflectGenderLock() {
                 gender.disabled=busy||genderLocked;
                 if(genderLocked && current) gender.value=current.gender || '';
+                gender.dispatchEvent(new Event('couple:select-refresh'));
                 $('#profileGenderHelp').textContent=genderLocked?'与另一半关联期间不能更改性别。如需更改，请先解除关联。':'仅用于另一半关联和经期权限，可不设置。';
             }
             document.addEventListener('couple:pair-state',({detail})=>{
@@ -1812,9 +2097,9 @@
                     }
                 }
             }
-            const dirty=()=>Boolean(current && (draftFile || display.value.trim()!==current.displayName ||
+            const dirty=()=>Boolean(current && (draftFile || display().value.trim()!==current.displayName ||
                 (!genderLocked && (gender.value||null)!==(current.gender||null)) ||
-                username.value.trim().toLowerCase()!==current.username || currentPassword.value || newPassword.value));
+                username().value.trim().toLowerCase()!==current.username || currentPassword.value || newPassword.value));
             function requestClose() {
                 if(busy || !editor.open)return;
                 if(!dirty())return Motion.close(editor);
@@ -1849,13 +2134,13 @@
             $('#profileDisplayForm').onsubmit=e=>{
                 e.preventDefault();
                 if(!current)return;
-                const displayName=display.value.trim();
-                if(!displayName){message('请填写昵称。',true);display.focus();return;}
+                const displayName=display().value.trim();
+                if(!displayName){message('请填写昵称。',true);display().focus();return;}
                 const payload={};
                 if(displayName!==current.displayName)payload.displayName=displayName;
                 const value=gender.value || null;
                 if(!genderLocked && value!==(current.gender || null))payload.gender=value;
-                const login=username.value.trim().toLowerCase(), password=newPassword.value;
+                const login=username().value.trim().toLowerCase(), password=newPassword.value;
                 const sensitive=login!==current.username || Boolean(password);
                 if(login!==current.username)payload.username=login;
                 if(password)payload.newPassword=password;
@@ -1977,7 +2262,7 @@
             function reflectPin(){
                 const canSet=Boolean(enabled()&&(!permanent||permanent.own));
                 permanentChoice.disabled=!canSet;
-                if(permanent&&!permanent.own)permanentChoice.checked=false;
+                if(permanent&&!permanent.own){permanentChoice.checked=false;permanentChoice.dispatchEvent(new Event('couple:check-refresh'));}
                 permanentBox.hidden=!permanent;
                 permanentText.textContent=permanent?rowText(permanent):'';
                 removePermanent.hidden=!permanent?.own;
@@ -2043,7 +2328,7 @@
             }
             function resetFeed(nextScope=null) {
                 clearTrack();clearTimeout(expiryTimeout);expiryTimeout=0;
-                recentRows=[];permanent=null;savedClock=null;permanentChoice.checked=false;
+                recentRows=[];permanent=null;savedClock=null;permanentChoice.checked=false;permanentChoice.dispatchEvent(new Event('couple:check-refresh'));
                 scope=nextScope;readyToPlay=false;reserveTracks(0);drawRecent();reflectPin();
             }
             function scheduleMeasure() {
@@ -2212,7 +2497,7 @@
                     const reply=await api('/api/danmaku',{method:'POST',body:JSON.stringify({...payload,scope:startedScope})});
                     if(version!==postVersion || pairId!==startedPair)return;
                     consume(reply);
-                    if(!removing){text.value='';permanentChoice.checked=false;}
+                    if(!removing){text.value='';permanentChoice.checked=false;permanentChoice.dispatchEvent(new Event('couple:check-refresh'));}
                     notice(removing?'已撤下永久弹幕。':'已发送。');
                 } catch(error) {
                     if(version===postVersion && pairId===startedPair){
@@ -3150,25 +3435,8 @@
                 renderEvents(); renderPhotoPeriods(); renderPhotos(); spaceNotice('');
                 Together.start();
                 void import('/mobile-games.js?v=ui14-20261218').then(({installMobileGames})=>installMobileGames()).catch(()=>{});
-                void import('/couple-wheel.js?v=park-4').then(({installCoupleWheel})=>{
-                    const marker=$('#coupleWheelEntry'), hint=$('#coupleWheelEntryHint');
-                    if(!marker||typeof installCoupleWheel!=='function')return;
-                    coupleWheelFeature=installCoupleWheel(()=>marker.closest('button'));
-                    if(!coupleWheelFeature)return;
-                    marker.textContent='情侣大转盘';
-                    if(hint)hint.textContent='四款主题，转出今天的小任务';
-                }).catch(()=>{});
-                void import('/travel-checklist.js?v=travel-ui-2').then(({openTravelChecklist})=>{
-                    if(typeof openTravelChecklist!=='function')return;
-                    const entry=$('#travelChecklistOpen'),old=$('#legacySignEntrance');
-                    entry.onclick=()=>openTravelChecklist(entry);
-                    old.hidden=true;entry.hidden=false;
-                    document.documentElement.dataset.travelChecklist='ready';
-                }).catch(()=>{});
-
+                void prepareWheel().catch(()=>{});
                 void import('/arcade.js').then(({installArcadeLobby})=>installArcadeLobby({profile:me,open:openArcade})).catch(()=>{});
-                // Old local servers keep their existing travel entry until the diary module is served.
-                void import('/diary.js?v=diary-ui-2').then(({installDiary})=>installDiary(document.querySelector('[data-tool=place]'))).catch(()=>{});
                 // Fragment navigation can happen while the authenticated page is still hidden.
                 // Restore only the requested section on entry, never after uploads or edits.
                 if (restoreAnchor && location.hash && !window.scrollY) {
@@ -3187,34 +3455,53 @@
         const loginSweep = $('#loginSweep');
 
 
-        const loginError=$('#loginError');
-        const loginErrorIds=new Set(['username','password','loginBtn']);
-        let loginErrorInput=null;
-        function showLoginFieldError(message='',anchor='loginBtn'){
-            if(loginErrorInput){
-                loginErrorInput.removeAttribute('aria-invalid');
-                const others=(loginErrorInput.getAttribute('aria-describedby')||'').split(/\s+/).filter(id=>id&&id!=='loginError');
-                if(others.length)loginErrorInput.setAttribute('aria-describedby',others.join(' '));
-                else loginErrorInput.removeAttribute('aria-describedby');
-                loginErrorInput=null;
+        function createAuthFieldFeedback(announcer){
+            let current=null;
+            const describedBy=field=>(field.getAttribute('aria-describedby')||'').split(/\s+/).filter(Boolean);
+            function clear(){
+                if(current){
+                    current.note.textContent='';
+                    for(const field of current.fields){
+                        field.removeAttribute('aria-invalid');
+                        const keep=describedBy(field).filter(id=>id!==current.note.id);
+                        if(keep.length)field.setAttribute('aria-describedby',keep.join(' '));else field.removeAttribute('aria-describedby');
+                    }
+                    current=null;
+                }
+                announcer.textContent='';
             }
-            const id=loginErrorIds.has(anchor)?anchor:'loginBtn';
-            loginError.dataset.loginErrorAnchor=id;
-            const field=document.getElementById(id);
-            if(message&&field instanceof HTMLInputElement){
-                loginErrorInput=field;
-                field.setAttribute('aria-invalid','true');
-                const described=new Set((field.getAttribute('aria-describedby')||'').split(/\s+/).filter(Boolean));
-                described.add('loginError');field.setAttribute('aria-describedby',[...described].join(' '));
+            function show(message,note,fields){
+                clear();
+                current={note,fields};
+                note.textContent=message;
+                for(const field of fields){
+                    field.setAttribute('aria-invalid','true');
+                    field.setAttribute('aria-describedby',[...new Set([...describedBy(field),note.id])].join(' '));
+                }
+                if(document.hidden)return;
+                if(fields.includes(document.activeElement))announcer.textContent=message;
+                else fields[0].focus();
             }
-            loginError.textContent=message;
-            $('#login').dispatchEvent(new CustomEvent('couple:login-input-error',{
-                detail:{message,target:field instanceof HTMLInputElement?id:null}
-            }));
+            return {clear,show,contains:field=>Boolean(current?.fields.includes(field))};
         }
-        for(const id of ['username','password'])document.getElementById(id).addEventListener('input',()=>{
-            if(loginErrorInput?.id===id)showLoginFieldError();
-        });
+        const loginError=$('#loginError');
+        const loginFieldFeedback=createAuthFieldFeedback($('#loginInlineAnnouncer'));
+        function showLoginFieldError(message='',anchor='loginBtn'){
+            const userField=$('#username'),secretField=$('#password');
+            const fieldHint=anchor==='username'?[$('#loginNameError'),[userField]]:
+                anchor==='password'?[$('#loginPasswordError'),[secretField]]:
+                anchor==='credentials'?[$('#loginCredentialsError'),[secretField,userField]]:null;
+            loginFieldFeedback.clear();
+            if(fieldHint&&message)loginFieldFeedback.show(message,...fieldHint);
+            const generalMessage=fieldHint?'':message;
+            loginError.dataset.loginErrorAnchor='loginBtn';
+            loginError.textContent=generalMessage;
+            $('#login').dispatchEvent(new CustomEvent('couple:login-input-error',{detail:{message:generalMessage,target:null}}));
+        }
+        for(const id of ['username','password']){
+            const field=document.getElementById(id);
+            field.addEventListener('input',()=>{if(loginFieldFeedback.contains(field))showLoginFieldError();});
+        }
 
 
         const loginRoot=$('#login'), loginStatus=$('#loginAltchaStatus');
@@ -3234,7 +3521,7 @@
             const signal=AbortSignal.any([attempt.controller.signal,AbortSignal.timeout(22000)]);
             try{
                 if(!verifier){
-                    const mod=await awaitLoginLoad(import('/login-altcha.js?v=bf48cbfd8088'),signal);
+                    const mod=await awaitLoginLoad(import('/login-altcha.js?v=register-1'),signal);
                     signal.throwIfAborted();
                     verifier=mod.createLoginAltcha({root:loginRoot});
                 }
@@ -3272,22 +3559,25 @@
             if(failure)attempt.reject(failure);
             else attempt.resolve();
         }
-        function promptError(error,badCredential){
+        function promptError(error,badCredential,phase){
             if(badCredential)return '账号或暗号不正确';
             if(error.code==='login-altcha-cancelled')return '输入有变动，请重新点击验证。';
-            if(error.code==='login-altcha-insecure')return '当前地址不支持安全验证，请使用本机 localhost 打开。';
+            if(error.code==='login-altcha-insecure')return '当前地址不支持安全验证，请用 HTTPS 或本机地址打开。';
             if(error.code==='login-altcha-timeout')return '安全验证超时，请再点一次。';
             if(error.code==='login-altcha-rate'||error.status===429)return '验证请求太频繁，请稍后再试。';
             if(error.data?.code==='login-altcha-expired')return '安全验证已过期，请再点一次。';
             if(error.code==='login-altcha-failed'||error.data?.code==='login-altcha-invalid')return '安全验证没完成，请再点一次。';
-            if(error.code==='login-altcha-unavailable'||error instanceof TypeError)return '安全验证暂不可用，请再试一次。';
+            if(error.code==='login-altcha-unavailable')return '安全验证暂不可用，请再试一次。';
             if(error.name==='TimeoutError'||error.name==='AbortError')return '登录请求超时，请再试一次。';
+            if(error instanceof TypeError)return phase==='verifying'?'未能加载安全验证，请检查网络后再试。':'未能连接登录服务，请检查网络后再试。';
+            if(error.status===413)return '登录内容太长，请检查输入后再试。';
+            if(error.status===403)return '登录请求未获接受，请从本站登录页重新打开。';
+            if(error.status===400||error.status===415)return '登录请求格式不正确，请刷新页面后再试。';
             if(error.message==='没有收到登录成功的确认。请再试一次。')return error.message;
             return '暂时无法登录，请再试一次。';
         }
         function invalidLoginInput(message,field){
             showLoginFieldError(message,field.id);
-            field.focus({preventScroll:true});
             return Promise.reject(new Error(message));
         }
         for(const field of [loginName,passwordInput])field.addEventListener('input',()=>{
@@ -3298,16 +3588,184 @@
             verifier?.reset();
         });
 
+        const REGISTER_PAIR_DRAFT_KEY='couple-web-register-pair-draft-v1';
+        const REGISTER_AUTO_SIGN_IN_KEY='couple-web-register-signed-in-v1';
+        function validRegisterOwnerProof(proof){
+            const now=Date.now();
+            return Boolean(proof&&Number.isSafeInteger(proof.expiresAt)&&proof.expiresAt>now&&proof.expiresAt<=now+300000&&
+                typeof proof.salt==='string'&&/^[a-f0-9]{32}$/.test(proof.salt)&&
+                typeof proof.ownerProof==='string'&&/^[a-f0-9]{64}$/.test(proof.ownerProof));
+        }
+        function takeRegisteredAutoExpectation(){
+            let raw;
+            try{raw=sessionStorage.getItem(REGISTER_AUTO_SIGN_IN_KEY);}catch{return null;}
+            if(raw===null)return null;
+            try{
+                sessionStorage.removeItem(REGISTER_AUTO_SIGN_IN_KEY);
+                const proof=raw.length<=512?JSON.parse(raw):null;
+                return validRegisterOwnerProof(proof)?proof:false;
+            }catch{return false;}
+        }
+        let registeredAutoExpectation=takeRegisteredAutoExpectation();
+        async function matchesRegisteredOwner(account,proof){
+            const username=typeof account?.username==='string'?account.username.trim().toLowerCase():'';
+            if(!validRegisterOwnerProof(proof)||account?.accountOnly!==true||account?.legacyAccount===true||
+                account?.role!=='user'||!username||username.length>128)return false;
+            try{
+                const source=new TextEncoder().encode(REGISTER_PAIR_DRAFT_KEY+'\0'+proof.salt+'\0'+username);
+                const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',source));
+                const expected=Array.from(bytes,value=>value.toString(16).padStart(2,'0')).join('');
+                return expected===proof.ownerProof&&proof.expiresAt>Date.now();
+            }catch{return false;}
+        }
+        function peekRegisteredInviteDraft(){
+            try{
+                const raw=sessionStorage.getItem(REGISTER_PAIR_DRAFT_KEY);
+                if(raw===null)return null;
+                let draft;
+                try{draft=raw.length<=512?JSON.parse(raw):null;}catch{}
+                if(validRegisterOwnerProof(draft)&&Number.isInteger(draft.targetPublicId)&&draft.targetPublicId>=100&&draft.targetPublicId<=999)return draft;
+                sessionStorage.removeItem(REGISTER_PAIR_DRAFT_KEY);
+            }catch{}
+            return null;
+        }
+        // A verified account may take this hint once; the server still authorizes a separate Invite action.
+        async function takeRegisteredInviteDraft(account){
+            const draft=peekRegisteredInviteDraft();
+            if(!draft)return null;
+            try{
+                sessionStorage.removeItem(REGISTER_PAIR_DRAFT_KEY);
+                if(account?.pairAccess?.paired===true||draft.targetPublicId===account?.publicId)return null;
+                if(await matchesRegisteredOwner(account,draft))return {targetPublicId:draft.targetPublicId,expiresAt:draft.expiresAt};
+            }catch{}
+            return null;
+        }
+        const initialRegisterDraft=peekRegisteredInviteDraft();
+        if(initialRegisterDraft){
+            const delay=Math.max(0,initialRegisterDraft.expiresAt-Date.now());
+            setTimeout(()=>{peekRegisteredInviteDraft();},delay);
+        }
+
+        const resetTrigger=$('#forgotPassword'),resetDialog=$('#passwordResetDialog'),resetForm=$('#passwordResetForm');
+        const resetSubmit=$('#passwordResetSubmit'),resetSubmitLabel=$('#passwordResetSubmitLabel'),resetNotice=$('#passwordResetNotice'),resetStatus=$('#passwordResetStatus');
+        const resetCodeInput=$('#passwordResetCode'),resetPassword=$('#passwordResetNew'),resetConfirm=$('#passwordResetConfirm');
+        let resetAvailable=false,resetAttempt=null,resetVerifier=null;
+        const resetFieldFeedback=createAuthFieldFeedback($('#passwordResetInlineAnnouncer'));
+        const resetFields=[resetCodeInput,resetPassword,resetConfirm];
+        const unusableResetCode='重设码无效或已过期，请向管理员申请新码。';
+        function resetFieldError(message,field){
+            resetStatus.textContent='';
+            resetFieldFeedback.show(message,$('#'+field.id+'Error'),[field]);
+        }
+        for(const field of resetFields)field.addEventListener('input',()=>{
+            if(resetFieldFeedback.contains(field))resetFieldFeedback.clear();
+        });
+        function reportResetError(error,phase){
+            const code=error.code;
+            if(code==='web-reset-code-invalid')return resetFieldError(unusableResetCode,resetCodeInput);
+            if(code==='web-reset-password-invalid'){
+                resetStatus.textContent='新暗号须为 6–128 个有效字符，两次必须完全一致。';
+                return;
+            }
+            if(code==='web-reset-altcha-expired')resetStatus.textContent='安全验证已过期，请重新填写后再验证。';
+            else if(code==='web-reset-altcha-invalid'||code==='login-altcha-failed')resetStatus.textContent='安全验证未通过，请重新填写后再验证。';
+            else if(code==='login-altcha-insecure')resetStatus.textContent='当前地址不支持安全验证，请用 HTTPS 或本机地址打开。';
+            else if(code==='login-altcha-rate'||code==='web-reset-rate-limit'||error.status===429)resetStatus.textContent='请求太频繁，请稍后再试。';
+            else if(phase==='verifying'&&(code==='login-altcha-timeout'||error.name==='TimeoutError'))resetStatus.textContent='安全验证超时，请再试一次。';
+            else if(code==='login-altcha-cancelled')resetStatus.textContent='安全验证已取消，可重新验证。';
+            else if(code==='login-altcha-unavailable')resetStatus.textContent='安全验证暂不可用，请稍后再试。';
+            else if(code==='web-reset-signed-in')resetStatus.textContent='当前浏览器已经登录；请退出后再使用重设码。';
+            else if(code==='web-reset-unavailable'||error.status===403||error.status===404)resetStatus.textContent='当前不可使用暗号重设，请返回登录页后再试。';
+            else if(code==='web-reset-size'||error.status===413)resetStatus.textContent='重设内容太长，请检查输入后再试。';
+            else if(code==='web-reset-json'||code==='web-reset-invalid'||error.status===415)resetStatus.textContent='重设请求格式不正确，请刷新页面后再试。';
+            else if(phase==='post'&&(error instanceof TypeError||error.name==='TimeoutError'))resetStatus.textContent='未收到重设结果。若提交可能已完成，请先试用新暗号登录。';
+            else if(error instanceof TypeError)resetStatus.textContent='未能连接验证服务，请检查网络后再试。';
+            else resetStatus.textContent='暂时无法确认重设结果。若提交可能已完成，请先试用新暗号登录。';
+        }
+        function setResetPhase(phase=''){
+            resetSubmit.disabled=Boolean(phase)||!resetAvailable;
+            for(const field of [resetCodeInput,resetPassword,resetConfirm])field.readOnly=Boolean(phase);
+            if(phase)resetForm.setAttribute('aria-busy','true');else resetForm.removeAttribute('aria-busy');
+            resetSubmitLabel.textContent=phase==='post'?'正在保存…':phase?'正在验证…':'保存新暗号';
+        }
+        function clearReset(){
+            const previous=resetAttempt;resetAttempt=null;previous?.controller.abort();
+            resetVerifier?.destroy();resetVerifier=null;resetForm.reset();
+            for(const field of [resetCodeInput,resetPassword,resetConfirm])field.value='';
+            resetFieldFeedback.clear();resetStatus.textContent='';setResetPhase();
+        }
+        function leaveReset(refocus=false){
+            clearReset();
+            if(resetDialog.open)resetDialog.close();
+            if(refocus&&!resetTrigger.hidden)resetTrigger.focus({preventScroll:true});
+        }
+        resetTrigger.addEventListener('click',()=>{
+            if(!resetAvailable||resetDialog.open||loginAttempt||enteringHome||establishedSession)return;
+            resetNotice.hidden=true;clearReset();resetDialog.showModal();resetCodeInput.focus();
+        });
+        $('#passwordResetClose').addEventListener('click',()=>leaveReset(true));
+        resetDialog.addEventListener('cancel',e=>{e.preventDefault();leaveReset(true);});
+        resetDialog.addEventListener('close',()=>{if(!resetDialog.open)clearReset();});
+        addEventListener('pagehide',()=>leaveReset());
+        void api('/api/password-reset/available',{cache:'no-store',signal:AbortSignal.timeout(10000)}).then(state=>{
+            resetAvailable=state?.enabled===true;
+            resetTrigger.hidden=!resetAvailable||enteringHome||Boolean(establishedSession);
+            setResetPhase();
+        }).catch(()=>{});
+        resetForm.addEventListener('submit',async event=>{
+            event.preventDefault();
+            if(!resetAvailable||!resetDialog.open||resetAttempt||loginAttempt||enteringHome||establishedSession)return;
+            const resetCode=resetCodeInput.value.trim(),password=resetPassword.value,confirmPassword=resetConfirm.value;
+            const characters=Array.from(password);
+            if(!resetCode)return resetFieldError('请填写一次性重设码。',resetCodeInput);
+            if(resetCode.length!==32||!/^[A-Za-z0-9_-]{32}$/.test(resetCode))return resetFieldError(unusableResetCode,resetCodeInput);
+            if(characters.length<6||characters.length>128||characters.some(character=>{const code=character.codePointAt(0);return code>=0xd800&&code<=0xdfff;})){
+                return resetFieldError(password?'新暗号须为 6–128 个有效字符。':'请输入新暗号。',resetPassword);
+            }
+            if(!confirmPassword)return resetFieldError('请再次输入新暗号。',resetConfirm);
+            if(password!==confirmPassword)return resetFieldError('两次输入的新暗号不一致。',resetConfirm);
+            const attempt={controller:new AbortController(),phase:'verifying'};
+            resetAttempt=attempt;resetFieldFeedback.clear();resetStatus.textContent='';setResetPhase(attempt.phase);
+            const live=()=>resetAttempt===attempt&&resetDialog.open;
+            try{
+                const signal=AbortSignal.any([attempt.controller.signal,AbortSignal.timeout(22000)]);
+                if(!resetVerifier){
+                    const mod=await awaitLoginLoad(import('/login-altcha.js?v=reset-1'),signal);
+                    if(!live())return;
+                    resetVerifier=mod.createLoginAltcha({root:resetDialog,challengeUrl:'/api/password-reset/challenge'});
+                }
+                const altcha=await resetVerifier.verify({signal});if(!live())return;
+                attempt.phase='post';setResetPhase(attempt.phase);
+                for(const field of [resetCodeInput,resetPassword,resetConfirm])field.value='';
+                const response=await fetch('/api/password-reset',{method:'POST',credentials:'same-origin',mode:'same-origin',cache:'no-store',
+                    redirect:'error',headers:{'Content-Type':'application/json','Accept':'application/json'},
+                    signal:AbortSignal.any([attempt.controller.signal,AbortSignal.timeout(12000)]),
+                    body:JSON.stringify({resetCode,password,confirmPassword,altcha})});
+                const data=await response.json().catch(()=>null);if(!live())return;
+                if(!response.ok||data?.ok!==true)throw Object.assign(new Error('reset-rejected'),{status:response.status,code:data?.code});
+                leaveReset();passwordInput.value='';showPassword(false);showLoginFieldError();
+                resetNotice.textContent='暗号已重设。请使用新暗号登录。';resetNotice.hidden=false;
+                passwordInput.focus({preventScroll:true});
+            }catch(error){
+                if(live())reportResetError(error,attempt.phase);
+            }finally{
+                if(live()){
+                    resetAttempt=null;setResetPhase();
+                    for(const field of [resetCodeInput,resetPassword,resetConfirm])field.value='';
+                }
+            }
+        });
+
         function enter(){
-            if(enteringHome)return Promise.resolve();
+            if(enteringHome||resetDialog.open)return Promise.resolve();
             if(loginAttempt)return loginAttempt.promise;
             const requested=loginName.value.trim().toLowerCase();
             const signingIn=establishedSession!==requested;
             const passphrase=signingIn?passwordInput.value:null;
             if(!requested)return invalidLoginInput('请填写账号。',loginName);
             if(signingIn&&!passphrase)return invalidLoginInput('请输入暗号。',passwordInput);
-            if(signingIn&&(requested.length>128||passphrase.length>1024))
-                return invalidLoginInput('账号或暗号太长，请检查后再试。',requested.length>128?loginName:passwordInput);
+            if(signingIn&&requested.length>128)return invalidLoginInput('账号太长，请检查是否多输入了内容。',loginName);
+            if(signingIn&&passphrase.length>1024)return invalidLoginInput('暗号太长，请检查是否多输入了内容。',passwordInput);
 
             const attempt={controller:new AbortController(),phase:null};
             attempt.promise=new Promise((resolve,reject)=>Object.assign(attempt,{resolve,reject}));
@@ -3324,6 +3782,7 @@
             }
             (async()=>{
                 try{
+                    let pageContext;
                     if(signingIn){
                         const altcha=await verifyLogin(attempt);
                         if(attempt.controller.signal.aborted||loginName.value.trim().toLowerCase()!==requested||passwordInput.value!==passphrase)
@@ -3337,31 +3796,51 @@
                             body:JSON.stringify({username:requested,password:passphrase,altcha})});
                         if(result?.ok!==true)throw Error('没有收到登录成功的确认。请再试一次。');
                         establishedSession=requested;
+                        pageContext=result.pageContext;
                         passwordInput.value='';
                     }
                     const signal=AbortSignal.timeout(10000);
-                    const [state,account]=await Promise.all([api('/api/state',{signal}),api('/api/me',{signal})]);
+                    const headers=pageContext?{'X-Couple-Personal-Page':pageContext}:undefined;
+                    const account=await api('/api/me',{signal,headers});
+                    window.CouplePairPage.bind(account);
+                    const inviteDraft=await takeRegisteredInviteDraft(account);
+                    const state=account.accountOnly===true?null:await api('/api/state',{signal});
                     enteringHome=true;
                     resolveLogin(attempt);
+                    if(account.accountOnly===true){showMiniAccountOnly(account,inviteDraft);return;}
                     await showAuthenticatedHome(state,account);
                 }catch(error){
                     if(enteringHome)return;
+                    if(error.data?.code==='personal-page-changed'){
+                        resolveLogin(attempt,error);
+                        showStalePersonalPage();
+                        return;
+                    }
                     const badCredential=error.status===401&&establishedSession!==requested&&signingIn;
                     const sessionRejected=error.status===401;
                     const alreadySignedIn=establishedSession===requested&&!sessionRejected;
                     if(sessionRejected)establishedSession=null;
-                    const anchor=badCredential?'password':'loginBtn';
-                    const message=alreadySignedIn?'已登录，但空间暂时打不开。请再试一次。':promptError(error,badCredential);
+                    const anchor=badCredential?'credentials':'loginBtn';
+                    const message=alreadySignedIn?'已登录，但空间暂时打不开。请再试一次。':promptError(error,badCredential,attempt.phase);
                     resolveLogin(attempt,error);
                     showLoginFieldError(message,anchor);
-                    if(!document.hidden){
-                        if(badCredential)passwordInput.focus({preventScroll:true});
-                        else if(document.activeElement===document.body)$('#loginBtn')?.focus({preventScroll:true});
-                    }
+                    if(!badCredential&&!document.hidden&&document.activeElement===document.body)$('#loginBtn')?.focus({preventScroll:true});
                 }
             })();
             return attempt.promise;
         }
+
+        void api('/api/register/available',{cache:'no-store',signal:AbortSignal.timeout(10000)}).then(state=>{
+            $('#loginRegister').hidden=state?.enabled!==true||enteringHome||Boolean(establishedSession);
+        }).catch(()=>{});
+        try{
+            if(sessionStorage.getItem('couple-web-register-finished')==='1'){
+                sessionStorage.removeItem('couple-web-register-finished');
+                const message=$('#registerSuccess');
+                message.textContent='账号已创建。若未自动进入首页，请使用刚设置的账号和暗号登录。';
+                message.hidden=false;
+            }
+        }catch{}
 
         loginSlot.addEventListener('couple-login-action', event => {
             if(event.target!==loginSlot || typeof event.detail?.claim!=='function')return;
@@ -3393,14 +3872,17 @@
             const reach=Math.hypot(Math.max(x,w-x),Math.max(y,h-y))+110;
             const reduced=matchMedia('(prefers-reduced-motion: reduce)');
             const contrast=matchMedia('(forced-colors: active)');
-            const paint = ({radius,gather,shine}) => {
-                const values={'--login-wave-x':x+'px','--login-wave-y':y+'px',
-                    '--login-wave-radius':Math.round(radius*10)/10+'px','--login-wave-alpha':String(shine)};
-                for(const [name,value] of Object.entries(values)){
-                    login.style.setProperty(name,value);loginSweep.style.setProperty(name,value);
-                }
+            for(const node of [login,loginSweep]){
+                node.style.setProperty('--login-wave-x',x+'px');
+                node.style.setProperty('--login-wave-y',y+'px');
+            }
+            const paint = ({radius,gather,shine,sparks='none'}) => {
+                const front=Math.round(radius*10)/10+'px';
+                login.style.setProperty('--login-wave-radius',front);
                 login.style.setProperty('--login-gather',String(gather));
-                login.style.setProperty('--login-gather-y',Math.round((y-h/2)*.03*gather)+'px');
+                loginSweep.style.setProperty('--login-wave-radius',front);
+                loginSweep.style.setProperty('--login-wave-alpha',String(shine));
+                loginSweep.style.setProperty('--login-sparks',sparks);
             };
             paint({radius:-24,gather:0,shine:0});
             return new Promise(resolve=>{
@@ -3418,7 +3900,7 @@
                 const checkMotion=()=>{if(document.hidden||reduced.matches||contrast.matches)finish();};
                 const tick = now => {
                     if(!time)time=now;
-                    const p=Math.min(1,(now-time)/610);
+                    const p=Math.min(1,(now-time)/880);
                     const ease=Math.min(1,Math.max(0,(p-.14)/.86));
                     const fallback={radius:ease>0?reach*(1-Math.pow(1-ease,3)):-24,
                         gather:Math.sin(Math.PI*Math.min(1,p*1.5))*.43,
@@ -3427,11 +3909,12 @@
                     paint(effect);
                     if(p<1)frame=requestAnimationFrame(tick);else finish();
                 };
-                watchdog=setTimeout(finish,850);
+                watchdog=setTimeout(finish,1150);
                 reduced.addEventListener('change',checkMotion);
                 contrast.addEventListener('change',checkMotion);
                 document.addEventListener('visibilitychange',checkMotion);
-                frame=requestAnimationFrame(tick);
+                if(document.hidden||reduced.matches||contrast.matches)finish();
+                else frame=requestAnimationFrame(tick);
             });
         }
         async function showAuthenticatedHome(state, account) {
@@ -3456,7 +3939,7 @@
                 login.removeAttribute('data-login-turn');
                 login.inert=false;app.inert=false;
                 loginSweep.hidden=true;
-                for(const name of ['--login-wave-x','--login-wave-y','--login-wave-radius','--login-wave-alpha','--login-gather','--login-gather-y']){
+                for(const name of ['--login-wave-x','--login-wave-y','--login-wave-radius','--login-wave-alpha','--login-gather','--login-sparks']){
                     login.style.removeProperty(name);loginSweep.style.removeProperty(name);
                 }
                 $('#loginBackground video')?.pause();
@@ -3504,17 +3987,15 @@
             };
         }
         $('#logout').onclick = async () => { try { await api('/api/logout', { method:'POST' }); location.reload() } catch (error) { toast(error.message) } };
-        const talkDeck = ['最近哪件小事让你偷偷开心了？','我们一起做过什么小事，你想再做一次？','如果下周能偷到一个小时，你最想怎么用？','我们有什么习惯，旁人不一定懂但你很喜欢？','最近有什么事，你想让我多问你一句？'];
-        let play = null;
-        function renderPlay(focus = false) {
-            if (!play) return;
-            const stage = $('#playStage');
-            const action = (key,label) => '<button type="button" class="space-button quiet" data-play-next="' + esc(key) + '">' + esc(label) + '</button>';
-            const line = text => '<p class="space-play-prompt" tabindex="-1">' + esc(text) + '</p>';
-            stage.innerHTML = '<p class="space-play-status">' + (play.index % 2 ? '第二位先答' : '第一位先答') + '</p>' + line(talkDeck[play.index % talkDeck.length]) +
-                '<p class="space-play-note">两个人都答完，再翻下一张。</p>' + action('next','翻下一张');
-            if (focus) stage.querySelector('.space-play-prompt').focus();
-        }
+        // A cold entry loads only its own tool. Failed imports can be retried.
+        $('#diaryOpen').onclick=async function(){
+            try{const {openDiary}=await import('/diary.js?v=glass-3');await openDiary(this);}
+            catch{toast('日记本暂时打不开，请重试。');}
+        };
+        $('#travelChecklistOpen').onclick=async function(){
+            try{const {openTravelChecklist}=await import('/travel-checklist.js?v=glass-3');await openTravelChecklist(this);}
+            catch{toast('出行清单暂时打不开，请重试。');}
+        };
         (() => {
             const entry=$('#homePlay'),dialog=$('#homeRoom'),notice=dialog.querySelector('.home-status');
             // A pan can suppress the next compatibility mouse click. Only
@@ -3609,28 +4090,17 @@
                 if(!run.signal.aborted)notice.textContent='街机资源还没加载。请稍后重试。';
             }
         }
-        let coupleWheelFeature=null;
-        function openPlay(kind) {
-            if(kind==='talk'&&coupleWheelFeature){coupleWheelFeature.open();return;}
-            if(kind==='arcade'){void openArcade();return}
-            if(kind==='match'){void openMatchThree();return}
-            const titles = {talk:'聊一张卡'};
-            if (!Object.hasOwn(titles,kind)) return;
-            play = {kind,index:0};
-            $('#playDialogTitle').textContent = titles[kind];
-            renderPlay();
-            Motion.open($('#playDialog'));
-            $('#playStage .space-play-prompt').focus();
+        let wheel;
+        function prepareWheel(){
+            return wheel??=import('/couple-wheel.js?v=park-5').then(({installCoupleWheel})=>
+                installCoupleWheel(()=>$('#coupleWheelEntry').closest('button'))).catch(error=>{wheel=null;throw error;});
         }
-        $('#playStage').addEventListener('click', e => {
-            const value = e.target.closest('[data-play-next]')?.dataset.playNext;
-            if (!value || !play) return;
-            if (play.kind === 'talk' && value === 'next') play.index++;
-            renderPlay(true);
-            Motion.reveal($('#playStage'));
-        });
+        function openPlay(kind){
+            if(kind==='arcade')return void openArcade();
+            if(kind==='match')return void openMatchThree();
+            if(kind==='talk')void prepareWheel().then(game=>game.open()).catch(()=>toast('转盘暂时打不开，请重试。'));
+        }
         $('#playDialog').addEventListener('close', () => {
-            play = null;
             matchRun?.abort();
             matchRun = null;
             $('#playStage').replaceChildren();
@@ -3652,7 +4122,7 @@
             }
         });
         const PhotoRename=(()=>{
-            const dialog=$('#photoRenameDialog'),form=$('#photoRenameForm'),input=$('#photoRenameInput');
+            const dialog=$('#photoRenameDialog'),form=$('#photoRenameForm'),input=()=>$('#photoRenameInput');
             const error=$('#photoRenameError'),save=$('#photoRenameSave'),cancel=$('#photoRenameCancel');
             let chosen=null,busy=false;
             function closeBlocked(event){if(busy){event.preventDefault();event.stopImmediatePropagation();}}
@@ -3660,7 +4130,7 @@
             dialog.addEventListener('click',event=>{if(event.target===dialog)closeBlocked(event);},true);
             cancel.onclick=()=>{if(!busy)Motion.close(dialog);};
             dialog.addEventListener('close',()=>{
-                const last=chosen;chosen=null;input.value='';error.textContent='';input.removeAttribute('aria-invalid');
+                const last=chosen;chosen=null;input().value='';error.textContent='';input().removeAttribute('aria-invalid');
                 const same=[...$('#photos').querySelectorAll('[data-space-rename=photo]')].find(button=>button.dataset.item===last?.id);
                 const next=albumModes?.focusTarget('rename',last?.id)||(last?.trigger.isConnected?last.trigger:same)||$('#photos [data-view-photo]')||$('#uploadPhoto');
                 next.focus({preventScroll:true});
@@ -3683,23 +4153,23 @@
                 }
                 syncAlbumModes();
             }
-            input.addEventListener('input',()=>{
-                if(input.hasAttribute('aria-invalid')){input.removeAttribute('aria-invalid');error.textContent='';}
+            form.addEventListener('input',()=>{
+                if(input().hasAttribute('aria-invalid')){input().removeAttribute('aria-invalid');error.textContent='';}
             });
             form.addEventListener('submit',async event=>{
                 event.preventDefault();
                 if(busy||!chosen)return;
-                const proposed=input.value.trim().normalize('NFC');
+                const proposed=input().value.trim().normalize('NFC');
                 const invalid=proposed.replaceAll('\u200D','');
                 if(!proposed||[...proposed].length>100||/[\p{Cc}\p{Cf}\p{Cs}\p{Zl}\p{Zp}]/u.test(invalid)){
                     error.textContent='请输入 1–100 个字的名称，不要使用换行或不可见字符。';
-                    input.setAttribute('aria-invalid','true');input.focus();return;
+                    input().setAttribute('aria-invalid','true');input().focus();return;
                 }
                 if(proposed===chosen.name){await Motion.close(dialog);return;}
                 const expected=chosen.id;
-                busy=true;save.disabled=cancel.disabled=true;input.readOnly=true;
+                busy=true;save.disabled=cancel.disabled=true;input().readOnly=true;
                 save.textContent='正在保存…';save.setAttribute('aria-busy','true');
-                error.textContent='';input.removeAttribute('aria-invalid');
+                error.textContent='';input().removeAttribute('aria-invalid');
                 try{
                     const next=await api('/api/photos/'+encodeURIComponent(expected),{method:'PATCH',body:JSON.stringify({name:proposed})});
                     if(String(next.id)!==expected||typeof next.name!=='string')throw Error('暂时没有收到保存结果，请重试。');
@@ -3707,9 +4177,9 @@
                     await Motion.close(dialog);toast('照片名称已更新');
                 }catch(failure){
                     error.textContent=failure.message||'没有保存成功，请重试。';
-                    input.focus({preventScroll:true});
+                    input().focus({preventScroll:true});
                 }finally{
-                    busy=false;save.disabled=cancel.disabled=false;input.readOnly=false;
+                    busy=false;save.disabled=cancel.disabled=false;input().readOnly=false;
                     save.textContent='保存名称';save.removeAttribute('aria-busy');
                 }
             });
@@ -3718,8 +4188,8 @@
                 const id=trigger.dataset.item, photo=space.photos.find(row=>String(row.id)===id);
                 if(!photo)return;
                 chosen={id,name:photo.name||'',trigger};
-                input.value=chosen.name;error.textContent='';input.removeAttribute('aria-invalid');
-                Motion.open(dialog);input.focus({preventScroll:true});input.select();
+                input().value=chosen.name;error.textContent='';input().removeAttribute('aria-invalid');
+                Motion.open(dialog);input().focus({preventScroll:true});input().select();
             }};
         })();
         $('#prevPhoto').onclick = () => showPhoto(space.viewerIndex - 1);
@@ -3965,17 +4435,61 @@
             if(!$('#photoViewer').open)fallback()?.focus({preventScroll:true});
             toast(label+'已删除');
         });
+        fetch('/api/wechat-web-login/available',{cache:'no-store'}).then(r=>r.ok?r.json():null).then(v=>{
+            if(v?.enabled===true)document.getElementById('wechatWebLogin').hidden=false;
+        }).catch(()=>{});
+        function showStalePersonalPage(){
+            const personal=$('#privatePersonalSpace');personal.hidden=true;personal.replaceChildren();
+            $('#entryStatus').hidden=true;$('#login').hidden=true;$('#app').style.display='none';
+            $('#miniAccountOnly').hidden=false;
+            $('#miniAccountLogout').hidden=true;$('#miniAccountReload').hidden=false;
+            const message=$('#miniAccountSessionStatus');message.hidden=false;
+            message.textContent='此页原有登录已退出或账号已切换。旧页内容已清除，请刷新后继续。';
+        }
+        function showMiniAccountOnly(account,inviteDraft=null){
+            if(account?.accountOnly!==true||!/^[A-Za-z0-9_-]{43}$/.test(account.pageContext||'')){showStalePersonalPage();return;}
+            $('#entryStatus').hidden=true;$('#login').hidden=true;$('#app').style.display='none';
+            $('#miniAccountOnly').hidden=false;
+            $('#restrictedProfileLink').hidden=account.legacyAccount!==true;
+            $('#restrictedAdminLink').hidden=account.role!=='admin';
+            const message=$('#miniAccountSessionStatus');message.hidden=false;message.textContent='正在确认此页的登录状态…';
+            import('/personal-space.js?v=685bf45b04e2').then(m=>m.mountPersonalSpace($('#privatePersonalSpace'),{
+                account,inviteDraft,logout:$('#miniAccountLogout'),message,notify:notifyOtherAccountTabs,onReady(){
+                    if(account.legacyAccount===true)Profile.session(account);
+                    else api('/api/miniprogram/link-status').then(x=>{
+                        if(x?.bindingEnabled===true||x?.bound===true)$('#restrictedLinkWechat').hidden=false;
+                    }).catch(()=>{});
+                },onInvalid:showStalePersonalPage
+            })).catch(()=>{message.textContent='个人空间界面暂时打不开，请刷新后重试。';$('#miniAccountReload').hidden=false;});
+        }
+        $('#miniAccountReload').addEventListener('click',()=>location.replace('/'));
         async function openSpace() {
             const status = $('#entryStatus'), message = $('#entryMessage'), retry = $('#entryRetry');
             retry.hidden = true;
             message.textContent = '正在打开空间…';
+            const registrationExpectation=registeredAutoExpectation;
             try {
-                const state = await api('/api/state', { signal: AbortSignal.timeout(10000) });
+                const signal=AbortSignal.timeout(10000),account=await api('/api/me',{signal});
+                if(registrationExpectation!==null){
+                    const matches=await matchesRegisteredOwner(account,registrationExpectation);
+                    registeredAutoExpectation=null;
+                    if(!matches){
+                        try{sessionStorage.removeItem(REGISTER_PAIR_DRAFT_KEY);}catch{}
+                        showStalePersonalPage();
+                        $('#miniAccountSessionStatus').textContent='账号已创建，但无法确认当前登录的是刚注册的账号。请核对账号后重新打开。';
+                        return;
+                    }
+                }
+                window.CouplePairPage.bind(account);
+                const inviteDraft=await takeRegisteredInviteDraft(account);
+                if(account.accountOnly===true){showMiniAccountOnly(account,inviteDraft);return;}
+                const state=await api('/api/state',{signal});
                 status.hidden = true;
                 $('#app').style.display = 'block';
-                await render(state,{restoreAnchor:true});
+                await render(state,{restoreAnchor:true,identity:account});
             } catch (error) {
                 if (error.status === 401) {
+                    registeredAutoExpectation=null;
                     await loadLoginAppearance();
                     status.hidden = true;
                     $('#login').hidden = false;
@@ -4027,6 +4541,7 @@
             const bar = $('#albumBook .album-toolbar[data-album-glass-src]');
             const nav=$('#spaceHeader nav.space-nav[data-space-nav-glass]');
             const login=$('#loginActionSlot');
+            const personal=$('#miniAccountOnly');
             if(!bar || !('IntersectionObserver' in window))return;
             const modes=['(prefers-reduced-motion: reduce)','(forced-colors: active)'].map(query=>matchMedia(query));
             const near=new Set();
@@ -4037,6 +4552,7 @@
                 observer.disconnect();
                 modes.forEach(mode=>mode.removeEventListener('change',load));
                 const script=document.createElement('script');
+                script.type='module';
                 script.src=bar.dataset.albumGlassSrc;
                 script.async=true;
                 document.head.append(script);
@@ -4049,6 +4565,7 @@
             observer.observe(bar);
             if(nav)observer.observe(nav);
             if(login)observer.observe(login);
+            if(personal)observer.observe(personal);
             const upload=$('#uploadPhoto'), event=$('#timeline #addEvent');
             if(upload)observer.observe(upload);
             if(event)observer.observe(event);

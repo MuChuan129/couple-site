@@ -1,5 +1,7 @@
 // This module is the only image source for the album GlassButton build.
 // It receives numbers, not references to any page image or bitmap.
+// One clear-glass setting for action, plain and grouped buttons.
+export const glassButtonProps=Object.freeze({material:'clear',tint:0.75});
 const hosts = new WeakSet();
 const controls = new WeakSet();
 
@@ -9,7 +11,7 @@ export function registerAlbumOptics(container,{useSelf=false}={}) {
   return () => targets.delete(container);
 }
 export function albumOpticsFor(button) {
-  const own=controls.has(button),slot=own?button:button.parentElement;
+  const own=controls.has(button)||!!button.closest('.lg-kit'),slot=own?button:button.parentElement;
   if(!slot||(!own&&!hosts.has(slot)))return null;
   const { left, top, width, height } = slot.getBoundingClientRect();
   if (!Number.isFinite(left + top + width + height) || width <= 0 || height <= 0) return null;

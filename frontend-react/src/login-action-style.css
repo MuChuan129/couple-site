@@ -24,6 +24,8 @@
   outline:2px solid #fff; outline-offset:3px;
 }
 #login:not(:has(#loginBackground > *)) #loginActionSlot #loginBtn:focus-visible { outline-color:#54283a }
+/* The oversized optical canvas must not paint into the recovery link. */
+#login #loginActionSlot #loginBtn[data-official-login-action] { overflow:clip }
 #login #loginActionSlot #loginBtn[data-official-login-action] > canvas[aria-hidden="true"] { pointer-events:none }
 #login #loginActionSlot #loginBtn[data-official-login-action]::after { content:none }
 #login #loginActionSlot #loginBtn[data-official-login-action] > span:first-of-type {
@@ -75,32 +77,51 @@
   overflow:hidden; clip:rect(0,0,0,0); clip-path:inset(50%); white-space:nowrap;
 }
 
-/* The actual authenticated page is revealed through a mask, not copied into a bitmap. */
+/* Use the demo's four blues from the wake to the leading edge. Only the
+   moving, feathered band softens the live page. No view snapshots. */
 #login[data-login-turn] {
   position:fixed; inset:0; z-index:2000; overflow:hidden; pointer-events:none;
-  -webkit-mask-image:radial-gradient(circle at var(--login-wave-x,50%) var(--login-wave-y,50%),
-    transparent max(0px,calc(var(--login-wave-radius,-24px) - 2px)),
-    #000 max(0px,calc(var(--login-wave-radius,-24px) + 2px)));
-  mask-image:radial-gradient(circle at var(--login-wave-x,50%) var(--login-wave-y,50%),
-    transparent max(0px,calc(var(--login-wave-radius,-24px) - 2px)),
-    #000 max(0px,calc(var(--login-wave-radius,-24px) + 2px)));
+  --login-mask:radial-gradient(circle at var(--login-wave-x,50%) var(--login-wave-y,50%),
+    transparent max(0px,calc(var(--login-wave-radius,-24px) - 34px)),
+    #000 max(0px,calc(var(--login-wave-radius,-24px) + 22px)));
+  -webkit-mask-image:var(--login-mask); mask-image:var(--login-mask);
 }
 #login[data-login-turn] > .box {
-  transform:translateY(var(--login-gather-y,0px)) scale(calc(1 - .075 * var(--login-gather,0)));
+  transform:scale(calc(1 - .065 * var(--login-gather,0)));
   transform-origin:50% 78%;
+}
+#login[data-login-turn] #loginBackground {
+  transform:scale(calc(1 + .038 * var(--login-gather,0)));
+  transform-origin:var(--login-wave-x) var(--login-wave-y);
 }
 #loginSweep[hidden] { display:none }
 #loginSweep {
-  position:fixed; inset:0; z-index:2001; background-color:transparent; pointer-events:none;
-  opacity:var(--login-wave-alpha,0);
-  --login-rim:var(--login-wave-radius,-24px);
-  background-image:radial-gradient(circle at var(--login-wave-x,50%) var(--login-wave-y,50%),
-    transparent max(0px,calc(var(--login-rim) - 13px)),
-    rgb(176 86 109 / .30) max(0px,calc(var(--login-rim) - 5px)),
-    rgb(251 183 183 / .59) max(0px,calc(var(--login-rim) - 2px)),
-    rgb(255 248 226 / .86) max(0px,var(--login-rim)),
-    rgb(255 226 205 / .31) max(0px,calc(var(--login-rim) + 3px)),
-    transparent max(0px,calc(var(--login-rim) + 10px)));
+  position:fixed; inset:0; z-index:2001; overflow:clip; pointer-events:none;
+  --r:var(--login-wave-radius,-24px);
+  --origin:circle at var(--login-wave-x,50%) var(--login-wave-y,50%);
+  --band:clamp(58px,12vmin,118px);
+  --crest:radial-gradient(var(--origin),
+    transparent max(0px,calc(var(--r) - var(--band))),
+    #000 max(0px,calc(var(--r) - 18px)),
+    #000 max(0px,var(--r)),
+    transparent max(0px,calc(var(--r) + var(--band) * .65)));
+}
+#loginSweep::before {
+  content:""; position:absolute; inset:0; opacity:var(--login-wave-alpha,0);
+  -webkit-mask-image:var(--crest); mask-image:var(--crest);
+  -webkit-backdrop-filter:blur(7px); backdrop-filter:blur(7px) saturate(1.35);
+  background:radial-gradient(var(--origin),
+    #0b3fb84d max(0px,calc(var(--r) - var(--band))),
+    #0b3fb8a6 max(0px,calc(var(--r) - var(--band) * .43)),
+    #0a6cffe8 max(0px,calc(var(--r) - 16px)),
+    #5aa9ffed max(0px,calc(var(--r) - 5px)),
+    #d6e9ff max(0px,var(--r)),
+    #5aa9ffc9 max(0px,calc(var(--r) + 4px)),
+    #0a6cff27 max(0px,calc(var(--r) + var(--band) * .6)));
+}
+#loginSweep::after {
+  content:""; position:absolute; top:0; left:0; width:3px; height:3px;
+  border-radius:50%; box-shadow:var(--login-sparks,none);
 }
 @media(prefers-reduced-motion:reduce),(forced-colors:active) {
   #login[data-login-turn] { -webkit-mask-image:none; mask-image:none }

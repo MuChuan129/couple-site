@@ -1,10 +1,11 @@
+import {glassButtonProps,registerAlbumOptics} from './album-paper-optics';
 
 import {createPortal,flushSync} from 'react-dom';
 import {createRoot} from 'react-dom/client';
 import {GlassButton} from './vendor/liquid-glass/glass-button';
 import {getGlassEngine,prepareAlbumGlassEngine} from './vendor/liquid-glass/engine';
 
-// Stable launcher keys; the wheel progressively upgrades the talk slot in place.
+// Stable launcher keys; the existing third key is reserved for the wheel.
 const kinds=['match','arcade','talk'];
 
 export function mountOfficialPlayCards(){
@@ -44,10 +45,11 @@ export function mountOfficialPlayCards(){
     if(painted){clearTimeout(fallback);fallback=setTimeout(browserFallback,300);}
   }
   const build=()=>{
+    registerAlbumOptics(deck);
     const focused=original.indexOf(document.activeElement);
     root=createRoot(document.createElement('div'),{onUncaughtError:()=>queueMicrotask(browserFallback)});
     flushSync(()=>root.render(createPortal(kinds.map((kind,i)=>
-      <GlassButton key={kind} type="button" material="tinted" pull={false}
+      <GlassButton key={kind} type="button" {...glassButtonProps} pull={false}
         className="official-play-card rounded-xl" data-play={kind} data-official-play-card="">
         <span data-play-glass-content=""/>
       </GlassButton>

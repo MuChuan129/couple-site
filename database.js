@@ -82,6 +82,15 @@ if (!db.prepare('PRAGMA table_info(users)').all().some(row => row.name === 'gend
   db.exec("ALTER TABLE users ADD COLUMN gender TEXT CHECK(gender IN ('male','female'))");
 }
 
+// New registrations have no access to legacy site-wide content. Scope is persisted.
+if(!db.prepare('PRAGMA table_info(users)').all().some(row=>row.name==='mini_account_only'))
+  db.exec('ALTER TABLE users ADD COLUMN mini_account_only INTEGER NOT NULL DEFAULT 0 CHECK(mini_account_only IN (0,1))');
+if(!db.prepare('PRAGMA table_info(users)').all().some(row=>row.name==='auth_epoch'))
+  db.exec('ALTER TABLE users ADD COLUMN auth_epoch INTEGER NOT NULL DEFAULT 0');
+db.exec("CREATE TRIGGER IF NOT EXISTS users_auth_epoch AFTER UPDATE OF active, salt, password_hash, username ON users "+
+  "WHEN NEW.active IS NOT OLD.active OR NEW.salt IS NOT OLD.salt OR NEW.password_hash IS NOT OLD.password_hash OR NEW.username IS NOT OLD.username "+
+  "BEGIN UPDATE users SET auth_epoch=OLD.auth_epoch+1 WHERE id=NEW.id; END");
+
 function readJsonIfPresent(filename, fallback) {
   const filePath = path.join(DATA_DIR, filename);
   if (!fs.existsSync(filePath)) return fallback;
@@ -172,6 +181,8 @@ function mapUser(row) {
     hash: row.password_hash,
     gender: row.gender || null,
     publicId: accountIds.get(row.id),
+    ...(row.mini_account_only===1?{miniAccountOnly:true}:{}),
+    authEpoch:row.auth_epoch??0,
   };
 }
 
@@ -249,12 +260,62 @@ function listUsers() {
     .all().map(mapUser);
 }
 
+// Administrative display projection only. Credential columns and binding identifiers
+// are intentionally never selected. A retired/missing public ID cannot form a visible relation.
+function listAdminAccounts(){
+  const hasBindingTable=Boolean(db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='mini_identity_bindings'").get());
+  const bound=hasBindingTable?'EXISTS (SELECT 1 FROM mini_identity_bindings wb WHERE wb.user_id=u.id)':'0';
+  const rows=db.prepare(`WITH
+    members(owner,other) AS (SELECT a,b FROM pairs UNION ALL SELECT b,a FROM pairs),
+    degrees AS (SELECT owner,count(*) AS n FROM members GROUP BY owner),
+    eligible AS (
+      SELECT u.id,u.gender,u.display_name AS displayName,c.code AS publicId
+      FROM users u JOIN public_account_ids c ON c.owner=u.id AND c.retired=0
+      WHERE u.active=1 AND u.gender IN ('male','female')
+    ),
+    effective_pairs AS (
+      SELECT m.owner,peer.displayName,peer.publicId
+      FROM members m
+      JOIN eligible self ON self.id=m.owner
+      JOIN eligible peer ON peer.id=m.other AND peer.gender<>self.gender
+      JOIN degrees src ON src.owner=m.owner AND src.n=1
+      JOIN degrees dst ON dst.owner=m.other AND dst.n=1
+    ),
+    effective_invites AS (
+      SELECT r.sender FROM pair_requests r
+      JOIN eligible sender ON sender.id=r.sender
+      JOIN eligible receiver ON receiver.id=r.recipient AND receiver.gender<>sender.gender
+      WHERE r.sender<>r.recipient
+      AND NOT EXISTS (SELECT 1 FROM degrees WHERE owner=r.sender OR owner=r.recipient)
+    )
+    SELECT u.id,u.username,u.display_name AS displayName,u.role,u.active,
+      c.code AS publicId,p.displayName AS partnerName,p.publicId AS partnerPublicId,
+      CASE WHEN p.owner IS NOT NULL THEN 'paired'
+        WHEN i.sender IS NOT NULL THEN 'pending' ELSE 'unpaired' END AS pairStatus,
+      ${bound} AS wechatBound,
+      (u.role='user' AND u.mini_account_only=0) AS mayManageCredentials
+    FROM users u
+    LEFT JOIN public_account_ids c ON c.owner=u.id AND c.retired=0
+    LEFT JOIN effective_pairs p ON p.owner=u.id
+    LEFT JOIN effective_invites i ON i.sender=u.id
+    ORDER BY u.rowid`).all();
+  return rows.map(row=>({
+    id:row.id,username:row.username,displayName:row.displayName,role:row.role,
+    active:Boolean(row.active),publicId:row.publicId,
+    canResetPassword:Boolean(row.mayManageCredentials),canDelete:Boolean(row.mayManageCredentials),
+    pairing:{status:row.pairStatus,partner:row.pairStatus==='paired'
+      ?{displayName:row.partnerName,publicId:row.partnerPublicId}:null},
+    // Older and current binding rows do not record when confirmation happened.
+    wechat:{bound:Boolean(row.wechatBound),boundAt:null},
+  }));
+}
+
 function getUserById(id) {
-  return mapUser(db.prepare('SELECT id, username, display_name, role, active, salt, password_hash, gender FROM users WHERE id = ?').get(id));
+  return mapUser(db.prepare('SELECT id, username, display_name, role, active, salt, password_hash, gender, mini_account_only, auth_epoch FROM users WHERE id = ?').get(id));
 }
 
 function findUserByUsername(username) {
-  return mapUser(db.prepare('SELECT id, username, display_name, role, active, salt, password_hash, gender FROM users WHERE username = ? COLLATE NOCASE').get(username));
+  return mapUser(db.prepare('SELECT id, username, display_name, role, active, salt, password_hash, gender, mini_account_only, auth_epoch FROM users WHERE username = ? COLLATE NOCASE').get(username));
 }
 
 function addUser(user) {
@@ -266,6 +327,122 @@ function addUser(user) {
     accountIds.allocate(user.id);
   });
   return getUserById(user.id);
+}
+
+function registerWebAccount({id,username,displayName,salt,hash,gender}){
+  if(gender!=='male'&&gender!=='female')return null;
+  const {normalizeUsername,isReservedUsername}=require('./web-registration-fields');
+  const name=normalizeUsername(username);
+  if(name===null||isReservedUsername(name))return null;
+  // These are internal, pre-derived password records, never client-provided hashes.
+  const nickname=typeof displayName==='string'?displayName.trim():'';
+  if(typeof id!=='string'||!id||!nickname||nickname.length>32||/[<>\p{Cc}\p{Cf}]/u.test(nickname)||
+    typeof salt!=='string'||!(/^[a-f0-9]{32}$/).test(salt)||
+    typeof hash!=='string'||!(/^[a-f0-9]{128}$/).test(hash))
+    throw new TypeError('Invalid web registration record');
+  let account;
+  try{
+    inTransaction(()=>{
+      // Always an isolated ordinary account. A matching name is a conflict, never an update or a link.
+      db.prepare("INSERT INTO users(id,username,display_name,role,active,salt,password_hash,gender,mini_account_only) VALUES(?,?,?,'user',1,?,?,?,1)")
+        .run(id,name,nickname,salt,hash,gender);
+      try{accountIds.allocate(id);}
+      catch(error){
+        if(error.status===409)throw Object.assign(new Error('三位账号 ID 已分配完，暂时无法创建新账号',{cause:error}),
+          {status:409,code:'web-register-id-exhausted'});
+        throw error;
+      }
+      const {salt:_salt,hash:_hash,...registered}=getUserById(id);
+      account=registered;
+    });
+  }catch(error){if([1555,2067].includes(error.errcode))return null;throw error;}
+  return account;
+}
+
+function registerMiniAccount(fields,digest,version){
+  try {
+    inTransaction(()=>{
+      // The users username and binding digest each have a unique index. Neither is ever merged.
+      db.prepare("INSERT INTO users(id,username,display_name,role,active,salt,password_hash,mini_account_only) VALUES(?,?,?,'user',1,?,?,1)")
+        .run(fields.id,fields.username,fields.displayName,fields.salt,fields.hash);
+      db.prepare('INSERT INTO mini_identity_bindings(user_id,openid_digest,version) VALUES(?,?,?)')
+        .run(fields.id,digest,version);
+      // An immutable invitation ID does not grant access or create a relationship.
+      accountIds.allocate(fields.id);
+    });
+  }catch(error){if([1555,2067].includes(error.errcode))return null;throw error;}
+  return getUserById(fields.id);
+}
+const WEB_RESET_LIFETIME=15*60_000;
+const WEB_RESET_DIGEST=/^[0-9a-f]{64}$/;
+
+function initializePasswordResetCodes(){
+  db.exec(`CREATE TABLE IF NOT EXISTS web_password_reset_codes (
+    user_id TEXT NOT NULL PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+    digest TEXT NOT NULL UNIQUE CHECK(length(digest)=64 AND digest NOT GLOB '*[^0-9a-f]*'),
+    auth_epoch INTEGER NOT NULL CHECK(typeof(auth_epoch)='integer' AND auth_epoch>=0),
+    issued_at INTEGER NOT NULL CHECK(typeof(issued_at)='integer' AND issued_at>0),
+    expires_at INTEGER NOT NULL CHECK(typeof(expires_at)='integer'
+      AND expires_at>issued_at AND expires_at-issued_at<=900000)
+  ) WITHOUT ROWID;
+  CREATE INDEX IF NOT EXISTS web_password_reset_expiry ON web_password_reset_codes(expires_at);
+  CREATE TRIGGER IF NOT EXISTS revoke_web_reset_on_credentials_change
+  AFTER UPDATE OF active,username,salt,password_hash,auth_epoch,role ON users
+  WHEN NEW.active IS NOT OLD.active OR NEW.username COLLATE BINARY IS NOT OLD.username
+    OR NEW.salt IS NOT OLD.salt OR NEW.password_hash IS NOT OLD.password_hash
+    OR NEW.auth_epoch IS NOT OLD.auth_epoch OR NEW.role IS NOT OLD.role
+  BEGIN DELETE FROM web_password_reset_codes WHERE user_id=OLD.id; END;`);
+}
+
+function issuePasswordResetCode({issuerId,userId,digest,now,expiresAt}){
+  if(typeof issuerId!=='string'||!issuerId||typeof userId!=='string'||!userId||issuerId===userId||
+      typeof digest!=='string'||!WEB_RESET_DIGEST.test(digest)||!Number.isSafeInteger(now)||now<=0||
+      !Number.isSafeInteger(expiresAt)||expiresAt<=now||expiresAt-now>WEB_RESET_LIFETIME)return null;
+  let issued=null;
+  inTransaction(()=>{
+    const startedAt=Math.max(now,Date.now());
+    if(expiresAt<=startedAt)return;
+    if(!db.prepare("SELECT 1 FROM users WHERE id=? AND role='admin' AND active=1 AND mini_account_only=0").get(issuerId))return;
+    const target=db.prepare("SELECT auth_epoch FROM users WHERE id=? AND id<>'admin' AND role='user' AND active=1").get(userId);
+    if(!target)return;
+
+    // Create storage only on authorized issuance, not when probing an unknown code.
+    initializePasswordResetCodes();
+    if(db.prepare('SELECT 1 FROM web_password_reset_codes WHERE digest=?').get(digest))return;
+    // At most one row per user; prune the expired index only on authorized issuance.
+    db.prepare('DELETE FROM web_password_reset_codes WHERE expires_at<=?').run(startedAt);
+    db.prepare(`INSERT INTO web_password_reset_codes(user_id,digest,auth_epoch,issued_at,expires_at)
+      VALUES(?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET digest=excluded.digest,
+      auth_epoch=excluded.auth_epoch,issued_at=excluded.issued_at,expires_at=excluded.expires_at`)
+      .run(userId,digest,target.auth_epoch,startedAt,expiresAt);
+    issued={expiresAt};
+  });
+  return issued;
+}
+
+function redeemPasswordResetCode({digest,salt,hash,now}){
+  if(typeof digest!=='string'||!WEB_RESET_DIGEST.test(digest)||
+      typeof salt!=='string'||!(/^[0-9a-f]{32}$/).test(salt)||
+      typeof hash!=='string'||!(/^[0-9a-f]{128}$/).test(hash)||!Number.isSafeInteger(now)||now<=0)return null;
+  let userId=null;
+  inTransaction(()=>{
+    if(!db.prepare("SELECT 1 FROM sqlite_schema WHERE type='table' AND name='web_password_reset_codes'").get())return;
+    const checkedAt=Math.max(now,Date.now());
+    const code=db.prepare(`SELECT r.user_id,r.auth_epoch
+      FROM web_password_reset_codes r JOIN users u ON u.id=r.user_id AND u.auth_epoch=r.auth_epoch
+      WHERE r.digest=? AND r.issued_at<=? AND r.expires_at>?
+        AND u.id<>'admin' AND u.active=1 AND u.role='user'`).get(digest,checkedAt,checkedAt);
+    if(!code)return;
+
+    // Both operations are inside BEGIN IMMEDIATE. No old credentials are read,
+    // and if the write fails the code is restored by the transaction rollback.
+    if(db.prepare('DELETE FROM web_password_reset_codes WHERE digest=? AND user_id=?').run(digest,code.user_id).changes!==1)return;
+    const result=db.prepare(`UPDATE users SET salt=?,password_hash=?,auth_epoch=auth_epoch+1
+      WHERE id=? AND active=1 AND role='user' AND auth_epoch=?`).run(salt,hash,code.user_id,code.auth_epoch);
+    if(result.changes!==1)throw new Error('Password reset credential update did not complete');
+    userId=code.user_id;
+  });
+  return userId;
 }
 
 function updateUser(id, values) {
@@ -304,6 +481,7 @@ function getPairIdentity(id) {
     JOIN public_account_ids x ON x.owner=u.id AND x.retired=0
     WHERE (p.a=me.id OR p.b=me.id) AND u.active=1
       AND me.gender IN ('male','female') AND u.gender IN ('male','female') AND me.gender<>u.gender
+      AND (SELECT count(*) FROM pairs q WHERE q.a IN (p.a,p.b) OR q.b IN (p.a,p.b))=1
   `).get(id) || null;
 }
 
@@ -368,7 +546,7 @@ function readState() {
 
 function homeActionTime(actor) {
   if(process.env.COUPLE_MINI_HOME_ACTIVITY!=='enabled'||typeof actor!=='string')return null;
-  const confirmed=db.prepare("SELECT 1 FROM users u JOIN public_account_ids p ON p.owner=u.id AND p.retired=0 WHERE u.id=? AND u.active=1 AND ((u.username='lyz' AND p.code=521) OR (u.username='sqq' AND p.code=520))").get(actor);
+  const confirmed=db.prepare("SELECT 1 FROM users u JOIN public_account_ids p ON p.owner=u.id AND p.retired=0 WHERE u.id=? AND u.active=1 AND u.mini_account_only=0 AND p.code IN (520,521)").get(actor);
   return confirmed?Date.now():null;
 }
 function getMiniHomeSharedActions(cutoff,before) {
@@ -466,6 +644,27 @@ const together = require('./together')(db, inTransaction,{accountIds});
 const heroMessages = require('./hero-messages')(db, inTransaction);
 
 module.exports = {
+  registerWebAccount,
+  registerMiniAccount,
+  issuePasswordResetCode,
+  redeemPasswordResetCode,
+  getPairAccess: id=>together.pairAccess(id),
+  createPersonalSpaceStore:()=>require('./personal-space').createStore(db,inTransaction,{
+    access:together.pairAccess,status:together.pairingStatus,action:together.pairingAction,
+    profile:(id,{displayName,gender},valid)=>{
+      inTransaction(()=>{
+        if(!valid()||!db.prepare('SELECT 1 FROM users WHERE id=? AND active=1').get(id))
+          throw Object.assign(new Error('登录已失效'),{status:401});
+        const current=db.prepare('SELECT gender FROM users WHERE id=?').get(id);
+        if(current.gender!==gender && db.prepare('SELECT 1 FROM pairs WHERE a=? OR b=?').get(id,id))
+          throw Object.assign(new Error('请先解除配对，再修改性别'),{status:409});
+        if(!accountIds.get(id))accountIds.allocate(id); // pre-feature accounts: opt in by saving profile
+        db.prepare('UPDATE users SET display_name=?,gender=? WHERE id=? AND active=1').run(displayName,gender,id);
+        if(current.gender!==gender)db.prepare('DELETE FROM pair_requests WHERE sender=? OR recipient=?').run(id,id);
+      });
+      return together.pairingStatus(id,valid);
+    }
+  }),
   createMiniProgramStore: options => require('./miniprogram-auth').createStore(db,options),
   together,
   heroMessages,
@@ -485,6 +684,7 @@ module.exports = {
   getMiniHomeSharedActions,
   setHeroImage,
   listUsers,
+  listAdminAccounts,
   getUserById,
   findUserByUsername,
   addUser,

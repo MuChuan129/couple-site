@@ -4,7 +4,7 @@
   if(!pane)return;
   const $=id=>pane.querySelector('#'+id);
   const main=$('wheelAdminWorkspace'), refresh=$('wheelAdminRefresh'), editor=$('wheelAdminEditor');
-  const promptInput=$('wheelAdminPrompt'), nameInput=$('wheelAdminName');
+  const promptInput=$('wheelAdminPrompt'), nameInput=()=>$('wheelAdminName');
   const status=$('wheelAdminStatus'), editorStatus=$('wheelAdminEditorStatus');
   const publishedStatus={verified:'原参考已确认',completed:'补充条目',adapted:'改编条目',custom:'后台自定义'};
   let themes=[],selected=null,loading=false,busy=false,stale=false,draft=null,editTrigger=null;
@@ -72,12 +72,16 @@
     return mutate(request,'顺序已发布',{focus:key});
   }
   function render(){
-    const theme=current();
     const list=$('wheelAdminThemes');list.replaceChildren();
     themes.forEach((t,index)=>{
       const row=element('div',undefined,'wheel-admin-theme-row');
       const select=button(t.name,()=>{
-        selected=t.id;render();makeFocus('theme:'+t.id)?.focus({preventScroll:true});
+        if(selected===t.id)return;
+        list.querySelector('[aria-pressed="true"].wheel-admin-select')?.setAttribute('aria-pressed','false');
+        selected=t.id;
+        select.setAttribute('aria-pressed','true');
+        renderTheme(t);
+        select.focus({preventScroll:true});
       },{key:'theme:'+t.id});
       select.classList.add('wheel-admin-select');
       select.setAttribute('aria-pressed',String(t.id===selected));
@@ -86,38 +90,58 @@
         {disabled:stale||index===0,label:'上移主题 '+t.name});
       const down=button('↓',()=>reorder('reorderThemes',null,themes,index,1,'theme:'+t.id),
         {disabled:stale||index===themes.length-1,label:'下移主题 '+t.name});
-      row.append(select,position,up,down);list.append(row);
+      row.append(select,position,sortPair(up,down));list.append(row);
     });
+    renderTheme(current());
+  }
+
+  // A theme switch only changes the editor content. Preserve the mounted glass
+  // layers and the focused button, including the sort controls in shared rows.
+  const slotRows=[];
+  function slotRow(){
+    const item=element('li',undefined,'wheel-admin-slot');
+    const info=element('div'),title=element('h3'),source=element('small',undefined,'muted');
+    const rail=element('div',undefined,'wheel-admin-controls');
+    const up=button('↑'),down=button('↓'),edit=button('编辑'),remove=button('删除',null,{css:'red'});
+    info.append(title,source);rail.append(sortPair(up,down),edit,remove);item.append(info,rail);
+    $('wheelAdminSlots').append(item);
+    return {item,title,source,up,down,edit,remove};
+  }
+  function renderTheme(theme){
+    while(slotRows.length>(theme?.slots.length??0))slotRows.pop().item.remove();
     main.hidden=!theme;
     if(!theme)return;
     $('wheelAdminThemeTitle').textContent=theme.name;
     $('wheelAdminThemeSummary').textContent=theme.enabled?
       (theme.slots.length?'已启用，玩家可选择 · '+theme.slots.length+' 项':'已启用但没有内容，前台暂不显示'):
       '已停用，前台不显示；条目仍保留';
-    nameInput.value=theme.name;
-    nameInput.disabled=stale;
+    nameInput().value=theme.name;
+    nameInput().disabled=stale;
     $('wheelAdminNameForm').querySelector('button[type=submit]').disabled=stale;
-    const toggle=$('wheelAdminToggle');toggle.textContent=theme.enabled?'停用主题':'启用主题';toggle.disabled=stale;
+    const toggle=$('wheelAdminToggle');toggle.querySelector('span').textContent=theme.enabled?'停用主题':'启用主题';toggle.disabled=stale;
     const add=$('wheelAdminNew');add.disabled=stale||theme.slots.length>=24;
-    const slots=$('wheelAdminSlots');slots.replaceChildren();
     $('wheelAdminEmpty').hidden=theme.slots.length>0;
     theme.slots.forEach((slot,index)=>{
-      const item=element('li',undefined,'wheel-admin-slot');
-      const info=element('div'), title=element('h3',String(index+1).padStart(2,'0')+'  '+slot.fullText);
-      const source=element('small',publishedStatus[slot.source]||'主题内容','muted');
-      info.append(title,source);
-      const rail=element('div',undefined,'wheel-admin-controls');
+      const {title,source,up,down,edit,remove}=slotRows[index]??=slotRow();
+      title.textContent=String(index+1).padStart(2,'0')+'  '+slot.fullText;
+      source.textContent=publishedStatus[slot.source]||'主题内容';
       const key='slot:'+slot.id;
-      rail.append(
-        button('↑',()=>reorder('reorderSlots',theme,theme.slots,index,-1,key),
-          {disabled:stale||index===0,label:'上移 '+slot.fullText}),
-        button('↓',()=>reorder('reorderSlots',theme,theme.slots,index,1,key),
-          {disabled:stale||index===theme.slots.length-1,label:'下移 '+slot.fullText}),
-        button('编辑',event=>openEditor(slot,event.currentTarget),{disabled:stale,label:'编辑 '+slot.fullText,key}),
-        button('删除',event=>removeSlot(slot,event.currentTarget),{css:'red',disabled:stale,label:'删除 '+slot.fullText}));
-      item.append(info,rail);slots.append(item);
+      edit.dataset.wheelFocus=key;
+      for(const [node,verb] of [[up,'上移'],[down,'下移'],[edit,'编辑'],[remove,'删除']]){
+        node.setAttribute('aria-label',verb+' '+slot.fullText);
+      }
+      up.disabled=stale||index===0;
+      down.disabled=stale||index===theme.slots.length-1;
+      edit.disabled=remove.disabled=stale;
+      up.onclick=()=>reorder('reorderSlots',theme,theme.slots,index,-1,key);
+      down.onclick=()=>reorder('reorderSlots',theme,theme.slots,index,1,key);
+      edit.onclick=()=>openEditor(slot,edit);
+      remove.onclick=()=>removeSlot(slot,remove);
     });
     setDisabled();
+  }
+  function sortPair(up,down){
+    const pair=document.createElement('span');pair.dataset.lgSort='';pair.append(up,down);return pair;
   }
   async function load(){
     if(busy||loading)return;
@@ -151,11 +175,11 @@
     return window.confirm(copy)?run():false;
   }
   $('wheelAdminNameForm').onsubmit=event=>{
-    event.preventDefault();const theme=current(),name=nameInput.value.trim();
+    event.preventDefault();const theme=current(),name=nameInput().value.trim();
     if(busy||stale||!theme)return;
-    if(!name||length(name)>24){message(status,'主题标题请填 1–24 个字符。',true);nameInput.focus();return;}
+    if(!name||length(name)>24){message(status,'主题标题请填 1–24 个字符。',true);nameInput().focus();return;}
     if(name===theme.name){message(status,'标题未变更。');return;}
-    mutate({action:'renameTheme',themeId:theme.id,version:theme.version,name},'主题标题已发布');
+    event.currentTarget.querySelector('button[type=submit]').glassResult=mutate({action:'renameTheme',themeId:theme.id,version:theme.version,name},'主题标题已发布');
   };
   $('wheelAdminToggle').onclick=async event=>{
     const theme=current(),trigger=event.currentTarget;
@@ -187,7 +211,7 @@
     const {themeId,version,slotId}=draft;
     const payload={action:slotId?'updateSlot':'createSlot',themeId,version,fullText};
     if(slotId)payload.slotId=slotId;
-    mutate(payload,slotId?'该项内容已发布':'新增内容已发布',{source:editorStatus,close:true,focus:slotId?'slot:'+slotId:null});
+    event.currentTarget.querySelector('button[type=submit]').glassResult=mutate(payload,slotId?'该项内容已发布':'新增内容已发布',{source:editorStatus,close:true,focus:slotId?'slot:'+slotId:null});
   };
   $('wheelAdminNew').onclick=event=>openEditor(null,event.currentTarget);
   $('wheelAdminEditorCancel').onclick=()=>{if(!busy)closeEditor();};

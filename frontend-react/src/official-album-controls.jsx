@@ -4,7 +4,7 @@ import {createRoot} from 'react-dom/client';
 import {GlassLayer} from './vendor/liquid-glass/glass-layer';
 import {GlassSelect} from './vendor/liquid-glass/glass-select';
 import {getGlassEngine,prepareAlbumGlassEngine} from './vendor/liquid-glass/engine';
-import {registerAlbumOptics} from './album-paper-optics';
+import {glassButtonProps,registerAlbumOptics} from './album-paper-optics';
 import {mountAlbumModeLens} from './space-nav-glass';
 import css from './album-control-glass.css?raw';
 
@@ -31,7 +31,7 @@ function bindGallery(controls){
     }
     // GlassButton's exact official Layer, on the original native elements:
     // the album keeps ownership of disabled, photo ID, accessible name and activation.
-    root.render(buttons.map((b,i)=>createPortal(<GlassLayer material="clear" tint={0} pull={false}/>,b,i)));
+    root.render(buttons.map((b,i)=>createPortal(<GlassLayer {...glassButtonProps} pull={false}/>,b,i)));
   };
   const io=new IntersectionObserver(entries=>{
     if(!entries.some(e=>e.isIntersecting))return;
@@ -47,13 +47,14 @@ function ensureControlStyles(){
   if(document.getElementById('couple-official-control-style'))return;
   const s=document.createElement('style');s.id='couple-official-control-style';s.textContent=css;document.head.append(s);
 }
-function Filter({native,label,variant,ready}){
+function Filter({native,label,variant,slot,ready}){
   const read=()=>({
     index:native.selectedIndex,disabled:native.matches(':disabled'),
     rows:Array.from(native.options,(o,i)=>({value:'choice-'+i,label:o.label,
       disabled:o.disabled||!!o.closest('optgroup:disabled')})),
   });
   const [data,setData]=useState(read);
+  const [sideOffset,setSideOffset]=useState(0);
   useLayoutEffect(()=>{
     const sync=()=>setData(read());
     const reset=()=>queueMicrotask(sync);
@@ -62,9 +63,24 @@ function Filter({native,label,variant,ready}){
     const fieldset=native.closest('fieldset');if(fieldset)mo.observe(fieldset,{attributes:true,attributeFilter:['disabled']});
     native.addEventListener('change',sync);native.addEventListener('couple:select-refresh',sync);
     native.form?.addEventListener('reset',reset);ready();
-    return ()=>{mo.disconnect();native.removeEventListener('change',sync);native.removeEventListener('couple:select-refresh',sync);native.form?.removeEventListener('reset',reset);};
-  },[native,ready]);
-  return <GlassSelect label={label} container={native.closest('dialog')||undefined}
+    const trigger=slot.querySelector('button[role="combobox"]');
+    const measure=()=>{
+      // Use the unscaled closed control height, not its temporary glass swell.
+      const height=trigger?.offsetHeight;
+      if(!height)return;
+      // Run overlap as part of SDK collision placement: the panel edge sits on
+      // the trigger edge; the existing list padding stays inside the panel.
+      setSideOffset(-height);
+    };
+    measure();
+    const sizing=trigger&&typeof ResizeObserver==='function'?new ResizeObserver(measure):null;
+    sizing?.observe(trigger,{box:'border-box'});window.addEventListener('resize',measure);
+    return ()=>{
+      sizing?.disconnect();window.removeEventListener('resize',measure);
+      mo.disconnect();native.removeEventListener('change',sync);native.removeEventListener('couple:select-refresh',sync);native.form?.removeEventListener('reset',reset);
+    };
+  },[native,slot,ready]);
+  return <GlassSelect label={label} sideOffset={sideOffset} container={native.closest('dialog')||undefined}
     travel={variant==='travel'} className={'album-basic-select'+(variant==='travel'?' ui-select--travel':'')}
     options={data.rows} value={data.rows[data.index]?.value??null} disabled={data.disabled}
     onValueChange={key=>{
@@ -105,7 +121,7 @@ export function bindOfficialSelect(native,{label,variant='album',wrapper=native}
     if(root||!visible||(document.activeElement===native&&!returning))return;
     try{await prepareAlbumGlassEngine();}catch{return;}
     if(dead||root||!supported()||!getGlassEngine()||!native.isConnected||(document.activeElement===native&&!returning))return;
-    root=createRoot(slot);root.render(<Filter native={native} label={label} variant={variant} ready={ready}/>);
+    root=createRoot(slot);root.render(<Filter native={native} label={label} variant={variant} slot={slot} ready={ready}/>);
   }
   const io=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
     if(entries.some(e=>e.isIntersecting)){visible=true;io.disconnect();sync();}

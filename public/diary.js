@@ -30,15 +30,8 @@ function ring(g,side){
  p.setAttribute('d',side==='own'?'M39 13C36 2 18 1 8 8S2 29 14 31c14 2 29-4 25-18M26 4l4 1':'M39 18C36 31 20 33 10 28S0 11 10 6c10-6 27-3 29 12M32 29l-3 1');svg.append(p);return svg;
 }
 let installed;
-export function installDiary(trigger){
- if(!trigger||installed)return;installed=true;
- trigger.dataset.uiDailyEntry='diary';trigger.removeAttribute('data-tool');trigger.setAttribute('aria-haspopup','dialog');trigger.setAttribute('aria-controls','diaryDialog');
- trigger.querySelector('b').textContent='日记本';
- // Keep #placeHint for the already loaded Together controller on an old static client.
- const legacy=trigger.querySelector('#placeHint');legacy.hidden=true;
- const hint=el('small','','圈起写过的那些天');legacy.after(hint);
- const shape=trigger.querySelector('svg');
- shape.innerHTML='<path fill="#f4c5d3" d="M10 5h27q3 0 3 3v31q0 3-3 3H10z"/><path d="M16 5v37m-7-29h5m-5 9h5m-5 9h5m9-15h11m-11 6h8"/><path fill="#fff5f6" d="M29 41v-8h7v8l-3.5-2.5Z"/>';
+export function openDiary(trigger){
+ if(installed)return installed();
  const dialog=el('dialog','space-dialog diary-dialog');dialog.id='diaryDialog';dialog.setAttribute('aria-labelledby','diaryTitle');
  dialog.innerHTML='<header class="diary-head"><div><small>日日有记</small><h2 id="diaryTitle" tabindex="-1">日记本</h2></div><button type="button" data-diary-close data-ui-button="icon" aria-label="关闭日记本">×</button></header><p class="diary-status" role="status" aria-live="polite"></p><div class="diary-spread"><aside class="diary-index" aria-label="日历"></aside><section class="diary-page" aria-label="日记页"></section></div>';
  document.getElementById('app').append(dialog);
@@ -160,23 +153,26 @@ export function installDiary(trigger){
   }
   foot.append(counter,submit);form.append(label,area,foot,privacy);changed();
   area.addEventListener('input',()=>{changed();draftSave();});
-  form.addEventListener('submit',async e=>{
-   e.preventDefault();changed();if(submit.disabled||busy)return;
+  submit.dataset.lgAction='保存';
+  form.addEventListener('submit',e=>{e.preventDefault();submit.glassResult=saveEntry();});
+  async function saveEntry(){
+   changed();if(submit.disabled||busy)return;
    const text=area.value;busy=true;area.readOnly=true;changed();say('正在保存…');
    try{
     const response=await post('entry','PUT',{date:editDate,text});
     if(!life||life.signal.aborted)return;
     drafts.delete(editDate);editor.initial=response.entry.text;current=response;
     const day=meta.days.find(d=>d.date===editDate);if(day&&!day.ownWritten){day.ownWritten=true;drawCalendar();}
-    say('这一页已保存。');
+    say('这一页已保存。');return true;
    }catch(e){error(e);}finally{busy=false;area.readOnly=false;changed();}
-  });
+  }
   pageBody.append(form);
  }
  function reactionBar(row,comment){
   const bar=el('div','diary-reactions'),chips=el('div','diary-reaction-chips'),flyout=el('div','diary-reaction-picker');flyout.hidden=true;
   flyout.setAttribute('role','group');flyout.setAttribute('aria-label','选择表情回应');
   const plus=button('⊕','diary-reaction-add',()=>{if(!flyout.hidden)hide();else open();});
+  plus.glassReactions=()=>Object.entries(reactionSet).map(([key,[emoji,label]])=>({emoji,label,active:comment.myReaction===key,run:()=>react(key)}));
   plus.setAttribute('aria-label','添加表情回应');plus.setAttribute('aria-expanded','false');
   const hide=(restore=true)=>{
    flyout.hidden=true;plus.setAttribute('aria-expanded','false');
@@ -316,7 +312,7 @@ export function installDiary(trigger){
  const styleReady=new Promise(done=>{css.addEventListener('load',done,{once:true});css.addEventListener('error',done,{once:true});});
  document.head.append(css);
  let opening=false;
- trigger.onclick=async()=>{
+ installed=async()=>{
   if(dialog.open||opening)return;
   opening=true;await styleReady;opening=false;
   if(dialog.open)return;
@@ -326,4 +322,5 @@ export function installDiary(trigger){
   window.visualViewport?.addEventListener('scroll',updateVisualViewport,{signal:life.signal});
   dialog.showModal();dialog.scrollTop=0;focus(title);void refresh();
  };
+ return installed();
 }

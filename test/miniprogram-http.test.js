@@ -4,7 +4,7 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),vm=requir
 const os=require('node:os'),fs=require('node:fs'),path=require('node:path'),{Readable}=require('node:stream'),crypto=require('node:crypto'),{DatabaseSync}=require('node:sqlite');
 const actual=require('../miniprogram-auth'),appRoot=path.resolve(__dirname,'..');
 const source=fs.readFileSync(path.join(appRoot,'server.js'),'utf8');
-function fixture(enable=true,writes=false,diaryOn=false,timelineOn=false,travelOn=false,wheelOn=false,travelWrites=false){
+function fixture(enable=true,writes=false,diaryOn=false,timelineOn=false,travelOn=false,wheelOn=false,travelWrites=false,extraEnv={}){
  const temporary=fs.mkdtempSync(path.join(os.tmpdir(),'native-photo-test-'));
  const d=new DatabaseSync(':memory:');
  d.exec("PRAGMA foreign_keys=ON;CREATE TABLE users(id TEXT PRIMARY KEY,username TEXT,display_name TEXT,active INTEGER,gender TEXT); CREATE TABLE pairs(id TEXT PRIMARY KEY,a TEXT,b TEXT);CREATE TABLE public_account_ids(owner TEXT,code INTEGER,retired INTEGER);CREATE TABLE anniversaries(id TEXT,title TEXT,date TEXT,note TEXT,sort_order INTEGER);INSERT INTO users VALUES('mock-a','lyz','合成测试',1,'female');INSERT INTO public_account_ids VALUES('mock-a',521,0);INSERT INTO anniversaries VALUES('mock-b','合成纪念日','2025-12-18','无私人记录',0);");
@@ -19,39 +19,126 @@ function fixture(enable=true,writes=false,diaryOn=false,timelineOn=false,travelO
  const travelChecklist=require('../travel-checklist')(d,tx);
  const coupleWheel=require('../couple-wheel')(d,tx);
  if(travelOn)d.exec("INSERT INTO users VALUES('mock-b','sqq','合成同伴',1,'male');INSERT INTO public_account_ids VALUES('mock-b',520,0);INSERT INTO pairs VALUES('fake-travel-pair','mock-a','mock-b');");
- const user={id:'mock-a',username:'lyz',displayName:'合成测试',active:true,salt:'fixture-only'};
+ let avatar=null;
+ const user={role:'admin',id:'mock-a',username:'lyz',displayName:'合成测试',active:true,salt:'fixture-only'};
  user.hash=crypto.scryptSync('fixture-test-only',user.salt,64).toString('hex');
  let handle,storeOpens=0,exchangeCalls=0;
  const env={COUPLE_PUBLIC_ORIGIN:'https://family.invalid',...(enable?{COUPLE_MINI_SCOPE:'existing-two-only',COUPLE_MINI_APP_ID:'wx'+'d'.repeat(16),COUPLE_MINI_APP_SECRET:'e'.repeat(32),COUPLE_MINI_BINDING_KEY_HEX:'f'.repeat(64),...(writes?{COUPLE_MINI_ALBUM_WRITES:'enabled'}:{}),...(diaryOn?{COUPLE_MINI_DIARY:'enabled',COUPLE_MINI_DIARY_WRITES:'enabled'}:{}),...(timelineOn?{COUPLE_MINI_TIMELINE_WRITES:'enabled'}:{}),...(travelOn?{COUPLE_MINI_TRAVEL:'enabled'}:{}),...(travelWrites?{COUPLE_MINI_TRAVEL_NOTE_WRITES:'enabled'}:{}),...(wheelOn?{COUPLE_MINI_WHEEL:'enabled'}:{})}:{})};
+ Object.assign(env,extraEnv);
  const reqShim=name=>{
   if(name==='node:http')return {createServer(fn){handle=fn;return {once(){},listen(){}};}};
   if(name==='./profile-fields')return require('../profile-fields');
   if(name==='./anniversary-fields')return require('../anniversary-fields');
   if(name==='./miniprogram-media')return require('../miniprogram-media');
-  if(name==='./database')return {diary,travelChecklist,coupleWheel,MEDIA_DIR:temporary,matchThreeLeaderboard:{settleExpired(){}},findUserByUsername:n=>n===user.username?user:null,
-   getUserById:id=>id===user.id?user:null,getUserAvatar:()=>null,createMiniProgramStore(){storeOpens++;return actual.createStore(d);},
+  if(name==='./database')return {diary,travelChecklist,coupleWheel,MEDIA_DIR:temporary,matchThreeLeaderboard:{settleExpired(){}},readState:()=>({anniversaries:d.prepare('SELECT id,title,date,note FROM anniversaries').all()}),findUserByUsername:n=>n===user.username?user:null,
+   getUserById:id=>id===user.id?user:null,IMAGE_EXTENSIONS:{'image/png':'.png'},getUserAvatar:()=>avatar,setUserAvatar(id,value){if(id!==user.id)return false;avatar=value;return true;},createMiniProgramStore(){storeOpens++;return actual.createStore(d);},
    addAnniversary({id,title,date,note}){d.prepare('INSERT INTO anniversaries(id,title,date,note,sort_order) VALUES(?,?,?,?,1)').run(id,title,date,note);return {id,title,date,note};},
    updateAnniversary(id,{title,date,note}){return d.prepare('UPDATE anniversaries SET title=?,date=?,note=? WHERE id=? RETURNING id,title,date,note').get(title,date,note,id);},
    addPhoto({id,name,mime,createdAt}){d.prepare('INSERT INTO photos(id,name,mime,created_at,sort_order) VALUES(?,?,?,?,-1)').run(id,name,mime,createdAt);},
    renamePhoto(id,name){return d.prepare('UPDATE photos SET name=? WHERE id=? RETURNING id,name,mime,created_at AS createdAt').get(name,id);}};
   if(name==='./login-altcha')return {createLoginAltcha(){return {verify:async(_source,x)=>x==='fake-proof'?'ok':'invalid'};}};
   if(name==='./miniprogram-auth')return {...actual,readConfig:()=>actual.readConfig(env),createApi:o=>actual.createApi({...o,exchange:async code=>{exchangeCalls++;return code==='fixture-wx-code'?{openid:'fixture-open-id'}:{invalid:true};}})};
+  if(name==='./miniprogram-web-login')return require('../miniprogram-web-login');
   if(name==='./miniprogram-link')return require('../miniprogram-link');
   if(name.startsWith('node:'))return require(name);
   throw Error('unexpected module in synthetic handler: '+name);
  };
  vm.runInNewContext(source,{require:reqShim,__dirname:appRoot,process:{env},Buffer,URL,console,setInterval:()=>({unref(){}}),clearInterval(){}});
- async function request(url,{method='GET',data,cookie,origin,token,raw,rawMime,extra={}}={}){
+ async function request(url,{method='GET',data,cookie,origin,token,raw,rawMime,extra={},beforeRead}={}){
   const body=raw?[raw]:data===undefined?[]:[Buffer.from(JSON.stringify(data))],headers={host:'family.invalid',...extra};
   if(raw)Object.assign(headers,{'content-type':rawMime,'content-length':String(raw.length)});
   if(data!==undefined)Object.assign(headers,{'content-type':'application/json','content-length':String(body[0].length)});
   if(cookie)headers.cookie=cookie;if(origin)headers.origin=origin;if(token)headers.authorization='Bearer '+token;
-  const req=Object.assign(Readable.from(body),{url,method,headers,socket:{remoteAddress:'127.0.0.1'}});
+  const content=beforeRead?(async function*(){await beforeRead();yield* body;})():body;
+  const req=Object.assign(Readable.from(content),{url,method,headers,socket:{remoteAddress:'127.0.0.1'}});
   const resp={headers:{},status:0,body:'',setHeader(k,v){this.headers[k]=v;},writeHead(status,h){this.status=status;Object.assign(this.headers,h);},end(x){this.body=x;},destroy(){this.destroyed=true;}};
   await handle(req,resp);return resp;
  }
- return {d,png,request,travelChecklist,storeOpens:()=>storeOpens,exchangeCalls:()=>exchangeCalls,dispose(){d.close();for(const f of fs.readdirSync(temporary)){assert.match(f,/^(?:test-photo|test-invalid|test-big|[a-f0-9-]{36}).png$/);const child=path.join(temporary,f);assert.equal(path.dirname(child),temporary);fs.unlinkSync(child);}fs.rmdirSync(temporary);}};
+ return {d,png,request,travelChecklist,user,storeOpens:()=>storeOpens,exchangeCalls:()=>exchangeCalls,dispose(){d.close();for(const f of fs.readdirSync(temporary)){assert.match(f,/^(?:test-photo|test-invalid|test-big|(?:avatar-)?[a-f0-9-]{36}).png$/);const child=path.join(temporary,f);assert.equal(path.dirname(child),temporary);fs.unlinkSync(child);}fs.rmdirSync(temporary);}};
 }
+test('existing password and WeChat resolve to the same account without upgrading permissions',async()=>{
+ const f=fixture(true,false,false,false,false,false,false,{COUPLE_MINI_WEB_LOGIN:'enabled'});
+ const o='https://family.invalid',api='/api/miniprogram/',base='/api/wechat-web-login/';
+ const data=(r)=>JSON.parse(r.body),cookie=(r)=>r.headers['Set-Cookie'].split(';')[0];
+ const post=(url,data,opts={})=>f.request(url,{method:'POST',origin:o,data,...opts});
+ const password=()=>post('/api/login',{username:'lyz',password:'fixture-test-only',altcha:'fake-proof'});
+ try{
+  assert.equal(data(await f.request(base+'available')).enabled,true);
+  assert.equal((await post(base+'start',{},{origin:'https://outside.invalid'})).status,404);
+  assert.equal((await post(api+'login',{code:'fixture-wx-code'})).status,403);
+  const web=cookie(await password());
+  assert.equal(data(await f.request(api+'link-status',{cookie:web})).bound,false);
+  const ticket=data(await post(api+'web-bind',{},{cookie:web})).ticket;
+  const first=await post(api+'login',{code:'fixture-wx-code',ticket});
+  assert.equal(first.status,200);
+  assert.equal(data(await f.request(api+'link-status',{cookie:web})).bound,true);
+  const native=data(await post(api+'login',{code:'fixture-wx-code'})).token;
+  assert.notEqual(native,data(first).token);
+  assert.equal((await f.request(api+'me',{token:data(first).token})).status,401);
+  assert.equal((await post(base+'start',{},{cookie:web})).status,409);
+  const start=await post(base+'start',{});
+  assert.equal(start.status,201);assert.match(start.headers['Set-Cookie'],/^__Host-.*HttpOnly; Secure; SameSite=Strict/);
+  const code=data(start).code,browser=cookie(start);
+  assert.equal((await post(api+'approve-web-login',{code},{cookie:web})).status,401);
+  assert.equal((await post(base+'finish',{code,proof:'a'.repeat(12)},{cookie:browser})).status,403);
+  const approval=await post(api+'approve-web-login',{code},{token:native});
+  assert.equal(approval.status,200);assert.equal(approval.headers['Set-Cookie'],undefined);
+  const payload={code,proof:data(approval).proof};
+  assert.equal((await post(api+'approve-web-login',{code},{token:native})).status,409);
+  assert.equal((await post(base+'finish',payload,{token:native})).status,403);
+  assert.equal((await post(base+'finish',payload,{cookie:'__Host-couple_wx_handoff='+'x'.repeat(32)})).status,403);
+  const finish=await post(base+'finish',payload,{cookie:browser});
+  assert.equal(finish.status,200);
+  assert.equal((await post(base+'finish',payload,{cookie:browser})).status,403);
+  const signed=finish.headers['Set-Cookie'][0].split(';')[0];
+  const ordinary=data(await f.request('/api/me',{cookie:signed}));
+  const original=data(await f.request('/api/me',{cookie:web}));
+  assert.equal(ordinary.id,original.id); assert.equal(ordinary.username,original.username);
+  assert.equal(ordinary.role,'user');assert.equal(original.role,'admin');
+  const nativeItems=data(await f.request(api+'anniversaries',{token:native})).items;
+  const ordinaryItems=data(await f.request('/api/state',{cookie:signed})).anniversaries;
+  assert.deepEqual(ordinaryItems,data(await f.request('/api/state',{cookie:web})).anniversaries);
+  assert.deepEqual(ordinaryItems,nativeItems);
+  assert.equal(ordinaryItems[0].id,'mock-b');
+  assert.equal((await f.request('/admin',{cookie:signed})).status,302);
+  assert.equal((await post(api+'web-unbind',{},{cookie:signed})).status,403);
+  const added=await post('/api/anniversaries',{title:'网页登录新增',date:'2026-12-19',note:''},{cookie:signed});
+  assert.equal(added.status,201);
+  assert.ok(data(await f.request(api+'anniversaries',{token:native})).items.some(x=>x.id===data(added).id));
+  const initialPhotos=f.d.prepare('SELECT count(*) AS n FROM photos').get().n;
+  let revoke,startedA,startedB;
+  const waiting=new Promise(r=>{revoke=r;}),readA=new Promise(r=>{startedA=r;}),readB=new Promise(r=>{startedB=r;});
+  const lateAnniversary=post('/api/anniversaries',{title:'解绑后不得新增',date:'2026-12-20'},{cookie:signed,beforeRead:()=>{startedA();return waiting;}});
+  const latePhoto=post('/api/photos',{data:'data:image/png;base64,'+f.png.toString('base64')},{cookie:signed,beforeRead:()=>{startedB();return waiting;}});
+  await Promise.all([readA,readB]);
+  try{assert.equal((await post(api+'web-unbind',{},{cookie:web})).status,200);}finally{revoke();}
+  assert.equal((await lateAnniversary).status,401);
+  assert.equal((await latePhoto).status,401);
+  assert.equal(f.d.prepare('SELECT count(*) AS n FROM anniversaries').get().n,2);
+  assert.equal(f.d.prepare('SELECT count(*) AS n FROM photos').get().n,initialPhotos);
+  assert.equal((await f.request('/api/me',{cookie:signed})).status,401);
+  assert.equal((await f.request(api+'me',{token:native})).status,401);
+  assert.equal((await password()).status,200);
+ }finally{f.dispose();}
+});
+test('optional native avatar does not write on profile read and updates only the authenticated owner',async()=>{
+ const f=fixture(true,false,false,false,false,false,false,{COUPLE_MINI_PROFILE:'enabled',COUPLE_MINI_PROFILE_AVATAR_WRITES:'enabled'});
+ const api='/api/miniprogram/',origin='https://family.invalid';
+ try{
+  const web=await f.request('/api/login',{method:'POST',origin,data:{username:'lyz',password:'fixture-test-only',altcha:'fake-proof'}});
+  const cookie=web.headers['Set-Cookie'].split(';')[0];
+  const ticket=(await f.request(api+'web-bind',{method:'POST',origin,cookie,data:{}}));
+  const native=await f.request(api+'login',{method:'POST',data:{code:'fixture-wx-code',ticket:JSON.parse(ticket.body).ticket}});
+  const token=JSON.parse(native.body).token;
+  assert.equal((await f.request(api+'profile/avatar',{token})).status,404);
+  assert.equal((await f.request(api+'profile/avatar',{method:'POST',raw:f.png,rawMime:'image/png'})).status,401);
+  assert.equal((await f.request(api+'profile/avatar',{method:'POST',token,raw:f.png,rawMime:'image/png',extra:{'x-user-id':'fixture-not-owner'}})).status,200);
+  const own=await f.request(api+'profile/avatar',{token});
+  assert.equal(own.status,200);assert.deepEqual(own.body,f.png);
+  assert.match(JSON.parse((await f.request('/api/me',{cookie})).body).avatarUrl,/^\/api\/profile\/avatar\/mock-a/);
+  assert.equal((await f.request(api+'profile/avatar',{cookie})).status,401);
+ }finally{f.dispose();}
+});
 test('real HTTP wiring keeps website sessions separate, adds explicit pairing, and projects a read-only native scope',async()=>{
  const f=fixture(),api='/api/miniprogram/',o='https://family.invalid';
  try{

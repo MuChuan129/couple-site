@@ -108,55 +108,159 @@
 }
 
 /* Approved shared native control variants. */
-/* Only an explicit opt-in overrides old high-specificity page paint; geometry/behavior and official canvases stay with the feature. */
+/* Explicit opt-in changes paint only; geometry, semantics and optical canvases stay with each feature. */
+:where([data-glass-page]) {
+  --control-rose-ink:#69374c;
+  --control-rose-focus:#8b4e68;
+  --control-rose-edge:#bc8ea1;
+  --control-rose-rule:rgb(155 83 113 / .25);
+  --control-rose-tint:rgb(252 233 241 / .49);
+  --control-rose-hover:rgb(245 217 230 / .70);
+  --control-rose-paper:rgb(255 249 251 / .72);
+  --control-rose-rim:rgb(255 255 255 / .81);
+  --control-rose-wash:linear-gradient(169deg,var(--control-rose-rim),transparent 54%,rgb(141 58 92 / .075));
+}
+[data-glass-page] [data-ui-surface=glass-form] {
+  --ui-form-radius:24px;
+  --ui-form-paper:rgb(255 249 251 / .96);
+  --ui-form-edge:var(--control-rose-edge);
+  --ui-form-ink:var(--control-rose-ink);
+  --ui-form-muted:#715363;
+  --ui-form-error:var(--couple-danger,#893b43);
+  --ui-form-focus:var(--control-rose-focus);
+  --ui-form-icon-hover:var(--control-rose-hover);
+  --ui-form-depth:inset 0 1px 0 var(--control-rose-rim),0 16px 48px rgb(71 35 54 / .19);
+  --ui-form-backdrop:rgb(47 28 42 / .61);
+}
+[data-glass-page] [data-ui-surface=glass-form][data-glass-tone=dark]:not([data-glass-off]) {
+  --ui-form-ink:#f9e9ef;
+  --ui-form-focus:#ffe1ea;
+  --ui-form-error:#ffddd7;
+  --ui-form-icon-hover:rgb(255 239 245 / .16);
+}
 @media not (forced-colors:active) {
-  [data-glass-page=space] :is(button,a)[data-ui-button]:not([data-glass-ready]) {
-    --ui-action-ink:var(--control-rose-ink,#69374c);
-    --ui-action-edge:var(--control-rose-edge,#bc8ea1);
-    --ui-action-surface:var(--control-rose-tint,rgb(252 233 241 / .49));
-    color:var(--ui-action-ink) !important;border:1px solid var(--ui-action-edge) !important;border-radius:var(--ui-glass-pill,999px);
-    background-color:var(--ui-action-surface) !important;background-image:var(--control-rose-wash,linear-gradient(169deg,#fffe,transparent 54%,#8d3a5c13)) !important;
-    box-shadow:inset 0 1px 0 var(--control-rose-rim,#fffd),0 3px 10px -8px var(--ui-action-ink) !important;
+  [data-glass-page]:not([data-glass-page=admin]) [data-ui-surface=glass-form] {
+    border-radius:var(--ui-form-radius) !important;color:var(--ui-form-ink) !important;
   }
-  [data-glass-page=space] :is(button,a)[data-ui-button=primary]:not([data-glass-ready]) {
+  /* Keep the real popover's paint on its own canvas. Use the same CSS glass fallback
+     for the native editor/confirmation dialogs and the popover with optics off. */
+  [data-glass-page]:not([data-glass-page=admin]) [data-ui-surface=glass-form]:is(:not([data-glass-popup]),[data-glass-off]) {
+    border:1px solid var(--ui-form-edge) !important;
+    background-color:var(--ui-form-paper) !important;background-image:var(--control-rose-wash) !important;
+    box-shadow:var(--ui-form-depth) !important;
+  }
+  [data-glass-page] dialog[data-ui-surface=glass-form]::backdrop {background-color:var(--ui-form-backdrop);}
+  [data-glass-page] :is(button,a,summary)[data-ui-button]:not([data-glass-ready]) {
+    --ui-action-ink:var(--control-rose-ink);
+    --ui-action-edge:var(--control-rose-edge);
+    --ui-action-surface:var(--control-rose-tint);
+    color:var(--ui-action-ink) !important;border:1px solid var(--ui-action-edge) !important;border-radius:var(--ui-glass-pill,999px);
+    background-color:var(--ui-action-surface) !important;background-image:var(--control-rose-wash) !important;
+    box-shadow:inset 0 1px 0 var(--control-rose-rim),0 3px 10px -8px var(--ui-action-ink) !important;
+  }
+  [data-glass-page] :is(button,a,summary)[data-ui-button=primary]:not([data-glass-ready]) {
     --ui-action-surface:rgb(245 213 227 / .72);font-weight:650;
   }
-  [data-glass-page=space] :is(button,a)[data-ui-button=danger]:not([data-glass-ready]) {
+  [data-glass-page] :is(button,a,summary)[data-ui-button=danger]:not([data-glass-ready]) {
     --ui-action-surface:var(--couple-danger-surface,#f9e9e6);--ui-action-edge:#c58c94;--ui-action-ink:var(--couple-danger,#893b43);
   }
-  [data-glass-page=space] :is(button,a)[data-ui-button=icon]:not([data-glass-ready]) {
-    --ui-action-surface:transparent;border-color:transparent !important;background-image:none !important;box-shadow:none !important;
+  [data-glass-page] :is(button,a,summary)[data-ui-button=icon]:not([data-glass-ready]) {
+    --ui-action-surface:transparent;--ui-action-ink:var(--ui-form-ink,var(--control-rose-ink));
+    border-color:transparent !important;background-image:none !important;box-shadow:none !important;
   }
   @media(hover:hover){
-    [data-glass-page=space] :is(button,a)[data-ui-button]:not([data-glass-ready],:disabled,[aria-disabled=true]):hover {
-      background-color:var(--control-rose-hover,rgb(245 217 230 / .7)) !important;
+    [data-glass-page] :is(button,a,summary)[data-ui-button]:not([data-glass-ready],:disabled,[aria-disabled=true]):hover {
+      background-color:var(--control-rose-hover) !important;
+    }
+    [data-glass-page] :is(button,a,summary)[data-ui-button=icon]:not([data-glass-ready],:disabled,[aria-disabled=true]):hover {
+      background-color:var(--ui-form-icon-hover,var(--control-rose-hover)) !important;
     }
   }
-  [data-glass-page=space] :is(button,a)[data-ui-button][aria-pressed=true]:not([data-glass-ready]){
+  [data-glass-page] :is(:is(button,a,summary)[data-ui-button][aria-pressed=true],details[open] > summary[data-ui-button]):not([data-glass-ready]){
     --ui-action-surface:#f2cedf;--ui-action-edge:#9f627d;box-shadow:inset 0 0 0 1px var(--ui-action-edge) !important;
   }
-  [data-glass-page=space] :is(input,select,textarea)[data-ui-field]{
-    color:var(--control-rose-ink,#69374c) !important;border-color:var(--control-rose-edge,#bc8ea1) !important;
-    background-color:var(--control-rose-paper,#fff9fb) !important;background-image:linear-gradient(to bottom,#9e53720d,transparent 55%) !important;
+  [data-glass-page]:not([data-glass-page=admin]) :is(input:not([type=checkbox],[type=radio],[type=file],[type=range],[type=color],[type=hidden],[type=button],[type=submit],[type=reset],[type=image]),select,textarea)[data-ui-field]{
+    color:var(--control-rose-ink) !important;border-color:var(--control-rose-edge) !important;
+    background-color:var(--control-rose-paper) !important;background-image:linear-gradient(to bottom,#9e53720d,transparent 55%) !important;
   }
-  [data-glass-page=space] [data-ui-field][aria-invalid=true]{border-color:var(--couple-danger,#893b43) !important;}
-  [data-glass-page=space] [data-ui-error]:not(:empty){color:var(--couple-danger,#893b43) !important;font-size:.82rem;line-height:1.4;}
+  [data-glass-page] [data-ui-field][aria-invalid=true]{border-color:var(--couple-danger,#893b43) !important;}
+  [data-glass-page] [data-ui-error]:not(:empty){color:var(--ui-form-error,var(--couple-danger,#893b43)) !important;font-size:.82rem;line-height:1.4;}
   [data-glass-page=space] :is(#photoRenameError,#eventError)[data-ui-error]:not(:empty){
     box-sizing:border-box;width:fit-content;max-width:100%;padding:.27rem .66rem;
     border:1px solid #dfa4b3 !important;border-radius:.8rem;color:#572037 !important;background:rgb(255 242 246 / .92) !important;
     box-shadow:inset 0 1px 0 #fff9,0 2px 5px #3c16260d !important;overflow-wrap:anywhere;
   }
-  [data-glass-page=space] :is([data-ui-button],[data-ui-field]):focus-visible {
-    outline:2px solid var(--control-rose-focus,#8b4e68) !important;outline-offset:2px !important;
+  [data-glass-page] :is([data-ui-button],[data-ui-field]):focus-visible {
+    outline:2px solid var(--ui-form-focus,var(--control-rose-focus)) !important;outline-offset:2px !important;
   }
-  [data-glass-page=space] [data-ui-button]:is(:disabled,[aria-disabled=true]){opacity:.59;cursor:not-allowed;}
+  [data-glass-page] [data-ui-button]:is(:disabled,[aria-disabled=true]){opacity:.59;cursor:not-allowed;}
 }
 @media(prefers-reduced-motion:reduce) {
-  [data-glass-page] :is([data-ui-button],[data-ui-field]){transition:none;animation:none;}
+  [data-glass-page] :is([data-ui-button],[data-ui-field],[data-ui-surface=glass-form]){transition:none;animation:none;}
 }
 @media(forced-colors:active) {
+  [data-glass-page] [data-ui-surface=glass-form]{color:CanvasText !important;background:Canvas !important;border:1px solid CanvasText !important;box-shadow:none !important;}
   [data-glass-page] [data-ui-button]{color:ButtonText !important;background:ButtonFace !important;border:1px solid ButtonText !important;box-shadow:none !important;}
-  [data-glass-page] [data-ui-button][aria-pressed=true]{color:HighlightText !important;background:Highlight !important;border-color:Highlight !important;}
+  [data-glass-page] :is([data-ui-button][aria-pressed=true],details[open] > summary[data-ui-button]){color:HighlightText !important;background:Highlight !important;border-color:Highlight !important;}
   [data-glass-page] [data-ui-button]:is(:disabled,[aria-disabled=true]){color:GrayText !important;border-color:GrayText !important;}
   [data-glass-page] :is([data-ui-button],[data-ui-field]):focus-visible{outline:2px solid Highlight !important;outline-offset:2px !important;}
+}
+
+/* Shared original clear glass: native host, renderer-owned optics. */
+:where([data-glass-page]) {
+  --ui-clear-bg:rgb(255 255 255 / .13);--ui-clear-hover:rgb(255 255 255 / .26);
+  --ui-clear-border:rgb(52 49 45 / .22);--ui-clear-hover-border:rgb(52 49 45 / .35);
+  --ui-clear-danger:#823849;--ui-clear-ink:#353631;--ui-clear-focus:#474843;--ui-clear-painted-ink:var(--ui-clear-ink);
+}
+:where([data-glass-theme=dark],[data-glass-theme=dark] [data-glass-page],[data-glass-page] [data-glass-theme=dark],
+  [data-glass-page] [data-ui-surface=glass-form][data-glass-tone=dark]:not([data-glass-off])) {
+  --ui-clear-bg:rgb(255 255 255 / .09);--ui-clear-hover:rgb(255 255 255 / .16);
+  --ui-clear-border:rgb(251 249 244 / .34);--ui-clear-hover-border:rgb(251 249 244 / .53);
+  --ui-clear-danger:#ffd6df;--ui-clear-ink:#fbf9f4;--ui-clear-focus:#fbf9f4;--ui-clear-painted-ink:#21221f;
+}
+[data-glass-page] :is(#app #memories #uploadPhoto,:is(#miniAccountOnly,#eventEditor,#users,#adminResetDialog,#registerForm,#passwordResetDialog,#siteConfirmDialog) button:is([data-official-glass-button],[data-personal-glass-button])) {
+  position:relative;isolation:isolate;display:inline-flex;flex:none;align-items:center;justify-content:center;box-sizing:border-box;
+  min-inline-size:var(--glass-press-min-inline,44px);min-block-size:var(--glass-press-min-block,44px);max-inline-size:100%;
+  border:1px solid var(--ui-clear-border);border-radius:var(--glass-press-radius,999px);
+  background:var(--ui-clear-bg);color:var(--ui-clear-ink);box-shadow:none;white-space:nowrap;
+}
+[data-glass-page] :is(#app #memories #uploadPhoto,:is(#miniAccountOnly,#eventEditor,#users,#adminResetDialog,#registerForm,#passwordResetDialog,#siteConfirmDialog) button:is([data-official-glass-button],[data-personal-glass-button])):focus-visible {outline:2px solid var(--ui-clear-focus);outline-offset:2px;}
+[data-glass-page] :is(#app #memories #uploadPhoto,:is(#miniAccountOnly,#eventEditor,#users,#adminResetDialog,#registerForm,#passwordResetDialog,#siteConfirmDialog) button:is([data-official-glass-button],[data-personal-glass-button]))[aria-busy=true] {cursor:progress;}
+[data-glass-page] :is(#app #memories #uploadPhoto,:is(#miniAccountOnly,#eventEditor,#users,#adminResetDialog,#registerForm,#passwordResetDialog,#siteConfirmDialog) button:is([data-official-glass-button],[data-personal-glass-button]))[data-glass-ready] {color:var(--ui-clear-painted-ink);}
+[data-glass-page] :is(#app #memories #uploadPhoto,:is(#miniAccountOnly,#eventEditor,#users,#adminResetDialog,#registerForm,#passwordResetDialog,#siteConfirmDialog) button:is([data-official-glass-button],[data-personal-glass-button])):is([data-personal-glass-mounted],[data-official-glass-mounted],[data-official-album-upload])[data-glass-ready]:enabled:active {transform:none;}
+[data-glass-page] :is(#app #memories #uploadPhoto,:is(#miniAccountOnly,#eventEditor,#users,#adminResetDialog,#registerForm,#passwordResetDialog,#siteConfirmDialog) button:is([data-official-glass-button],[data-personal-glass-button])):is([data-personal-glass-mounted],[data-official-glass-mounted],[data-official-album-upload]) > canvas[aria-hidden=true] {pointer-events:none;opacity:var(--glass-press-opacity,.64);}
+:where([data-glass-page]) :is(#miniAccountOnly,#eventEditor,#users,#adminResetDialog,#registerForm,#passwordResetDialog,#siteConfirmDialog) button:not(#uploadPhoto)[data-official-glass-button] {--glass-press-radius:14px;}
+body#admin-workbench #users .account-actions button[data-official-glass-button] {--glass-press-min-inline:0px;--glass-press-min-block:32px;--glass-press-radius:10px;}
+@media not (forced-colors:active) {
+  [data-glass-page] :is(#app #memories #uploadPhoto,:is(#miniAccountOnly,#eventEditor,#users,#adminResetDialog,#registerForm,#passwordResetDialog,#siteConfirmDialog) button:is([data-official-glass-button],[data-personal-glass-button]))[data-official-glass-button=primary] {font-weight:650;}
+  [data-glass-page] :is(#app #memories #uploadPhoto,:is(#miniAccountOnly,#eventEditor,#users,#adminResetDialog,#registerForm,#passwordResetDialog,#siteConfirmDialog) button:is([data-official-glass-button],[data-personal-glass-button]))[data-official-glass-button=danger]:enabled {border-color:rgb(149 53 73 / .5);color:var(--ui-clear-danger);}
+  [data-glass-page] :is(#app #memories #uploadPhoto,:is(#miniAccountOnly,#eventEditor,#users,#adminResetDialog,#registerForm,#passwordResetDialog,#siteConfirmDialog) button:is([data-official-glass-button],[data-personal-glass-button])):is(:disabled,[aria-disabled=true]) {opacity:.59;cursor:not-allowed;}
+  @media(hover:hover) {
+    [data-glass-page] :is(#app #memories #uploadPhoto,:is(#miniAccountOnly,#eventEditor,#users,#adminResetDialog,#registerForm,#passwordResetDialog,#siteConfirmDialog) button:is([data-official-glass-button],[data-personal-glass-button])):not([data-glass-ready],:disabled,[aria-disabled=true]):hover {border-color:var(--ui-clear-hover-border);background:var(--ui-clear-hover);}
+  }
+}
+@media (forced-colors:active) {
+  #app #memories #uploadPhoto {--glass-press-radius:10px;}
+  [data-glass-page] :is(#app #memories #uploadPhoto,:is(#miniAccountOnly,#eventEditor,#users,#adminResetDialog,#registerForm,#passwordResetDialog,#siteConfirmDialog) button:is([data-official-glass-button],[data-personal-glass-button])) {border-color:ButtonText !important;background:ButtonFace !important;color:ButtonText !important;box-shadow:none !important;}
+  [data-glass-page] :is(#app #memories #uploadPhoto,:is(#miniAccountOnly,#eventEditor,#users,#adminResetDialog,#registerForm,#passwordResetDialog,#siteConfirmDialog) button:is([data-official-glass-button],[data-personal-glass-button])):is(:disabled,[aria-disabled=true]) {border-color:GrayText !important;color:GrayText !important;}
+  [data-glass-page] :is(#app #memories #uploadPhoto,:is(#miniAccountOnly,#eventEditor,#users,#adminResetDialog,#registerForm,#passwordResetDialog,#siteConfirmDialog) button:is([data-official-glass-button],[data-personal-glass-button])):focus-visible {outline-color:Highlight !important;}
+  [data-glass-page] :is(#app #memories #uploadPhoto,:is(#miniAccountOnly,#eventEditor,#users,#adminResetDialog,#registerForm,#passwordResetDialog,#siteConfirmDialog) button:is([data-official-glass-button],[data-personal-glass-button])) > canvas[aria-hidden=true] {display:none;}
+}
+
+/* Reveal the genuine card face only after renderer readiness. */
+[data-glass-page=space] [data-official-glass-card-host]>[data-official-glass-card-face] {
+  position:absolute;inset:0;z-index:0;box-sizing:border-box;
+  border-radius:var(--personal-feature-radius,10px);opacity:0;pointer-events:none;
+}
+[data-glass-page=space] [data-official-glass-card-host]>[data-official-glass-card-face] :where(*) {pointer-events:none;}
+@media not (forced-colors:active) {
+  [data-glass-page=space] [data-official-glass-card-host][data-official-glass-card-mounted][data-official-glass-card-ready]>[data-official-glass-card-face] {opacity:1;}
+  [data-glass-page=space] [data-official-glass-card-host][data-official-glass-card-mounted][data-official-glass-card-ready]>button[data-official-glass-card] {
+    background:transparent !important;border-color:transparent !important;box-shadow:none !important;
+  }
+  [data-glass-page=space] [data-official-glass-card-host][data-official-glass-card-mounted][data-official-glass-card-ready]:has(>[data-official-glass-card-face][data-glass-tone=dark])>button[data-official-glass-card] {color:#f9f5f3;}
+  [data-glass-page=space] [data-official-glass-card-host][data-official-glass-card-mounted][data-official-glass-card-ready]:has(>[data-official-glass-card-face][data-glass-tone=dark])>button[data-official-glass-card] .personal-home-feature__copy>span {color:#e6d8de;}
+}
+@media (forced-colors:active) {
+  [data-glass-page=space] [data-official-glass-card-host]>[data-official-glass-card-face] {visibility:hidden;}
 }

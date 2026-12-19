@@ -44,7 +44,8 @@ function update(command){
         assert.equal(u.origin,origin,'No external network');
         if(u.pathname==='/admin')return route.fulfill({contentType:'text/html; charset=utf-8',body:fs.readFileSync(path.join(pub,'admin.html'))});
         if(u.pathname==='/space.css')return route.fulfill({contentType:'text/css; charset=utf-8',body:fs.readFileSync(path.join(pub,'space.css'))});
-        if(['/motion.js','/admin-couple-wheel.js'].includes(u.pathname))return route.fulfill({contentType:'text/javascript; charset=utf-8',body:fs.readFileSync(path.join(pub,u.pathname.slice(1)))});
+        if(['/motion.js','/pair-page.js','/admin-couple-wheel.js'].includes(u.pathname))return route.fulfill({contentType:'text/javascript; charset=utf-8',body:fs.readFileSync(path.join(pub,u.pathname.slice(1)))});
+        if(u.pathname==='/api/me')return route.fulfill({json:{id:'test',role:'admin',pageContext:'A'.repeat(43),pairAccess:{kind:'legacy',paired:true,pairId:'test'}}});
         if(u.pathname==='/api/admin/overview')return route.fulfill({json:{users:[],photos:[],anniversaries:[],settings:{}}});
         if(u.pathname==='/api/admin/couple-wheel'){
           const post=req.method()==='POST';

@@ -2,7 +2,7 @@ import {flushSync} from 'react-dom';
 import {createRoot} from 'react-dom/client';
 import {GlassButton} from './vendor/liquid-glass/glass-button';
 import {prepareAlbumGlassEngine,getGlassEngine} from './vendor/liquid-glass/engine';
-import {registerAlbumOptics} from './album-paper-optics';
+import {glassButtonProps,registerAlbumOptics} from './album-paper-optics';
 import {bindOfficialSelect} from './official-album-controls';
 
 // The authenticated feature owns the only action listener, native form controls and close/return policy.
@@ -39,7 +39,7 @@ export function startTravelControls(){
       const slot=document.createElement('span');slot.className='travel-official-button-slot';host.append(slot);
       const root=createRoot(slot);let release=null;
       try{
-        flushSync(()=>root.render(<GlassButton type="button" size="sm" material="clear" tint={0} pull={false}
+        flushSync(()=>root.render(<GlassButton type="button" size="sm" {...glassButtonProps} pull={false}
           className="travel-official-manage" aria-label="管理清单" onClick={()=>{
             if(dialog?.open&&!source.disabled&&!source.hidden&&!host.hidden)source.click();
           }}>管理清单</GlassButton>));

@@ -53,6 +53,7 @@ export function renderTravelManagement({
     const visibility=node('span','travel-manage-privacy',
       trip.shared?(trip.owned?'已与另一半共享':'另一半共享给我'):'未共享');
     const options=control('管理行程',()=>showTripActions(trip,options),'manage-trip-options');
+    options.dataset.lgMenu='';options.glassItems=anchor=>showTripActions(trip,anchor,true);
     chooser.append(visibility,options);
   }
   top.append(chooser);
@@ -88,6 +89,7 @@ export function renderTravelManagement({
     groupHead.append(catLabel);
     const add=control('＋ 添加项目',()=>nameDialog('添加项目','createItem',{categoryId:cat.id,expectedTripId:trip.id},'','structure','项目名称'),'manage-add:'+cat.id,'添加项目');
     const catMenu=control('⋯',()=>showGroupActions(cat,null,catMenu,index,cats.length),'manage-cat:'+cat.id,'管理分类：'+cat.name,'travel-manage-more');
+    catMenu.dataset.lgMenu='';catMenu.glassItems=anchor=>showGroupActions(cat,null,anchor,index,cats.length,true);
     groupHead.append(add,catMenu);group.append(groupHead);
     const items=cat.items||[];
     if(!items.length)group.append(node('p','travel-manage-empty-item','还没有项目。'));
@@ -98,6 +100,7 @@ export function renderTravelManagement({
         const row=node('li','travel-manage-item');
         row.append(node('span','',item.name));
         const itemMenu=control('⋯',()=>showGroupActions(cat,item,itemMenu,n,items.length),'manage-item:'+item.id,'管理项目：'+item.name,'travel-manage-more');
+    itemMenu.dataset.lgMenu='';itemMenu.glassItems=anchor=>showGroupActions(cat,item,anchor,n,items.length,true);
         row.append(itemMenu);list.append(row);
       }
       group.append(list);
@@ -107,7 +110,7 @@ export function renderTravelManagement({
   box.append(structure);
   return box;
 
-  function showTripActions(t,trigger){
+  function showTripActions(t,trigger,itemsOnly=false){
     const menu=[
       {text:'改名',run:()=>nameDialog('行程改名','renameTrip',{expectedTripId:t.id},t.name,'structure','行程名称')},
       {text:'复制清单',run:()=>nameDialog('复制清单','copyTrip',{expectedTripId:t.id},[...t.name].slice(0,75).join('')+'（副本）','structure','行程名称')},
@@ -118,19 +121,22 @@ export function renderTravelManagement({
         t.shared?'取消共享':'共享',trigger,()=>send('setShared',{shared:!t.shared,expectedTripId:t.id}),t.shared?undefined:'standard')});
       menu.push({text:'删除行程',variant:'danger',run:()=>destructive('删除行程？','整份清单和其中的备注会删除，不能撤销。',trigger,'deleteTrip',{expectedTripId:t.id})});
     }
+    if(itemsOnly)return menu;
     editor('管理行程',{actions:menu});
   }
 
-  function showGroupActions(cat,item,trigger,index,length){
+  function showGroupActions(cat,item,trigger,index,length,itemsOnly=false){
     const subject=item||cat,kind=item?'项目':'分类',type=item?'Item':'Category';
     const fields={...(item?{itemId:item.id}:{categoryId:cat.id}),expectedTripId:trip.id};
-    editor(subject.name,{actions:[
+    const menu=[
       {text:'改名',run:()=>nameDialog(kind+'改名','rename'+type,fields,subject.name,'structure',kind+'名称')},
       {text:'上移',disabled:index===0,run:()=>quietSend('move'+type,{...fields,direction:-1})},
       {text:'下移',disabled:index===length-1,run:()=>quietSend('move'+type,{...fields,direction:1})},
       {text:'删除'+kind,variant:'danger',run:()=>destructive('删除'+kind+'？',
         item?'该项目及其备注会删除，不能撤销。':'该分类内的全部项目和备注会删除，不能撤销。',
         trigger,'delete'+type,fields)}
-    ]});
+    ];
+    if(itemsOnly)return menu;
+    editor(subject.name,{actions:menu});
   }
 }

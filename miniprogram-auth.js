@@ -5,9 +5,9 @@ const {normalizeAnniversary}=require('./anniversary-fields');
 const {normalizeProfileFields}=require('./profile-fields');
 const {eligiblePhoto,SAFE_ID,MAX_PHOTO_BYTES,normalizePhotoName,supportedMime,heroDescriptor}=require('./miniprogram-media');
 const API='/api/miniprogram/';
-const household=new Map([['lyz',521],['sqq',520]]), codeShape=/^[a-zA-Z0-9_-]{6,128}$/;
+const household=new Set([520,521]), codeShape=/^[a-zA-Z0-9_-]{6,128}$/;
 const LOCAL_ORIGIN='http://localhost:3010',LOCAL_HOST='localhost:3010';
-const MIN=60_000, ticketShape=/^[a-zA-Z0-9_-]{32}$/, tokenShape=/^[a-zA-Z0-9_-]{43}$/;
+const MIN=60_000,PENDING_TTL=5*MIN,MAX_PENDING=256, ticketShape=/^[a-zA-Z0-9_-]{32}$/, tokenShape=/^[a-zA-Z0-9_-]{43}$/;
 function readConfig(env=process.env){
  const {COUPLE_MINI_SCOPE:scope,COUPLE_MINI_APP_ID:appId,COUPLE_MINI_APP_SECRET:secret,COUPLE_MINI_BINDING_KEY_HEX:key,COUPLE_PUBLIC_ORIGIN:origin}=env;
  if(env.COUPLE_MINI_LOCAL_BRIDGE==='enabled'&&env.NODE_ENV!=='production'&&(!env.COUPLE_PORT||env.COUPLE_PORT==='3010')&&!origin&&!appId&&!secret&&!key)
@@ -19,7 +19,7 @@ function readConfig(env=process.env){
  if(scope!=='existing-two-only'||!/^wx[0-9a-f]{16}$/.test(appId||'')||!/^[0-9a-f]{32}$/i.test(secret||'')||!/^[0-9a-f]{64}$/i.test(key||''))return null;
  let u;try{u=new URL(origin);}catch{return null;}
  if(u.protocol!=='https:'||u.origin!==origin)return null;
- return {appId,secret,key:Buffer.from(key,'hex'),origin,host:u.host,albumWrites:env.COUPLE_MINI_ALBUM_WRITES==='enabled',diaryEnabled:env.COUPLE_MINI_DIARY==='enabled',diaryWrites:env.COUPLE_MINI_DIARY_WRITES==='enabled',timelineWrites:env.COUPLE_MINI_TIMELINE_WRITES==='enabled',travelEnabled:env.COUPLE_MINI_TRAVEL==='enabled',travelNoteWrites:env.COUPLE_MINI_TRAVEL_NOTE_WRITES==='enabled',profileEnabled:env.COUPLE_MINI_PROFILE==='enabled',profileWrites:env.COUPLE_MINI_PROFILE_WRITES==='enabled',wheelEnabled:env.COUPLE_MINI_WHEEL==='enabled',homeEnabled:env.COUPLE_MINI_HOME==='enabled',homeActivityEnabled:env.COUPLE_MINI_HOME_ACTIVITY==='enabled',homeHeroEnabled:env.COUPLE_MINI_HOME_HERO==='enabled',homeMoodEnabled:env.COUPLE_MINI_HOME_MOOD==='enabled',homeMoodWrites:env.COUPLE_MINI_HOME_MOOD_WRITES==='enabled',homeDanmakuEnabled:env.COUPLE_MINI_HOME_DANMAKU==='enabled',homeDanmakuWrites:env.COUPLE_MINI_HOME_DANMAKU_WRITES==='enabled',homeHeroWrites:env.COUPLE_MINI_HOME_HERO_WRITES==='enabled'};
+ return {appId,secret,key:Buffer.from(key,'hex'),origin,host:u.host,bindingEnabled:env.COUPLE_MINI_BINDING==='enabled',pendingEntry:env.COUPLE_MINI_PENDING_ENTRY==='enabled',registrationEnabled:env.COUPLE_MINI_REGISTRATION==='enabled',webLogin:env.COUPLE_MINI_WEB_LOGIN==='enabled',avatarWrites:env.COUPLE_MINI_PROFILE_AVATAR_WRITES==='enabled',albumWrites:env.COUPLE_MINI_ALBUM_WRITES==='enabled',diaryEnabled:env.COUPLE_MINI_DIARY==='enabled',diaryWrites:env.COUPLE_MINI_DIARY_WRITES==='enabled',timelineWrites:env.COUPLE_MINI_TIMELINE_WRITES==='enabled',travelEnabled:env.COUPLE_MINI_TRAVEL==='enabled',travelNoteWrites:env.COUPLE_MINI_TRAVEL_NOTE_WRITES==='enabled',profileEnabled:env.COUPLE_MINI_PROFILE==='enabled',profileWrites:env.COUPLE_MINI_PROFILE_WRITES==='enabled',wheelEnabled:env.COUPLE_MINI_WHEEL==='enabled',homeEnabled:env.COUPLE_MINI_HOME==='enabled',homeActivityEnabled:env.COUPLE_MINI_HOME_ACTIVITY==='enabled',homeHeroEnabled:env.COUPLE_MINI_HOME_HERO==='enabled',homeMoodEnabled:env.COUPLE_MINI_HOME_MOOD==='enabled',homeMoodWrites:env.COUPLE_MINI_HOME_MOOD_WRITES==='enabled',homeDanmakuEnabled:env.COUPLE_MINI_HOME_DANMAKU==='enabled',homeDanmakuWrites:env.COUPLE_MINI_HOME_DANMAKU_WRITES==='enabled',homeHeroWrites:env.COUPLE_MINI_HOME_HERO_WRITES==='enabled'};
 }
 function provider(cfg,fetcher=globalThis.fetch){
  return async code=>{
@@ -52,22 +52,60 @@ function createStore(db,{localBridge=false}={}){
    photoById:id=>db.prepare('SELECT id,name,mime,created_at AS createdAt FROM photos WHERE id = ?').get(id),
    photoIndex:()=>db.prepare('SELECT id,name,mime,created_at AS createdAt FROM photos ORDER BY sort_order,rowid LIMIT 121').all()};
 }
-function createApi({config,openStore,exchange,readPhoto,writePhoto,renamePhoto,diary,travelChecklist,wheelPlayer,readHome,readHomeActivity,readHomeSharedActions,getHomeHero,writeHomeHero,nativeOwnMood,homeMessages,addAnniversary,updateAnniversary,updateProfile,webSession,webSessionStillValid,clock=Date.now,random=crypto.randomBytes}){
+function createApi({config,openStore,exchange,approveWebLogin,authEpoch=()=>0,registerAccount,registrationAccount,getPairAccess,personalSpaceEnabled,personalSpace,readAvatar,avatarInfo,writeAvatar,readPhoto,writePhoto,renamePhoto,diary,travelChecklist,wheelPlayer,readHome,readHomeActivity,readHomeSharedActions,getHomeHero,writeHomeHero,nativeOwnMood,homeMessages,addAnniversary,updateAnniversary,updateProfile,webSession,webSessionStillValid,clock=Date.now,random=crypto.randomBytes}){
  const err=(status,error,code)=>[status,{error,code}];
  const denied=()=>err(403,'这个微信未绑定可用的家庭账号','mini-not-bound');
  const auth=()=>err(401,'登录已失效，请重新登录','mini-session-required');
  const limited=()=>err(429,'请求太频繁，请稍后再试','mini-rate-limit');
  if(!config)return async()=>err(503,'小程序暂未开放账号登录','mini-not-configured');
- const tickets=new Map(),sessions=new Map(),pending=new Set();
+ const tickets=new Map(),candidates=new Map(),sessions=new Map(),exchanges=new Set();
+ const pendingEntry=!config.localBridge&&config.pendingEntry===true;
+ // Not business sessions or accounts. Store no raw OpenID, credentials, user IDs or tokens.
+ const pendingProfiles=new Map(),pendingProofs=new Map();
+ const pendingRequired=()=>err(409,'请重新验证当前微信后再继续','mini-pending-required');
+ let registrationInFlight=0,registrationMinute=-1,registrationUses=0;
  const writeBudgets=new Map(),acceptedUploads=new Map(),diaryBudgets=new Map(),timelineBudgets=new Map(),recentAnniversaries=new Map(),profileBudgets=new Map(),travelBudgets=new Map(),moodBudgets=new Map();
  let store,lastWindow=-1,uses=0,uploading=0,heroUploading=false;
  const get=()=>store??=openStore({localBridge:config.localBridge===true}),resolve=config.localBridge?null:exchange||provider(config);
  const mac=(purpose,value)=>crypto.createHmac('sha256',config.key).update(purpose+'\0'+config.appId+'\0'+value).digest('hex');
  const nonce=n=>random(n).toString('base64url');
- const active=id=>{const u=get().userById(id);const expected=u&&household.get(u.username.toLowerCase());return u?.active&&expected!==undefined&&expected===u.publicId?u:null;};
- const prune=(t)=>{for(const m of [tickets,sessions])for(const [k,v]of m)if(v.expires<=t)m.delete(k);};
+ // These two public IDs were reserved for the original accounts and cannot be reassigned.
+ const active=id=>{const u=get().userById(id);return u?.active&&household.has(u.publicId)?u:null;};
+ const dropPending=row=>{
+  if(row&&pendingProfiles.get(row.digest)===row){
+   pendingProfiles.delete(row.digest);pendingProofs.delete(row.proofKey);
+  }
+ };
+ const pendingLive=row=>!!row&&row.expires>clock()&&pendingProfiles.get(row.digest)===row;
+ const pendingSource=value=>{
+  if(typeof value!=='string'||!tokenShape.test(value))return null;
+  const key=mac('pending-intent',value),row=pendingProofs.get(key);
+  return pendingLive(row)&&row.proofKey===key?{row,key}:null;
+ };
+ const sourceLive=(source,digest)=>!!source&&pendingLive(source.row)&&source.row.digest===digest&&source.row.proofKey===source.key;
+ const prune=(t)=>{
+  for(const m of [tickets,candidates,sessions])for(const [k,v]of m)if(v.expires<=t)m.delete(k);
+  for(const row of pendingProfiles.values())if(row.expires<=t)dropPending(row);
+ };
+ const pendingResponse=(digest,binding,registration)=>{
+  const now=clock();prune(now);
+  let row=pendingProfiles.get(digest);
+  if(row?.registering||!row&&pendingProfiles.size>=MAX_PENDING)return limited();
+  if(!row)row={digest,expires:now+PENDING_TTL,registering:false};
+  const pendingToken=nonce(32),key=mac('pending-intent',pendingToken);
+  if(pendingProofs.has(key))return limited();
+  if(row.proofKey)pendingProofs.delete(row.proofKey);
+  row.proofKey=key;pendingProfiles.set(digest,row);pendingProofs.set(key,row);
+  return [202,{pending:true,pendingToken,expiresAt:row.expires,binding,registration}];
+ };
+ const verifyCode=async code=>{
+  const key=mac('code-in-flight',code);
+  if(exchanges.size>=8||exchanges.has(key))return {busy:true};
+  exchanges.add(key);
+  try{return await resolve(code);}catch{return {};}finally{exchanges.delete(key);}
+ };
  const remove=(m,id)=>{for(const [k,v]of m)if(v.userId===id)m.delete(k);};
- const usable=t=>t&&t.expires>clock()&&webSessionStillValid(t)&&active(t.userId);
+ const usable=t=>t&&t.expires>clock()&&webSessionStillValid(t)&&active(t.userId)&&t.authEpoch===authEpoch(t.userId);
  const validJSON=h=>h['content-type']?.split(';',1)[0].trim().toLowerCase()==='application/json';
  const record=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
  return async ({path,method,headers,body,bytes,request})=>{
@@ -75,32 +113,96 @@ function createApi({config,openStore,exchange,readPhoto,writePhoto,renamePhoto,d
   if(config.localBridge&&(!['127.0.0.1','::1','::ffff:127.0.0.1'].includes(request?.socket?.remoteAddress)||
       Object.keys(headers).some(x=>x==='forwarded'||x==='via'||x==='x-real-ip'||x.startsWith('x-forwarded-'))))
     return err(403,'本机入口只接受此电脑直接访问','mini-local-only');
-  if(path==='link'&&method==='GET'){
+  const bindingEnabled=config.localBridge===true||config.bindingEnabled===true;
+  const signupEnabled=!config.localBridge&&config.registrationEnabled===true&&typeof registerAccount==='function';
+  if(path==='auth-options'&&method==='GET')return [200,{binding:!config.localBridge&&bindingEnabled,registration:signupEnabled,pending:pendingEntry}];
+  if(path==='register'&&method==='POST'){
+   if(!signupEnabled)return err(404,'注册暂未开放','mini-route');
+   if(!validJSON(headers))return err(415,'请求必须使用 JSON','mini-json');
+   const minute=Math.floor(clock()/MIN);
+   if(registrationMinute!==minute){registrationMinute=minute;registrationUses=0;}
+   if(registrationInFlight>=2||registrationUses>=12)return limited();
+   registrationInFlight++;registrationUses++;
+   try{
+    const x=await body();
+    if(!record(x)||Object.keys(x).some(k=>!['code','username','password','displayName',...(pendingEntry?['pendingToken']:[])].includes(k))||typeof x.code!=='string'||!codeShape.test(x.code)||
+       typeof x.username!=='string'||typeof x.password!=='string'||typeof x.displayName!=='string')
+      return err(400,'请检查注册资料','mini-register-invalid');
+    const source=pendingEntry?pendingSource(x.pendingToken):null;
+    if(pendingEntry&&!source)return pendingRequired();
+    const username=x.username.trim().toLowerCase(),displayName=x.displayName.trim(),password=x.password;
+    if(!/^[a-z][a-z0-9_-]{3,31}$/.test(username)||['lyz','sqq','admin'].includes(username)||
+       !displayName||displayName.length>60||/[\p{Cc}\p{Cf}]/u.test(displayName)||
+       password.length<12||Buffer.byteLength(password)>128)
+      return err(400,'登录名用 4–32 位字母、数字或横线；昵称 1–60 字，密码至少 12 位','mini-register-invalid');
+    const identity=await verifyCode(x.code);
+    if(identity?.busy)return limited();
+    if(identity?.invalid)return auth();
+    if(typeof identity?.openid!=='string'||!codeShape.test(identity.openid))return err(502,'微信登录服务暂不可用','mini-provider');
+    const digest=mac('openid',identity.openid);
+    if(pendingEntry&&!sourceLive(source,digest))return pendingRequired();
+    if(source?.row.registering)return limited();
+    if(get().identity(digest))return err(409,'该微信或登录名已被使用，不会合并账号','mini-register-conflict');
+    const valid=()=>!pendingEntry||sourceLive(source,digest);
+    if(source)source.row.registering=true;
+    try{
+     const created=await registerAccount({username,displayName,password},digest,nonce(24),valid);
+     if(!created){
+      if(!valid())return pendingRequired();
+      return err(409,'该微信或登录名已被使用，不会合并账号','mini-register-conflict');
+     }
+     dropPending(source?.row);
+     return [201,{ok:true}];
+    }finally{if(source)source.row.registering=false;}
+   }finally{registrationInFlight--;}
+  }
+  if((path==='link'||path==='link-status')&&method==='GET'){
    const web=webSession(request);
    if(!web||!active(web.userId))return denied();
-   return [200,{bound:!config.localBridge&&Boolean(get().bound(web.userId))}];
+   if(path==='link-status'&&config.localBridge)return err(404,'本机入口不绑定微信','mini-route');
+   const bound=!config.localBridge&&Boolean(get().bound(web.userId));
+   if(!bindingEnabled&&!bound)return err(404,'微信绑定入口暂未开放','mini-route');
+   return [200,{bound,bindingEnabled}];
   }
-  if((path==='web-bind'||path==='web-unbind')&&method==='POST'){
+  if((path==='web-bind'||path==='web-unbind'||path==='web-confirm-bind')&&method==='POST'){
    if(headers.origin!==config.origin||(headers['sec-fetch-site']&&headers['sec-fetch-site']!=='same-origin'))return err(403,'不能跨站绑定账号','mini-origin');
    if(!validJSON(headers))return err(415,'请求必须使用 JSON','mini-json');
    const web=webSession(request);
    if(!web||!active(web.userId))return denied();
-   const x=await body();if(!record(x)||Object.keys(x).length)return err(400,'请求格式不正确','mini-request');
+   if(path!=='web-unbind'&&!bindingEnabled)return err(404,'微信绑定入口暂未开放','mini-route');
+   const x=await body();if(!record(x))return err(400,'请求格式不正确','mini-request');
    if(!webSessionStillValid(web)||!active(web.userId))return auth();
-   const t=clock();prune(t);remove(tickets,web.userId);
+   const t=clock();prune(t);
+   if(path==='web-confirm-bind'){
+    if(config.localBridge||Object.keys(x).length!==2||typeof x.ticket!=='string'||!ticketShape.test(x.ticket)||
+       typeof x.proof!=='string'||!/^[A-Za-z0-9_-]{12}$/.test(x.proof))return err(400,'请求格式不正确','mini-request');
+    const key=mac('ticket',x.ticket), candidate=candidates.get(key);
+    if(!candidate||candidate.sid!==web.sid||candidate.userId!==web.userId||!usable(candidate))return denied();
+    if(pendingEntry&&(!pendingLive(candidate.pendingRow)||candidate.pendingRow.digest!==candidate.digest))return pendingRequired();
+    if(!crypto.timingSafeEqual(Buffer.from(candidate.proof,'hex'),Buffer.from(mac('bind-confirm',x.proof),'hex'))){
+     if(--candidate.attempts===0)candidates.delete(key);
+     return err(403,'确认码不正确或已过期','mini-bind-proof');
+    }
+    candidates.delete(key);
+    if(!get().bind(web.userId,candidate.digest,nonce(24)))return err(409,'绑定冲突，账号没有更改','mini-bind-conflict');
+    dropPending(candidate.pendingRow);
+    return [200,{ok:true}];
+   }
+   if(Object.keys(x).length)return err(400,'请求格式不正确','mini-request');
+   remove(tickets,web.userId);remove(candidates,web.userId);
    if(path==='web-unbind'){
     if(config.localBridge)return err(404,'本机登录不绑定微信','mini-route');
     get().unbind(web.userId);remove(sessions,web.userId);return [200,{ok:true}];
    }
    if(!config.localBridge&&get().bound(web.userId))return err(409,'请先解绑当前微信','mini-already-bound');
-   const ttl=config.localBridge?MIN:5*MIN,ticket=nonce(24);tickets.set(mac('ticket',ticket),{...web,expires:t+ttl});
+   const ttl=config.localBridge?MIN:5*MIN,ticket=nonce(24);tickets.set(mac('ticket',ticket),{...web,authEpoch:authEpoch(web.userId),expires:t+ttl});
    return [201,{ticket,expiresAt:t+ttl}];
   }
   if(path==='login'&&method==='POST'){
    if(!validJSON(headers))return err(415,'请求必须使用 JSON','mini-json');
    const t=clock(),window=Math.floor(t/MIN);prune(t);
    if(lastWindow!==window){lastWindow=window;uses=0;}
-   if(uses>=60||pending.size>=8)return limited();
+   if(uses>=60||exchanges.size>=8)return limited();
    uses++;
    const x=await body();
    if(config.localBridge){
@@ -113,29 +215,43 @@ function createApi({config,openStore,exchange,readPhoto,writePhoto,renamePhoto,d
     remove(sessions,web.userId);sessions.set(mac('session',token),{userId:web.userId,web,expires:expiresAt});
     return [200,{token,expiresAt}];
    }
-   if(!record(x)||Object.keys(x).some(k=>k!=='code'&&k!=='ticket')||typeof x.code!=='string'||!codeShape.test(x.code)||
-     (Object.hasOwn(x,'ticket')&&(typeof x.ticket!=='string'||!ticketShape.test(x.ticket))))return err(400,'请求格式不正确','mini-request');
-   if(pending.size>=8||pending.has(x.code))return limited();
+   if(!record(x)||Object.keys(x).some(k=>k!=='code'&&k!=='ticket'&&!(pendingEntry&&k==='pendingToken'))||
+      typeof x.code!=='string'||!codeShape.test(x.code)||
+      (Object.hasOwn(x,'ticket')&&(typeof x.ticket!=='string'||!ticketShape.test(x.ticket)))||
+      (Object.hasOwn(x,'pendingToken')&&!Object.hasOwn(x,'ticket')))return err(400,'请求格式不正确','mini-request');
+   if(x.ticket&&!bindingEnabled)return err(404,'微信绑定入口暂未开放','mini-route');
+   const source=pendingEntry&&x.ticket?pendingSource(x.pendingToken):null;
+   if(pendingEntry&&x.ticket&&!source)return pendingRequired();
    const ticketKey=x.ticket?mac('ticket',x.ticket):null, ticket=ticketKey?tickets.get(ticketKey):null;
    if(ticketKey&&!usable(ticket))return denied();
-   let identity;pending.add(x.code);
-   try{identity=await resolve(x.code);}catch{identity={};}finally{pending.delete(x.code);}
+   const identity=await verifyCode(x.code);
+   if(identity?.busy)return limited();
    if(identity?.invalid)return auth();
    if(typeof identity?.openid!=='string'||!codeShape.test(identity.openid))return err(502,'微信登录服务暂不可用','mini-provider');
-   const digest=mac('openid',identity.openid);
-   let binding=get().identity(digest);
+   const digest=mac('openid',identity.openid),binding=get().identity(digest);
    if(ticketKey){
+    if(pendingEntry&&!sourceLive(source,digest))return pendingRequired();
+    if(source?.row.registering)return limited();
     if(tickets.get(ticketKey)!==ticket||!usable(ticket))return denied();
     tickets.delete(ticketKey);
-    if(binding||!get().bind(ticket.userId,digest,nonce(24)))return err(409,'绑定冲突，账号没有更改','mini-bind-conflict');
-    binding=get().identity(digest);
+    if(binding||get().bound(ticket.userId))return err(409,'绑定冲突，账号没有更改','mini-bind-conflict');
+    const confirmationCode=nonce(9),pendingRow=source?.row;
+    const expires=pendingRow?Math.min(ticket.expires,pendingRow.expires):ticket.expires;
+    candidates.set(ticketKey,{...ticket,expires,digest,pendingRow,proof:mac('bind-confirm',confirmationCode),attempts:5});
+    return [202,{confirmationCode}];
    }
-   if(!binding||!active(binding.userId))return denied();
+   if(!binding)return pendingEntry?pendingResponse(digest,bindingEnabled,signupEnabled):denied();
+   // A disabled or otherwise ineligible bound account must never become a new identity.
+   dropPending(pendingProfiles.get(digest));
+   const ordinary=active(binding.userId),registered=!ordinary&&registrationAccount?.(binding.userId);
+   if(!ordinary&&!registered)return denied();
    const token=nonce(32),expiresAt=clock()+30*MIN;
    remove(sessions,binding.userId);
-   sessions.set(mac('session',token),{...binding,digest,expires:expiresAt});
+   sessions.set(mac('session',token),{...binding,digest,registered:!!registered,authEpoch:authEpoch(binding.userId),expires:expiresAt});
    return [200,{token,expiresAt}];
   }
+  const personalRoute=path.startsWith('personal/')&&['GET','POST'].includes(method);
+  const webApproval=path==='approve-web-login'&&method==='POST'&&config.webLogin===true&&!config.localBridge&&typeof approveWebLogin==='function';
   const photoId=path.startsWith('album/image/')?path.slice('album/image/'.length):null;
   const renameId=path.startsWith('album/rename/')?path.slice('album/rename/'.length):null;
   const isAlbumWrite=method==='POST'&&(path==='album/upload'||(renameId&&SAFE_ID.test(renameId)));
@@ -149,6 +265,8 @@ function createApi({config,openStore,exchange,readPhoto,writePhoto,renamePhoto,d
   const travelWrite=method==='POST'&&path==='travel-checklist/note';
   const profileRead=method==='GET'&&path==='profile';
   const profileWrite=method==='POST'&&path==='profile/save';
+  const avatarRead=method==='GET'&&path==='profile/avatar';
+  const avatarWrite=method==='POST'&&path==='profile/avatar';
   const wheelRead=method==='GET'&&path==='couple-wheel';
   const homeRead=method==='GET'&&path==='home';
   const homeHero=method==='GET'&&path==='home/hero';
@@ -161,32 +279,73 @@ function createApi({config,openStore,exchange,readPhoto,writePhoto,renamePhoto,d
   const homeActivity=method==='GET'&&path==='home/activity';
   const historyMatch=method==='GET'?/^home\/activity\/history(?:\/([2-9]|[1-9][0-9]))?$/.exec(path):null;
   const activityHistory=historyMatch?Number(historyMatch[1]||1):0;
-  if(!((method==='GET'&&(['me','anniversaries','album'].includes(path)||photoId&&SAFE_ID.test(photoId)))||(method==='POST'&&path==='logout')||isAlbumWrite||diaryCalendar||diaryEntry||diarySave||timelineWrite||travelRead||travelWrite||profileRead||profileWrite||wheelRead||homeRead||homeHero||homeActivity||activityHistory||heroPermission||heroWrite||moodRead||moodWrite||danmakuRead||danmakuWrite))return err(404,'没有这个小程序接口','mini-route');
+  if(!((method==='GET'&&(['me','anniversaries','album'].includes(path)||photoId&&SAFE_ID.test(photoId)))||(method==='POST'&&path==='logout')||isAlbumWrite||diaryCalendar||diaryEntry||diarySave||timelineWrite||travelRead||travelWrite||profileRead||profileWrite||avatarRead||avatarWrite||wheelRead||homeRead||homeHero||homeActivity||activityHistory||heroPermission||heroWrite||moodRead||moodWrite||danmakuRead||danmakuWrite||webApproval||personalRoute))return err(404,'没有这个小程序接口','mini-route');
   prune(clock());
   const h=headers.authorization, raw=typeof h==='string'&&h.startsWith('Bearer ')?h.slice(7):'';
   if(!tokenShape.test(raw))return auth();
   const k=mac('session',raw),slot=sessions.get(k);
   if(!slot)return auth();
   const validBinding=()=>{
-   if(config.localBridge)return Boolean(slot.web&&webSessionStillValid(slot.web));
+   if(slot.authEpoch!==undefined&&slot.authEpoch!==authEpoch(slot.userId))return false;
+   if(config.localBridge)return Boolean(slot.web&&webSessionStillValid(slot.web)&&slot.web.authEpoch===authEpoch(slot.userId));
    const binding=get().identity(slot.digest);
    return binding?.userId===slot.userId&&binding.version===slot.version;
   };
-  const u=active(slot.userId);
+  const u=slot.registered?registrationAccount?.(slot.userId):active(slot.userId);
   if(!u||!validBinding()){sessions.delete(k);return auth();}
   if(path==='logout'){sessions.delete(k);return [200,{ok:true}];}
-  if(path==='me')return [200,{displayName:u.displayName}];
+  const pairAccess=getPairAccess?.(slot.userId)??{paired:false,pairId:null,kind:'locked'};
+  const legacy=!slot.registered&&pairAccess.kind==='legacy'&&pairAccess.paired===true&&typeof pairAccess.pairId==='string';
+  // The target is always the bearer subject; accepting a registration never unlocks
+  // profile/save or arbitrary user/partner avatar lookups in the legacy namespace.
+  const ownAvatarRead=!config.localBridge&&config.profileEnabled===true&&typeof avatarInfo==='function'&&typeof readAvatar==='function'&&(!slot.registered||personalSpaceEnabled===true);
+  const ownAvatarWrite=ownAvatarRead&&config.avatarWrites===true&&typeof writeAvatar==='function';
+  const ownProfile=(!slot.registered&&(profileRead||profileWrite||avatarRead||avatarWrite))||
+    (slot.registered&&ownAvatarRead&&(avatarRead||avatarWrite&&ownAvatarWrite));
+  const identityLive=()=>sessions.get(k)===slot&&slot.expires>clock()&&
+    Boolean(slot.registered?registrationAccount?.(slot.userId):active(slot.userId))&&validBinding();
+  if(path==='me')return [200,{pairAccess,accountOnly:!legacy,personalSpace:personalSpaceEnabled===true,
+    ownAvatar:{read:ownAvatarRead,write:ownAvatarWrite,mime:ownAvatarRead?(avatarInfo(slot.userId)?.mime??null):null},
+    legacyAccount:!slot.registered,allowOwnProfile:!slot.registered&&config.profileEnabled===true,
+    username:u.username,displayName:u.displayName,...(!slot.registered&&!config.localBridge&&config.webLogin&&approveWebLogin?{webLogin:true}:{})}];
+  if(personalRoute){
+   if(legacy||config.localBridge||personalSpaceEnabled!==true||typeof personalSpace!=='function')
+    return err(404,'没有这个小程序入口','mini-route');
+   return personalSpace({path:path.slice(9),method,headers,body,bytes,owner:slot.userId,enabled:true,valid:identityLive});
+  }
+  if(!legacy&&!ownProfile&&!(webApproval&&!slot.registered)){
+   return pairAccess.kind==='shared'?err(403,'请从你们的情侣空间打开此功能','couple-scope-required'):
+    err(403,'请先邀请另一半，并等待对方接受','couple-pair-required');
+  }
+  const familyBusiness=!ownProfile&&!webApproval;
+  if(familyBusiness&&(method!=='GET'||headers['x-pair-id']!==undefined)&&headers['x-pair-id']!==pairAccess.pairId)
+    return err(409,'配对已变化，请重新打开当前页面','couple-pair-changed');
+  // Keep the original request's relation across all awaited body/file IO.
   const live=()=>{
-   if(sessions.get(k)!==slot||slot.expires<=clock()||!active(slot.userId))return false;
-   return validBinding();
+   if(!identityLive())return false;
+   if(!familyBusiness)return true;
+   const fresh=getPairAccess?.(slot.userId);
+   return legacy&&fresh?.kind==='legacy'&&fresh.paired===true&&fresh.pairId===pairAccess.pairId;
   };
+  if(webApproval){
+   if(!validJSON(headers))return err(415,'请求必须使用 JSON','mini-json');
+   const x=await body();
+   if(!live())return auth();
+   if(!record(x)||Object.keys(x).length!==1||typeof x.code!=='string'||!/^[A-Za-z0-9_-]{22}$/.test(x.code))
+    return err(400,'请输入自己浏览器里显示的网页码','mini-web-login-invalid');
+   const minute=Math.floor(clock()/MIN);
+   if(slot.approveMinute!==minute){slot.approveMinute=minute;slot.approveCount=0;}
+   if(++slot.approveCount>8)return limited();
+   const proof=approveWebLogin(x.code,{userId:slot.userId,valid:live});
+   return proof?[200,{proof}]:err(409,'网页码已使用、过期或不正确','mini-web-login-invalid');
+  }
   if(diaryCalendar||diaryEntry||diarySave){
    if(!config.diaryEnabled||!diary)return err(403,'小程序日记尚未开放','mini-diary-disabled');
    const peerAllowed=id=>id!==slot.userId&&Boolean(active(id));
    const canWrite=()=>{
     if(config.diaryWrites!==true)return false;
     const peers=get().diaryPeers(slot.userId);
-    return !peers.length||(peers.length===1&&peerAllowed(peers[0]));
+    return peers.length===1&&peerAllowed(peers[0]);
    };
    try {
     if(diaryCalendar)return [200,{...diary.calendar(slot.userId,diaryCalendar[1],peerAllowed),writable:canWrite()}];
@@ -211,11 +370,39 @@ function createApi({config,openStore,exchange,readPhoto,writePhoto,renamePhoto,d
     return err(error.status,error.message,error.status===409?'mini-diary-history':'mini-diary-invalid');
    }
   }
+  if(avatarRead||avatarWrite){
+   if(!config.profileEnabled||config.localBridge)return err(403,'小程序头像暂未开放','mini-profile-disabled');
+   if(avatarRead){
+    const descriptor=avatarInfo?.(slot.userId);
+    if(!descriptor||typeof readAvatar!=='function')return err(404,'未设置头像','mini-profile-avatar-missing');
+    const file=await readAvatar(descriptor);
+    if(!live())return auth();
+    if(file?.busy)return limited();
+    if(!file||avatarInfo(slot.userId)?.id!==descriptor.id)return err(404,'没有可用的头像','mini-profile-avatar-missing');
+    return [200,file,'photo'];
+   }
+   if(!config.avatarWrites||typeof writeAvatar!=='function')return err(403,'小程序头像暂为只读','mini-profile-readonly');
+   const mime=headers['content-type'];
+   if(!supportedMime(mime)||typeof bytes!=='function')return err(415,'请选择 JPG、PNG、WebP 或 GIF 图片','mini-profile-avatar-format');
+   if(slot.avatarUploading)return limited();
+   const now=clock();if(slot.avatarNext>now)return limited();
+   slot.avatarNext=now+3000;slot.avatarUploading=true;
+   try{
+    const value=await bytes();
+    if(!live())return auth();
+    if(!Buffer.isBuffer(value)||value.length>MAX_PHOTO_BYTES||!writeAvatar(slot.userId,value,mime))
+     return err(400,'头像格式或内容不正确','mini-profile-avatar-format');
+    return [200,{ok:true}];
+   }finally{slot.avatarUploading=false;}
+  }
   if(profileRead||profileWrite){
    if(!config.profileEnabled)return err(403,'小程序个人资料尚未开放','mini-profile-disabled');
    const writable=config.profileWrites===true&&typeof updateProfile==='function';
    const genderValue=value=>['male','female'].includes(value)?value:null;
-   const view=(row,pair)=>({displayName:row.displayName,publicId:row.publicId,gender:genderValue(row.gender),writable,genderEditable:writable&&!pair});
+   const view=(row,pair)=>({displayName:row.displayName,publicId:row.publicId,gender:genderValue(row.gender),writable,genderEditable:writable&&!pair,...(
+     config.localBridge||typeof avatarInfo!=='function'?{}:{wechatBound:true,...(typeof avatarInfo==='function'?{
+       avatarMime:avatarInfo(slot.userId)?.mime||null,avatarWritable:config.avatarWrites===true&&typeof writeAvatar==='function'
+     }:{})})});
    if(profileRead)return [200,view({...u,gender:get().selfGender(slot.userId)},get().travelPairs(slot.userId).length!==0)];
    if(!writable)return err(403,'小程序个人资料暂为只读','mini-profile-readonly');
    if(!validJSON(headers))return err(415,'请用 JSON 提交个人资料','mini-json');

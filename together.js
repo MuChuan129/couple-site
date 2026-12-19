@@ -1,6 +1,6 @@
 'use strict';
 const { randomUUID } = require('node:crypto');
-const { initializeAccountIds } = require('./account-ids');
+const { initializeAccountIds, validPublicId } = require('./account-ids');
 const DAY = 86400000;
 const {setupActivity}=require('./presence-activity');
 const MOOD_VALUES = new Set(['happy','calm','down','ward','miss','rest','study','meeting','game','slack','late','idle','busy','meal','hero','tired','stomach','sleepy','headache','custom']);
@@ -10,6 +10,9 @@ const POKE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 
 function check(condition, message, status = 400) {
   if (!condition) throw Object.assign(new Error(message), {status});
+}
+function pairProblem(code,message,status=409){
+  return Object.assign(new Error(message),{status,code});
 }
 function field(value, max, optional = false) {
   check(typeof value === 'string' && value.trim().length <= max && (optional || value.trim()), '请检查填写的内容和长度');
@@ -137,6 +140,34 @@ module.exports = function createTogether(db, transaction, {clock=Date.now,autoPr
       DELETE FROM pair_pokes WHERE pair IN (SELECT id FROM pairs WHERE a=NEW.id OR b=NEW.id);
     END;
   `);
+  // Capture only the already-existing household generation. A later invitation, even
+  // between the same two account IDs, must never inherit the old unscoped tables.
+  transaction(()=>{
+    db.exec(`CREATE TABLE IF NOT EXISTS household_pair_at_upgrade (
+      singleton INTEGER PRIMARY KEY CHECK(singleton=1), generation TEXT, first_user TEXT, second_user TEXT
+    );
+    CREATE TRIGGER IF NOT EXISTS pairs_one_membership_insert BEFORE INSERT ON pairs
+      WHEN EXISTS (SELECT 1 FROM pairs WHERE a IN (NEW.a,NEW.b) OR b IN (NEW.a,NEW.b))
+      BEGIN SELECT RAISE(ABORT,'Pair membership already exists'); END;
+    CREATE TRIGGER IF NOT EXISTS cancel_ineligible_pair_requests AFTER UPDATE OF gender,active ON users
+      WHEN NEW.gender IS NOT OLD.gender OR NEW.active<>OLD.active
+      BEGIN DELETE FROM pair_requests WHERE sender=NEW.id OR recipient=NEW.id; END;
+    CREATE TRIGGER IF NOT EXISTS pairs_immutable_membership BEFORE UPDATE OF id,a,b ON pairs
+      WHEN OLD.id<>NEW.id OR OLD.a<>NEW.a OR OLD.b<>NEW.b
+      BEGIN SELECT RAISE(ABORT,'Pair membership is immutable'); END;`);
+    if(!db.prepare('SELECT 1 FROM household_pair_at_upgrade WHERE singleton=1').get()){
+      const candidates=db.prepare(`SELECT p.id,p.a,p.b FROM pairs p
+        JOIN public_account_ids x ON x.owner=p.a AND x.retired=0
+        JOIN public_account_ids y ON y.owner=p.b AND y.retired=0
+        JOIN users ua ON ua.id=p.a AND ua.active=1 AND ua.mini_account_only=0
+        JOIN users ub ON ub.id=p.b AND ub.active=1 AND ub.mini_account_only=0
+        WHERE ua.gender IN ('male','female') AND ub.gender IN ('male','female') AND ua.gender<>ub.gender
+        AND x.code IN (520,521) AND y.code IN (520,521) AND x.code<>y.code
+        AND (SELECT count(*) FROM pairs q WHERE q.a IN (p.a,p.b) OR q.b IN (p.a,p.b))=1`).all();
+      const row=candidates.length===1?candidates[0]:null;
+      db.prepare('INSERT INTO household_pair_at_upgrade VALUES(1,?,?,?)').run(row?.id??null,row?.a??null,row?.b??null);
+    }
+  });
   let activity;transaction(()=>{activity=setupActivity(db);});
   const syntheticSlots=new Map();
   initializeMoodStorage(db,transaction);
@@ -150,6 +181,60 @@ module.exports = function createTogether(db, transaction, {clock=Date.now,autoPr
   const consent = (pair,id) => get('SELECT periods,presence,activity FROM pair_consent WHERE pair=? AND owner=?',pair,id) || {};
   const sign = id => get('SELECT sign FROM signs WHERE owner=?',id)?.sign ?? null;
   const periods = owner => all('SELECT id,start,end,note FROM period_log WHERE owner=? ORDER BY start DESC',owner);
+  function pairAccess(me) {
+    const row=get(`SELECT p.id, CASE WHEN h.generation IS NULL THEN 'shared' ELSE 'legacy' END AS kind
+      FROM pairs p JOIN users u ON u.id=? AND u.active=1
+      JOIN users v ON v.id=CASE WHEN p.a=u.id THEN p.b ELSE p.a END AND v.active=1
+      JOIN public_account_ids x ON x.owner=u.id AND x.retired=0
+      JOIN public_account_ids y ON y.owner=v.id AND y.retired=0
+      LEFT JOIN household_pair_at_upgrade h ON h.generation=p.id AND h.first_user=p.a AND h.second_user=p.b
+        AND x.code IN (520,521) AND y.code IN (520,521) AND u.mini_account_only=0 AND v.mini_account_only=0
+      WHERE (p.a=u.id OR p.b=u.id) AND u.gender IN ('male','female') AND v.gender IN ('male','female')
+        AND u.gender<>v.gender AND (SELECT count(*) FROM pairs q WHERE q.a IN (p.a,p.b) OR q.b IN (p.a,p.b))=1`,me);
+    return row?{paired:true,pairId:row.id,kind:row.kind}:{paired:false,pairId:null,kind:'locked'};
+  }
+  function inviteScoped(me,body,actor){
+    if(!validPublicId(actor.publicId))
+      throw pairProblem('pair-profile-required','请先完善个人资料，取得自己的三位 ID。');
+    if(body.publicId===actor.publicId)
+      throw pairProblem('pair-self','不能邀请自己，请填写对方的三位 ID。');
+    const gender=genderFor(me);
+    if(!confirmed(gender))
+      throw pairProblem('pair-own-gender-required','请先在个人资料里填写自己的性别。');
+    if(pairFor(me))
+      throw pairProblem('pair-already-linked','你已配对，请先处理当前关系。');
+    check(body.pairId===null,'与另一半的关联已变化，请刷新后重试',409);
+    // Match the pre-existing visibility test for one's outgoing request. Do
+    // not reinterpret it using the other account's private pairing criteria.
+    const prior=get('SELECT recipient FROM pair_requests WHERE sender=?',me);
+    if(prior&&identity(prior.recipient)?.publicId)
+      throw pairProblem('pair-own-pending','你已经发出邀请，请等待对方确认，或先撤回。');
+
+    // Do not expose why an arbitrary public ID is ineligible. The whole
+    // eligibility predicate is applied before a target is returned.
+    const target=get(`SELECT u.id FROM public_account_ids p JOIN users u ON u.id=p.owner
+      WHERE p.code=? AND p.retired=0 AND u.active=1 AND u.id<>?
+        AND u.gender IN ('male','female') AND u.gender<>?
+        AND NOT EXISTS(SELECT 1 FROM pairs q WHERE q.a=u.id OR q.b=u.id)`,
+      body.publicId,me,gender);
+    if(!target)
+      throw pairProblem('pair-target-unavailable','找不到可配对的用户，请核对三位 ID 和双方配对条件。');
+    // A leftover request already invisible to its sender does not block them.
+    run('INSERT OR REPLACE INTO pair_requests(sender,recipient) VALUES(?,?)',me,target.id);
+  }
+  function pairingStatus(me) {
+    const self=identity(me);
+    check(self,'请先登录',401);
+    const access=pairAccess(me),link=pairFor(me);
+    const member=id=>{const u=id&&identity(id);return u&&u.publicId?{publicId:u.publicId,displayName:u.name}:null;};
+    const requests=all('SELECT sender FROM pair_requests WHERE recipient=? ORDER BY sender',me);
+    return {...access,me:{publicId:self.publicId,displayName:self.name,gender:genderFor(me)},
+      partner:access.paired?member(link.a===me?link.b:link.a):null,
+      outgoing:link?null:member(get('SELECT recipient FROM pair_requests WHERE sender=?',me)?.recipient),
+      incoming:link?[]:requests.map(x=>member(x.sender)).filter(Boolean),
+      // An inactive/ineligible pre-existing link can be explicitly released, not used for content.
+      unlinkPairId:link?.id??null};
+  }
   function context(me) {
     const link = pairFor(me);
     const other = link ? (link.a === me ? link.b : link.a) : null;
@@ -224,6 +309,7 @@ module.exports = function createTogether(db, transaction, {clock=Date.now,autoPr
     const requirePeriodOwner = () => check(gender==='female','只有已声明为女的账号可以管理自己的经期记录',403);
     switch (body.action) {
       case 'invite': {
+        check(current.actor?.active && accountIds.get(me),'请先完善个人资料',409);
         const target=accountIds.resolve(body.publicId);
         check(!pair && confirmed(gender) && target && target.active && target.id!==me && !pairFor(target.id) &&
           confirmed(target.gender) && target.gender!==gender,'无法发送邀请，请核对对方 ID 或配对状态',409);
@@ -362,25 +448,95 @@ module.exports = function createTogether(db, transaction, {clock=Date.now,autoPr
   }
   const service=(me,body,view,slot)=>{
     const now = clock();
-    let received;
+    let received,state;
+    // Generic household snapshots contain owner-scoped history and older tables.
+    // Never serve them to a new generation, including immediately after unlink.
+    const legacy=()=>pairAccess(me).kind==='legacy';
+    if(!legacy()){
+      if(body!==undefined)throw Object.assign(new Error('请从配对入口操作'),{status:403,code:'pair-required'});
+      return service.pairingStatus(me);
+    }
     if (body?.action==='invite') accountIds.takeInviteAttempt(me,now);
     if (body?.action==='pulse'&&!slot){
       if(!syntheticSlots.has(me))syntheticSlots.set(me,{});
       slot=syntheticSlots.get(me);
     }
     if(view==='presence')activity.prune(now);
-    if (body !== undefined) transaction(() => { received=mutate(me,body,now,slot); });
-    const state=snapshot(me,now,view);
+    transaction(()=>{
+      check(legacy(),'配对已变化，请刷新',409);
+      if(body!==undefined)received=mutate(me,body,now,slot);
+      state=legacy()?snapshot(me,now,view):pairingStatus(me);
+    });
     if(body?.action==='takePoke') state.receivedPoke=received ?? null;
     return state;
   };
+  service.pairAccess=pairAccess;
+  service.pairingStatus=(me,valid)=>{
+    let state;
+    transaction(()=>{
+      check(!valid||valid(),'登录已失效',401);
+      state=pairingStatus(me);
+    });
+    return state;
+  };
+  service.pairingAction=(me,body,valid)=>{
+    check(typeof valid==='function'&&valid()&&identity(me),'登录已失效',401);
+    check(body&&['invite','accept','decline','cancel','unlink'].includes(body.action),'不支持的邀请操作');
+    // Only the public numeric ID is accepted here; never resolve a submitted nickname.
+    if(['invite','accept','decline'].includes(body.action)&&!validPublicId(body.publicId))
+      throw pairProblem('pair-id-invalid','请输入 100–999 的三位 ID。',400);
+    if(body.action==='invite'){
+      try{accountIds.takeInviteAttempt(me,clock());}
+      catch(error){
+        if(error?.status!==429)throw error;
+        throw pairProblem('pair-invite-rate-limit','邀请次数过多，请稍后再试。',429);
+      }
+    }
+    let state;
+    transaction(()=>{
+      const actor=identity(me);
+      check(valid()&&actor,'登录已失效',401);
+      if(body.action==='invite')inviteScoped(me,body,actor);
+      else{
+        try{mutate(me,{action:body.action,pair:body.pairId,publicId:body.publicId},clock());}
+        catch(error){
+          if(!['accept','decline'].includes(body.action)||error?.status!==409)throw error;
+          throw pairProblem('pair-invitation-unavailable','邀请已失效或无法处理，请刷新后重试。');
+        }
+      }
+      state=pairingStatus(me);
+    });
+    return state;
+  };
+  service.webOwnMood=(me,body,valid)=>{
+    check(typeof me==='string'&&me&&typeof valid==='function','登录已失效',401);
+    let now,item;
+    transaction(()=>{
+      check(valid()===true&&get('SELECT 1 FROM users WHERE id=? AND active=1 AND mini_account_only=1',me),'登录已失效',401);
+      now=clock();
+      if(body!==undefined){
+        check(body&&typeof body==='object'&&!Array.isArray(body)&&Object.hasOwn(body,'value'),
+          '只可修改本人的心情');
+        const keys=Object.keys(body);
+        check(body.value==='custom'
+          ?keys.length===2&&Object.hasOwn(body,'customText')&&typeof body.customText==='string'
+          :keys.length===1&&(body.value===null||typeof body.value==='string'),
+          '只可修改本人的心情');
+        // The caller cannot specify an owner, a pairing, a sharing flag or an expiry.
+        changeMood(me,body,now);
+      }
+      item=get('SELECT value,custom_text AS customText,expires_at AS expiresAt FROM current_moods WHERE owner=? AND expires_at>?',me,now);
+    });
+    return {value:item?.value??null,customText:item?.value==='custom'?item.customText:null,expiresAt:item?.expiresAt??null,serverNow:now};
+  };
   service.nativeOwnMood=(me,body)=>{
     const now=clock();
-    if(body!==undefined)transaction(()=>{
-      check(identity(me),'请先登录',401);
-      changeMood(me,body,now);
+    let item;
+    transaction(()=>{
+      check(pairAccess(me).kind==='legacy','请先进入当前有效的情侣空间',403);
+      if(body!==undefined)changeMood(me,body,now);
+      item=get('SELECT value,custom_text AS customText,expires_at AS expiresAt FROM current_moods WHERE owner=? AND expires_at>?',me,now);
     });
-    const item=get('SELECT value,custom_text AS customText,expires_at AS expiresAt FROM current_moods WHERE owner=? AND expires_at>?',me,now);
     return {value:item?.value??null,customText:item?.value==='custom'?item.customText:null,expiresAt:item?.expiresAt??null,serverNow:now};
   };
   service.recentNativeActivity=(me,scope,now,page=0)=>{

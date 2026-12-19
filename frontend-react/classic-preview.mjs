@@ -8,7 +8,7 @@ const ALBUM_ASSET = fileURLToPath(new URL('./dist-album-glass/album-glass.js', i
 const PREVIEW_RIBBON = '<style>.classic-preview-strip{position:fixed;z-index:15;inset:auto 8px 8px auto;display:flex;gap:.55rem;align-items:center;padding:.32rem .6rem;border:1px solid #d8cbb7;border-radius:8px;color:#394745;background:#fbf7eb;font:12px/1.25 system-ui,sans-serif}.classic-preview-strip a{color:#28554c;text-underline-offset:2px;padding:.3em 0}.classic-preview-strip a:focus-visible{outline:2px solid #28554c;outline-offset:1px}</style>';
 const ALBUM_FULL_ASSET = fileURLToPath(new URL('./dist-album-glass-full/album-glass-full.js', import.meta.url));
 const ALBUM_FULL_CSS = fileURLToPath(new URL('./src/album-full-button.css', import.meta.url));
-const NAV_ASSET = fileURLToPath(new URL('./dist-space-glass/space-glass.js', import.meta.url));
+const NAV_ASSET = fileURLToPath(new URL('./dist-space-glass/album-glass.js', import.meta.url));
 const NAV_CSS = fileURLToPath(new URL('./src/space-nav-glass.css', import.meta.url));
 const LOGIN_CSS = fileURLToPath(new URL('./src/login-action-style.css', import.meta.url));
 const API = BASE + '/api';
@@ -103,6 +103,11 @@ export function classicPreview(legacyPublic) {
             try { return send(200, readFileSync(script ? ALBUM_FULL_ASSET : ALBUM_FULL_CSS), script ? 'text/javascript; charset=utf-8' : 'text/css; charset=utf-8'); }
             catch { return send(404, '完整按钮资源尚未生成。'); }
           }
+          if (['glass-extra-controls.js','glass-runtime.js','glass-sheet-presentation.js'].includes(file)) {
+            const fileUrl=new URL('./dist-space-glass/'+file,import.meta.url);
+            // The preview reserves album-glass.js for the standalone album.
+            return send(200,readFileSync(fileUrl,'utf8').replaceAll('"./album-glass.js"','"./space-glass.js"'),'text/javascript; charset=utf-8');
+          }
           if (file === 'space-glass.js' || file === 'space-nav-glass.css') {
             const script = file.endsWith('.js');
             try { return send(200, readFileSync(script ? NAV_ASSET : NAV_CSS), script ? 'text/javascript; charset=utf-8' : 'text/css; charset=utf-8'); }
@@ -137,7 +142,7 @@ export function classicPreview(legacyPublic) {
             (on ? '官方玻璃' : '原版效果') + '</span><a href="/classic-preview/?glass=' +
             (nav ? (on ? 'nav-off' : 'nav') + '#overview' : full ? (on ? 'album-full-off' : 'album-full') + '#memories' : album ? (on ? 'album-off' : 'album') + '#memories' : (on ? 'off' : 'on') + '#play') +
             '">' + (on ? '关闭玻璃层' : '查看官方玻璃') + '</a></aside>';
-          const script = (nav || login) ? '<script defer src="' + BASE + '/assets/space-glass.js"></script>' : !on ? '' : album ? '<script defer src="' + BASE + (full ? '/assets/album-glass-full.js' : '/assets/album-glass.js') + '"></script>' : '<script type="module" src="/src/native-glass-island.jsx"></script>';
+          const script = (nav || login) ? '<script type="module" src="' + BASE + '/assets/space-glass.js"></script>' : !on ? '' : album ? '<script defer src="' + BASE + (full ? '/assets/album-glass-full.js' : '/assets/album-glass.js') + '"></script>' : '<script type="module" src="/src/native-glass-island.jsx"></script>';
           html = html.replace('</body>', strip + script + '\n</body>');
           return send(200, html, 'text/html; charset=utf-8', { 'Content-Security-Policy': policy });
         } catch {

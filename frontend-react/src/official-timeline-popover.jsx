@@ -162,12 +162,12 @@ function TimelinePopover({form,notify}){
     };
   },[form]);
   function editorSurface(target){
-    return <GlassPopoverContent id="eventPopover" className="timeline-glass-surface" over="edge" side="top" align="end"
+    return <GlassPopoverContent id="eventPopover" className="timeline-glass-surface" data-ui-surface="glass-form" over="edge" side="top" align="end"
       sideOffset={-44} collisionPadding={12} initialFocus="#eventTitleNew" anchor={target||undefined}
       finalFocus={target||"#addEvent"}>
       <div className="timeline-glass-heading">
         <GlassPopoverTitle>{target?'\u7f16\u8f91\u7eaa\u5ff5\u65e5':'\u6dfb\u52a0\u7eaa\u5ff5\u65e5'}</GlassPopoverTitle>
-        <GlassPopoverClose type="button" data-event-popover-close="" className="timeline-glass-close" aria-label="\u5173\u95ed\u7eaa\u5ff5\u65e5\u8868\u5355">
+        <GlassPopoverClose type="button" data-event-popover-close="" className="timeline-glass-close" data-ui-button="icon" aria-label="\u5173\u95ed\u7eaa\u5ff5\u65e5\u8868\u5355">
           {symbol('x')}
         </GlassPopoverClose>
       </div>
@@ -177,7 +177,7 @@ function TimelinePopover({form,notify}){
   // Keep the original Add lens mounted and independently closed while editing.
   return <>
     <GlassPopover modal from="top" open={open&&!editTarget} onOpenChange={change} onOpenChangeComplete={isOpen=>{if(!isOpen)closeDone(false)}}>
-      <GlassPopoverTrigger id="addEvent" type="button" className="space-button primary timeline-glass-trigger" data-event-popover-trigger="">
+      <GlassPopoverTrigger id="addEvent" type="button" className="space-button primary timeline-glass-trigger" data-ui-button="primary" data-event-popover-trigger="">
         {symbol('plus')}{'\u6dfb\u52a0\u7eaa\u5ff5\u65e5'}
       </GlassPopoverTrigger>
       {!editTarget&&editorSurface(null)}

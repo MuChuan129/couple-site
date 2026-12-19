@@ -419,11 +419,11 @@ const HERO_HEART_A_SPRITE = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAUEAA
 /* Shared confirmation for the private space and its admin. User copy is text, never markup. */
 (() => {
   'use strict';
-  let dialog, title, copy, error, status, cancel, accept, current=null;
+  let dialog, title, copy, error, status, cancel, accept, acceptLabel, current=null;
   function build() {
     if(dialog)return;
     dialog=document.createElement('dialog');
-    dialog.id='siteConfirmDialog';dialog.className='site-confirm';
+    dialog.id='siteConfirmDialog';dialog.className='site-confirm';dialog.dataset.uiSurface='glass-form';
     dialog.setAttribute('aria-labelledby','siteConfirmTitle');
     dialog.setAttribute('aria-describedby','siteConfirmCopy');
     dialog.innerHTML=`
@@ -433,16 +433,16 @@ const HERO_HEART_A_SPRITE = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAUEAA
         </span>
         <div><h2 id="siteConfirmTitle"></h2><p id="siteConfirmCopy"></p></div>
       </div>
-      <p id="siteConfirmError" class="site-confirm-error" role="alert"></p>
+      <p id="siteConfirmError" class="site-confirm-error" data-ui-error role="alert"></p>
       <p id="siteConfirmStatus" role="status"></p>
       <div class="site-confirm-actions">
-        <button id="siteConfirmCancel" class="site-confirm-cancel" type="button" autofocus>取消</button>
-        <button id="siteConfirmAccept" class="site-confirm-accept" type="button"></button>
+        <button id="siteConfirmCancel" class="site-confirm-cancel" data-ui-button="secondary" type="button" autofocus>取消</button>
+        <button id="siteConfirmAccept" class="site-confirm-accept" data-ui-button="danger" type="button"><span data-confirm-action-label></span></button>
       </div>`;
     document.body.append(dialog);
     title=dialog.querySelector('#siteConfirmTitle');copy=dialog.querySelector('#siteConfirmCopy');
     error=dialog.querySelector('#siteConfirmError');status=dialog.querySelector('#siteConfirmStatus');
-    cancel=dialog.querySelector('#siteConfirmCancel');accept=dialog.querySelector('#siteConfirmAccept');
+    cancel=dialog.querySelector('#siteConfirmCancel');accept=dialog.querySelector('#siteConfirmAccept');acceptLabel=accept.querySelector('[data-confirm-action-label]');
     cancel.onclick=()=>{if(current&&!current.busy)dialog.close('cancel');};
     dialog.addEventListener('cancel',event=>{
       event.preventDefault();
@@ -480,11 +480,17 @@ const HERO_HEART_A_SPRITE = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAUEAA
       }
     };
   }
-  function open({title:headline,copy:body,accept:action,variant='danger',progress='正在处理…',trigger=document.activeElement,fallback,run}){
+  function open({title:headline,copy:body,accept:action,variant='danger',progress='正在处理…',trigger=document.activeElement,fallback,run,officialGlass=false}){
     if(current||typeof run!=='function')return Promise.resolve(false);
     build();
     dialog.dataset.variant=variant==='standard'?'standard':'danger';
-    title.textContent=headline;copy.textContent=body;accept.textContent=action;
+    const tone=dialog.dataset.variant==='standard'?'primary':'danger';
+    dialog.toggleAttribute('data-official-glass-confirm',officialGlass===true);
+    for(const [button,role] of [[cancel,'secondary'],[accept,tone]]){
+      if(officialGlass===true){delete button.dataset.uiButton;button.dataset.officialGlassButton=role;}
+      else{delete button.dataset.officialGlassButton;button.dataset.uiButton=role;}
+    }
+    title.textContent=headline;copy.textContent=body;acceptLabel.textContent=action;
     error.textContent='';status.textContent='';
     cancel.disabled=accept.disabled=false;accept.removeAttribute('aria-busy');accept.removeAttribute('aria-describedby');dialog.returnValue='';
     return new Promise(resolve=>{

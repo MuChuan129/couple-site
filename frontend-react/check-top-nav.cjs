@@ -82,7 +82,7 @@ async function setup(browser,config){
       'An asset or fixture failed: '+JSON.stringify(responses.filter(r=>r.status>=400)));
     for(const r of responses.filter(r=>r.path.endsWith('.css')&&r.status===200))assert.match(r.mime,/text\/css/);
     assert.equal(bundle?.status(),200,'Both comparisons serve the combined bundle to preserve the full existing album controls');
-    assert.equal(digest(await bundle.body()),digest(fs.readFileSync(path.join(__dirname,'dist-space-glass','space-glass.js'))),
+    assert.equal(digest(await bundle.body()),digest(fs.readFileSync(path.join(__dirname,'dist-space-glass','album-glass.js'))),
       'The browser must run the exact local shared official-lens/button build');
     const navCss=responses.find(r=>r.path===base+'assets/space-nav-glass.css');
     if(config.off)assert.equal(navCss,undefined,'The unstyled comparison does not load the navigation style');

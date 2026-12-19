@@ -1,4 +1,4 @@
-import {useLayoutEffect,useState} from 'react';
+import {useLayoutEffect,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {flushSync} from 'react-dom';
 import {GlassMenu,GlassMenuTrigger,GlassMenuContent,GlassMenuItem} from './vendor/liquid-glass/glass-menu';
@@ -16,8 +16,31 @@ function guardEarlyActivation(event){
   event.preventDefault();event.stopPropagation();
 }
 
-function SessionMenu({admin,logout,share}){
+const MENU_PADDING=5;
+const MENU_ROW_HEIGHT=40;
+const menuGeometry=Object.freeze({
+  '--session-menu-padding':MENU_PADDING+'px',
+  '--session-menu-row-height':MENU_ROW_HEIGHT+'px',
+});
+
+function SessionMenu({admin,logout,share,closedHeight}){
   const [canManage,setCanManage]=useState(!admin.hidden);
+  const triggerRef=useRef(null);
+  const [triggerHeight,setTriggerHeight]=useState(closedHeight);
+  useLayoutEffect(()=>{
+    const trigger=triggerRef.current;
+    if(!trigger)return;
+    const measure=()=>{
+      // The native border box ignores the brief swelling of the original GlassMenu.
+      const height=trigger.offsetHeight;
+      if(height)setTriggerHeight(height);
+    };
+    measure();
+    const sizing=typeof ResizeObserver==='function'?new ResizeObserver(measure):null;
+    sizing?.observe(trigger,{box:'border-box'});
+    window.addEventListener('resize',measure);
+    return ()=>{sizing?.disconnect();window.removeEventListener('resize',measure);};
+  },[]);
   useLayoutEffect(()=>{
     const update=()=>setCanManage(!admin.hidden);
     const watch=new MutationObserver(update);
@@ -25,9 +48,12 @@ function SessionMenu({admin,logout,share}){
     update();
     return ()=>watch.disconnect();
   },[admin]);
+  // The center of the nearest row meets the ellipsis center. The SDK owns edge
+  // collision; the original GlassMenu still grows from the real trigger.
+  const sideOffset=-(triggerHeight/2+MENU_PADDING+MENU_ROW_HEIGHT/2);
   return <GlassMenu>
-    <GlassMenuTrigger className="space-session-trigger" aria-label="更多操作"><DotIcon/></GlassMenuTrigger>
-    <GlassMenuContent className="space-session-menu" data-session-guard="" align="end" sideOffset={7}
+    <GlassMenuTrigger ref={triggerRef} className="space-session-trigger" aria-label="更多操作"><DotIcon/></GlassMenuTrigger>
+    <GlassMenuContent className="space-session-menu" data-session-guard="" align="center" sideOffset={sideOffset} style={menuGeometry}
       onClickCapture={guardEarlyActivation} onKeyDownCapture={guardEarlyActivation}>
       {canManage && <GlassMenuItem className="space-session-menu-row" data-glass-item="" onSelect={()=>{if(!admin.hidden)admin.click()}}><RowIcon name="admin"/>后台</GlassMenuItem>}
       <GlassMenuItem className="space-session-menu-row" data-glass-item="" onSelect={()=>share.click()}><RowIcon name="upper"/>分享网址</GlassMenuItem>
@@ -59,7 +85,8 @@ export function mountOfficialSessionMenu(){
     if(!enabled()||root||fallback.open||fallback.contains(document.activeElement))return;
     try{
       root=createRoot(slot,{onUncaughtError:()=>queueMicrotask(native)});
-      flushSync(()=>root.render(<SessionMenu admin={admin} logout={logout} share={share}/>));
+      const closedHeight=fallback.querySelector('summary')?.offsetHeight||0;
+      flushSync(()=>root.render(<SessionMenu admin={admin} logout={logout} share={share} closedHeight={closedHeight}/>));
       if(!slot.querySelector('button'))throw Error('The menu trigger is unavailable');
       slot.hidden=false;fallback.hidden=true;
     }catch{native();}

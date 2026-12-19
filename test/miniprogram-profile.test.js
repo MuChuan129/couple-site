@@ -59,13 +59,13 @@ test('reads and writes default closed separately; an account token cannot reach 
  assert.equal((await locked.call('profile/avatar',{token:b})).status,404);
  assert.equal((await locked.call('web-bind',{method:'POST',web:'z',data:{}})).status,403);
  const publicData=await locked.call('profile',{token:b});
- assert.deepEqual(publicData.body,{displayName:'合成乙',publicId:520,gender:'female',writable:false,genderEditable:false});
+ assert.deepEqual(publicData.body,{displayName:'合成乙',publicId:520,gender:'female',writable:false,genderEditable:false,wechatBound:true,avatarMime:null,avatarWritable:false});
  assert.match(publicData.headers['Cache-Control'],/private, no-store/);
  assert.equal((await locked.save(b,{displayName:'写不能通过'})).body.code,'mini-profile-readonly');
 });
 test('write uses exact own profile and canonical fields; paused and active pairs cannot be changed or have consent affected',async t=>{
  const f=await setup(t,{write:true}),a=await f.bind('a'),b=await f.bind('b');
- assert.deepEqual((await f.call('profile',{token:a})).body,{displayName:'合成甲',publicId:521,gender:'female',writable:true,genderEditable:true});
+ assert.deepEqual((await f.call('profile',{token:a})).body,{displayName:'合成甲',publicId:521,gender:'female',writable:true,genderEditable:true,wechatBound:true,avatarMime:null,avatarWritable:false});
  for(const [key,value]of [['username','new'],['newPassword','x'],['currentPassword','x'],['publicId',520],['role','admin'],['avatarUrl','secret'],['id','b'],['mood','happy'],['paired',false]]){
   assert.equal((await f.save(a,{displayName:'不能部分更新',[key]:value})).body.code,'mini-profile-invalid');
  }
@@ -80,7 +80,7 @@ test('write uses exact own profile and canonical fields; paused and active pairs
  assert.equal((await f.save(a,{displayName:'超频不能部分写'})).status,429);
  f.advance(60_001);
  const renamed=await f.save(a,{displayName:'  本人昵称  '});
- assert.deepEqual(renamed.body,{displayName:'本人昵称',publicId:521,gender:'female',writable:true,genderEditable:false});
+ assert.deepEqual(renamed.body,{displayName:'本人昵称',publicId:521,gender:'female',writable:true,genderEditable:false,wechatBound:true,avatarMime:null,avatarWritable:false});
  const web=await f.request('/api/profile',{web:'a'});
  assert.equal(web.body.displayName,'本人昵称');assert.equal(web.body.username,'lyz');assert.equal(web.body.publicId,521);
  assert.equal((await f.call('profile',{token:b})).body.displayName,'合成乙');

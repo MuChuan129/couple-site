@@ -36,3 +36,8 @@
 - 合成回归：`node frontend-react/check-glass-system.cjs`；原厂边界 `node frontend-react/check-glass-boundaries.cjs --graph --browser`；已监听的 3010 静态核验 `node frontend-react/check-glass-system.cjs --live`。另外可运行 `node frontend-react/check-play-glass-buttons.cjs --live` 与 `node frontend-react/check-admin-glass-cards.cjs --live` 检测真实静态包的官方局部组件。后台文档在浏览器合成，所有测试均不读取真实账号或媒体。
 
 - 本轮静态变体使用 `data-ui-button="primary|secondary|icon|danger"`、`data-ui-field`、`data-ui-error`；后台保留自身最终一层静态材质与原生弹窗（包括转盘编辑器）。日记本和出行清单入口沿用四卡布局，但清单 A4 纸面、日记页面、游戏盘面不是通用按钮，不为它们增加 WebGL。测试说明：`node frontend-react/check-shared-controls.cjs` 使用独立合成页面验证，绝不访问实际成员、留言、图片或数据库。
+
+## 新页面复用入口
+
+- 原生按钮、字段、错误和玻璃表面使用 `data-ui-button`（primary/secondary/icon/danger）、`data-ui-field`、`data-ui-error`、`data-ui-surface="glass-form"`；样式只在 `src/glass-system.css` 维护。`/register` 的 `#registrationGlassStyles` 用 `--register-inline` 重新生成，继续遵守只许内联样式的现有 CSP。
+- 纪念日继续用原厂 `GlassPopover` 和原表单，`SpaceConfirm` 与它共用表面/按钮，不共用提交逻辑。通知继续用原厂 `GlassToaster` / `GlassToast`，详情和可执行操作由业务选择，未提供操作不画按钮；`gather={false}`。

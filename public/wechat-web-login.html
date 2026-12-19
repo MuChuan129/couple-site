@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>用小程序登录网页</title><style>
+body{margin:32px auto;padding:0 20px;max-width:28em;background:#fcf8f6;color:#392830;font:16px/1.65 system-ui}button,input{box-sizing:border-box;padding:.65em;font:inherit}input{width:100%}button{margin:.6em 0}output{display:block;font:600 1.1em/2 monospace;user-select:all;overflow-wrap:anywhere}
+</style></head><body><main>
+<a href="/">返回账号登录</a><h1>用小程序登录网页</h1><p>只在你本人打开的浏览器和小程序之间使用。不要使用别人发来的网页码，也不要把确认码发给别人。</p>
+<button id="start" type="button">生成网页码</button>
+<div id="step" hidden><p>在已登录的小程序首页点「授权网页登录」，输入下面的网页码，再把小程序显示的确认码填在这里。网页码两分钟有效。</p>
+<output id="code" aria-label="网页码"></output><form id="confirm"><label for="proof">小程序确认码（区分大小写）</label><input id="proof" type="text" minlength="12" maxlength="12" required autocomplete="off" autocapitalize="none" spellcheck="false"><button id="finish">登录此浏览器</button></form></div>
+<p id="status" role="status" aria-live="polite"></p></main>
+<script nonce="%%NONCE%%">
+const start=document.querySelector('#start'),step=document.querySelector('#step'),proof=document.querySelector('#proof'),code=document.querySelector('#code'),finish=document.querySelector('#finish'),status=document.querySelector('#status');
+let busy=false;
+async function send(action,data){
+ const r=await fetch('/api/wechat-web-login/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),cache:'no-store'});
+ const p=await r.json();if(!r.ok)throw Error(p.error||'暂不可用');return p;
+}
+start.onclick=async()=>{if(busy)return;busy=true;start.disabled=true;step.hidden=true;code.textContent='';proof.value='';status.textContent='';try{code.textContent=(await send('start',{})).code;step.hidden=false;proof.focus();}catch(e){status.textContent=e.message;}finally{busy=false;start.disabled=false;}};
+document.querySelector('#confirm').onsubmit=async e=>{e.preventDefault();if(busy||step.hidden)return;busy=true;start.disabled=true;finish.disabled=true;status.textContent='';const value=proof.value.trim();proof.value='';try{await send('finish',{code:code.textContent,proof:value});try{const c=new BroadcastChannel('couple-account-session');c.postMessage('changed');c.close();}catch{}location.replace('/');}catch(e){status.textContent=e.message;proof.focus();}finally{busy=false;start.disabled=false;finish.disabled=false;}};
+</script></body></html>

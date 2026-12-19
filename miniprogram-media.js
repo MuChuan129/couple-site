@@ -53,7 +53,7 @@ function normalizePhotoName(value){
  if([...name].length>100||!/[\p{L}\p{N}\p{P}\p{S}]/u.test(name))return null;
  return name;
 }
-function readUpload(req) {
+function readUpload(req,maxBytes=MAX_PHOTO_BYTES) {
  return new Promise((resolve,reject)=>{
   let chunks=[],size=0,ended=false;
   const error=(status,message)=>Object.assign(new Error(message),{status});
@@ -62,7 +62,7 @@ function readUpload(req) {
    ended=true;chunks=[];reject(e);
   }
   const len=req.headers['content-length'];
-  if(len!==undefined&&(!/^(?:0|[1-9][0-9]*)$/.test(String(len))||Number(len)>MAX_PHOTO_BYTES)) {
+  if(len!==undefined&&(!/^(?:0|[1-9][0-9]*)$/.test(String(len))||Number(len)>maxBytes)) {
    req.resume();
    stop(error(413,'单张图片不能超过 6 MB'));
    return;
@@ -70,7 +70,7 @@ function readUpload(req) {
   req.on('data',chunk=>{
    if(ended)return;
    size+=chunk.length;
-   if(size>MAX_PHOTO_BYTES){stop(error(413,'单张图片不能超过 6 MB'));return;}
+   if(size>maxBytes){stop(error(413,'图片超过该入口大小限制'));return;}
    chunks.push(chunk);
   });
   req.once('end',()=>{

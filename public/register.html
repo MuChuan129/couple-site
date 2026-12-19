@@ -1,0 +1,535 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>新用户注册 · 小小的我们</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center;padding:clamp(12px,4vw,32px);background:radial-gradient(ellipse at 12% 5%,#f6e5ed,transparent 60%),#fff8f6;color:#4e2b3a;font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;line-height:1.5}
+[hidden]{display:none!important}
+main{width:min(100%,440px);padding:clamp(16px,5vw,28px);border:1px solid #edcad7;border-radius:22px;background:#fffafce8;box-shadow:0 12px 42px #70354a16;min-width:0}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+a{color:#763951}
+header a{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 10px;background:#fff1f7;border:1px solid #edd0dd;border-radius:12px;white-space:nowrap;text-decoration:none;font-size:14px;font-weight:700}
+header a:hover{background:#f9e4ec}
+header a[aria-disabled=true]{opacity:.65;cursor:wait}
+.brand{font-size:13px;color:#694959;font-weight:700}
+h1{margin:0;color:#572439;font-size:clamp(21px,6vw,28px);line-height:1.3}
+p{margin:8px 0 0;font-size:13px;line-height:1.55;overflow-wrap:anywhere}
+.register-fields{display:grid;gap:11px;margin-top:16px}
+.register-field{display:grid;gap:4px;min-width:0;font-size:14px;font-weight:650}
+#registerNameHelp,#registerInviteHelp{margin:0;font-size:12px;color:#6b5162}
+#registerForm .register-optional{color:#6b5162;font-size:12px;font-weight:450}
+#registerForm .register-gender{min-width:0;margin:0;padding:0;border:0}
+#registerForm .register-gender legend{padding:0;font-size:14px;font-weight:650}
+.register-gender-choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:4px}
+.register-gender-choices label{display:flex;align-items:center;gap:7px;min-height:44px;padding:7px 10px;border:1px solid #e5c4d3;border-radius:10px;background:#fffdfd}
+.register-gender-choices input[type=radio]{flex:none;width:1.05rem;min-height:0;height:1.05rem;margin:0;padding:0;accent-color:#853950}
+#registerEnterHome{display:flex;align-items:center;justify-content:center;min-height:44px;margin-top:14px;padding:8px 12px;border-radius:10px;background:#853950;color:#fff;text-decoration:none;font-size:14px;font-weight:700}
+input{width:100%;min-width:0;min-height:44px;padding:8px 10px;border:1px solid #e5c4d3;border-radius:10px;background:#fffdfd;color:inherit;font:inherit;font-size:16px}
+input::placeholder{color:#795d68;opacity:1}
+input[aria-invalid="true"],.register-gender[aria-invalid="true"] label{border-color:#a13f66}
+.register-field-error{margin:0;color:#8c214b;font-weight:650;font-size:.8125rem}
+.register-field-error:empty{display:none}
+.register-gender .register-field-error{margin-top:4px}
+#registerInlineAnnouncer,#registerError:empty{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0}
+@media(forced-colors:active){.register-field-error,#registerError{color:CanvasText}}
+button{display:block;width:100%;min-height:44px;margin-top:16px;padding:8px;border:1px solid #853950;border-radius:10px;background:#853950;color:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+button:disabled{opacity:.65;cursor:wait}
+:focus-visible{outline:2px solid #a93b67;outline-offset:3px}
+#registerError{color:#8c214b;font-weight:700}
+:is(#registerProgress,#registerAvailability,[data-account-altcha-status]):empty{display:none}
+</style>
+<style id="registrationGlassStyles">
+/* Shared, opt-in glass paint only. Layout, roles, DOM and data stay with each feature. */
+:where([data-glass-page]) {
+  --ui-glass-surface:rgb(255 254 249 / .62);
+  --ui-glass-edge:rgb(36 66 60 / .21);
+  --ui-glass-ink:#1c3a41;
+  --ui-glass-focus:#276168;
+  --ui-glass-pill:999px;
+  --ui-glass-selected:#dceae3;
+  --ui-glass-hover:rgb(255 254 249 / .82);
+  --ui-glass-sheet:#fffdf6;
+  --ui-glass-deep-edge:rgb(36 66 60 / .32);
+  --ui-glass-muted:#536661;
+  --ui-glass-danger:#863b3b;
+  --ui-glass-danger-bg:#f8e7e2;
+  --ui-glass-rim:inset 0 1px 0 rgb(255 255 255 / .56);
+}
+:where([data-glass-page]):where([data-glass-theme=dark],[data-mood-tone=dark]),
+:where([data-glass-theme=dark],[data-mood-tone=dark]) :where([data-glass-page]) {
+  --ui-glass-surface:rgb(255 255 255 / .074);
+  --ui-glass-edge:rgb(255 252 239 / .29);
+  --ui-glass-ink:#f8f5ef;
+  --ui-glass-focus:#fff1bc;
+  --ui-glass-selected:#455368;
+  --ui-glass-hover:rgb(255 255 255 / .12);
+  --ui-glass-sheet:#293740;
+  --ui-glass-deep-edge:rgb(255 252 239 / .40);
+  --ui-glass-muted:#d7e0dd;
+  --ui-glass-danger:#ffece7;
+  --ui-glass-danger-bg:#673f46;
+  --ui-glass-rim:inset 0 1px 0 rgb(255 255 255 / .13);
+}
+
+/* Shared site optics: native controls, fixed local colors, never a live backdrop. */
+:where([data-glass-page],[data-glass-page] dialog,[data-glass-page] .identity-panel) {
+  --couple-rim:rgb(255 255 255 / .64);--couple-shade:rgb(42 76 67 / .06);--couple-edge:rgb(49 78 74 / .26);
+  --couple-focus:#306365;--couple-sheet:#fffcf4;--couple-tint:rgb(255 253 246 / .44);--couple-raised:#fffdf6;
+  --couple-card:linear-gradient(155deg,rgb(255 255 255 / .46),transparent 62%);--couple-ink:#203a40;
+  --couple-capsule:linear-gradient(163deg,var(--couple-rim) 0%,transparent 38%,var(--couple-shade) 100%);
+  --couple-selected:#dcebe3;--couple-danger:#893b43;--couple-danger-surface:#f9e9e6;
+}
+:where([data-glass-page]) :where([data-mood-tone=dark]) {
+  --couple-rim:rgb(255 255 255 / .087);--couple-shade:rgb(0 0 0 / .075);--couple-edge:rgb(255 250 244 / .28);
+  --couple-focus:#fff2ca;--couple-sheet:#2e3a46;--couple-tint:rgb(255 255 255 / .055);--couple-raised:#303d48;
+  --couple-card:linear-gradient(155deg,rgb(255 255 255 / .075),transparent 62%);--couple-ink:#fff8f1;
+  --couple-selected:#49566b;--couple-danger:#ffe5e5;--couple-danger-surface:#67464f;
+}
+
+/* Approved shared native control variants. */
+/* Explicit opt-in changes paint only; geometry, semantics and optical canvases stay with each feature. */
+:where([data-glass-page]) {
+  --control-rose-ink:#69374c;
+  --control-rose-focus:#8b4e68;
+  --control-rose-edge:#bc8ea1;
+  --control-rose-rule:rgb(155 83 113 / .25);
+  --control-rose-tint:rgb(252 233 241 / .49);
+  --control-rose-hover:rgb(245 217 230 / .70);
+  --control-rose-paper:rgb(255 249 251 / .72);
+  --control-rose-rim:rgb(255 255 255 / .81);
+  --control-rose-wash:linear-gradient(169deg,var(--control-rose-rim),transparent 54%,rgb(141 58 92 / .075));
+}
+[data-glass-page] [data-ui-surface=glass-form] {
+  --ui-form-radius:24px;
+  --ui-form-paper:rgb(255 249 251 / .96);
+  --ui-form-edge:var(--control-rose-edge);
+  --ui-form-ink:var(--control-rose-ink);
+  --ui-form-muted:#715363;
+  --ui-form-error:var(--couple-danger,#893b43);
+  --ui-form-focus:var(--control-rose-focus);
+  --ui-form-icon-hover:var(--control-rose-hover);
+  --ui-form-depth:inset 0 1px 0 var(--control-rose-rim),0 16px 48px rgb(71 35 54 / .19);
+  --ui-form-backdrop:rgb(47 28 42 / .61);
+}
+[data-glass-page] [data-ui-surface=glass-form][data-glass-tone=dark]:not([data-glass-off]) {
+  --ui-form-ink:#f9e9ef;
+  --ui-form-focus:#ffe1ea;
+  --ui-form-error:#ffddd7;
+  --ui-form-icon-hover:rgb(255 239 245 / .16);
+}
+@media not (forced-colors:active) {
+  [data-glass-page] [data-ui-surface=glass-form] {
+    border-radius:var(--ui-form-radius) !important;color:var(--ui-form-ink) !important;
+  }
+  /* Keep the real popover's paint on its own canvas. Use the same CSS glass fallback
+     for the native editor/confirmation dialogs and the popover with optics off. */
+  [data-glass-page] [data-ui-surface=glass-form]:is(:not([data-glass-popup]),[data-glass-off]) {
+    border:1px solid var(--ui-form-edge) !important;
+    background-color:var(--ui-form-paper) !important;background-image:var(--control-rose-wash) !important;
+    box-shadow:var(--ui-form-depth) !important;
+  }
+  [data-glass-page] dialog[data-ui-surface=glass-form]::backdrop {background-color:var(--ui-form-backdrop);}
+  [data-glass-page] :is(button,a,summary)[data-ui-button]:not([data-glass-ready]) {
+    --ui-action-ink:var(--control-rose-ink);
+    --ui-action-edge:var(--control-rose-edge);
+    --ui-action-surface:var(--control-rose-tint);
+    color:var(--ui-action-ink) !important;border:1px solid var(--ui-action-edge) !important;border-radius:var(--ui-glass-pill,999px);
+    background-color:var(--ui-action-surface) !important;background-image:var(--control-rose-wash) !important;
+    box-shadow:inset 0 1px 0 var(--control-rose-rim),0 3px 10px -8px var(--ui-action-ink) !important;
+  }
+  [data-glass-page] :is(button,a,summary)[data-ui-button=primary]:not([data-glass-ready]) {
+    --ui-action-surface:rgb(245 213 227 / .72);font-weight:650;
+  }
+  [data-glass-page] :is(button,a,summary)[data-ui-button=danger]:not([data-glass-ready]) {
+    --ui-action-surface:var(--couple-danger-surface,#f9e9e6);--ui-action-edge:#c58c94;--ui-action-ink:var(--couple-danger,#893b43);
+  }
+  [data-glass-page] :is(button,a,summary)[data-ui-button=icon]:not([data-glass-ready]) {
+    --ui-action-surface:transparent;--ui-action-ink:var(--ui-form-ink,var(--control-rose-ink));
+    border-color:transparent !important;background-image:none !important;box-shadow:none !important;
+  }
+  @media(hover:hover){
+    [data-glass-page] :is(button,a,summary)[data-ui-button]:not([data-glass-ready],:disabled,[aria-disabled=true]):hover {
+      background-color:var(--control-rose-hover) !important;
+    }
+    [data-glass-page] :is(button,a,summary)[data-ui-button=icon]:not([data-glass-ready],:disabled,[aria-disabled=true]):hover {
+      background-color:var(--ui-form-icon-hover,var(--control-rose-hover)) !important;
+    }
+  }
+  [data-glass-page] :is(:is(button,a,summary)[data-ui-button][aria-pressed=true],details[open] > summary[data-ui-button]):not([data-glass-ready]){
+    --ui-action-surface:#f2cedf;--ui-action-edge:#9f627d;box-shadow:inset 0 0 0 1px var(--ui-action-edge) !important;
+  }
+  [data-glass-page] :is(input:not([type=checkbox],[type=radio],[type=file],[type=range],[type=color],[type=hidden],[type=button],[type=submit],[type=reset],[type=image]),select,textarea)[data-ui-field]{
+    color:var(--control-rose-ink) !important;border-color:var(--control-rose-edge) !important;
+    background-color:var(--control-rose-paper) !important;background-image:linear-gradient(to bottom,#9e53720d,transparent 55%) !important;
+  }
+  [data-glass-page] [data-ui-field][aria-invalid=true]{border-color:var(--couple-danger,#893b43) !important;}
+  [data-glass-page] [data-ui-error]:not(:empty){color:var(--ui-form-error,var(--couple-danger,#893b43)) !important;font-size:.82rem;line-height:1.4;}
+  [data-glass-page=space] :is(#photoRenameError,#eventError)[data-ui-error]:not(:empty){
+    box-sizing:border-box;width:fit-content;max-width:100%;padding:.27rem .66rem;
+    border:1px solid #dfa4b3 !important;border-radius:.8rem;color:#572037 !important;background:rgb(255 242 246 / .92) !important;
+    box-shadow:inset 0 1px 0 #fff9,0 2px 5px #3c16260d !important;overflow-wrap:anywhere;
+  }
+  [data-glass-page] :is([data-ui-button],[data-ui-field]):focus-visible {
+    outline:2px solid var(--ui-form-focus,var(--control-rose-focus)) !important;outline-offset:2px !important;
+  }
+  [data-glass-page] [data-ui-button]:is(:disabled,[aria-disabled=true]){opacity:.59;cursor:not-allowed;}
+}
+@media(prefers-reduced-motion:reduce) {
+  [data-glass-page] :is([data-ui-button],[data-ui-field],[data-ui-surface=glass-form]){transition:none;animation:none;}
+}
+@media(forced-colors:active) {
+  [data-glass-page] [data-ui-surface=glass-form]{color:CanvasText !important;background:Canvas !important;border:1px solid CanvasText !important;box-shadow:none !important;}
+  [data-glass-page] [data-ui-button]{color:ButtonText !important;background:ButtonFace !important;border:1px solid ButtonText !important;box-shadow:none !important;}
+  [data-glass-page] :is([data-ui-button][aria-pressed=true],details[open] > summary[data-ui-button]){color:HighlightText !important;background:Highlight !important;border-color:Highlight !important;}
+  [data-glass-page] [data-ui-button]:is(:disabled,[aria-disabled=true]){color:GrayText !important;border-color:GrayText !important;}
+  [data-glass-page] :is([data-ui-button],[data-ui-field]):focus-visible{outline:2px solid Highlight !important;outline-offset:2px !important;}
+}
+
+/* Shared original clear glass: native host, renderer-owned optics. */
+:where([data-glass-page]) {
+  --ui-clear-bg:rgb(255 255 255 / .13);--ui-clear-hover:rgb(255 255 255 / .26);
+  --ui-clear-border:rgb(52 49 45 / .22);--ui-clear-hover-border:rgb(52 49 45 / .35);
+  --ui-clear-danger:#823849;--ui-clear-ink:#353631;--ui-clear-focus:#474843;--ui-clear-painted-ink:var(--ui-clear-ink);
+}
+:where([data-glass-theme=dark],[data-glass-theme=dark] [data-glass-page],[data-glass-page] [data-glass-theme=dark],
+  [data-glass-page] [data-ui-surface=glass-form][data-glass-tone=dark]:not([data-glass-off])) {
+  --ui-clear-bg:rgb(255 255 255 / .09);--ui-clear-hover:rgb(255 255 255 / .16);
+  --ui-clear-border:rgb(251 249 244 / .34);--ui-clear-hover-border:rgb(251 249 244 / .53);
+  --ui-clear-danger:#ffd6df;--ui-clear-ink:#fbf9f4;--ui-clear-focus:#fbf9f4;--ui-clear-painted-ink:#21221f;
+}
+[data-glass-page] :is(#app #memories #uploadPhoto,:is(#miniAccountOnly,#eventEditor,#users,#adminResetDialog,#registerForm,#passwordResetDialog,#siteConfirmDialog) button:is([data-official-glass-button],[data-personal-glass-button])) {
+  position:relative;isolation:isolate;display:inline-flex;flex:none;align-items:center;justify-content:center;box-sizing:border-box;
+  min-inline-size:var(--glass-press-min-inline,44px);min-block-size:var(--glass-press-min-block,44px);max-inline-size:100%;
+  border:1px solid var(--ui-clear-border);border-radius:var(--glass-press-radius,999px);
+  background:var(--ui-clear-bg);color:var(--ui-clear-ink);box-shadow:none;white-space:nowrap;
+}
+[data-glass-page] :is(#app #memories #uploadPhoto,:is(#miniAccountOnly,#eventEditor,#users,#adminResetDialog,#registerForm,#passwordResetDialog,#siteConfirmDialog) button:is([data-official-glass-button],[data-personal-glass-button])):focus-visible {outline:2px solid var(--ui-clear-focus);outline-offset:2px;}
+[data-glass-page] :is(#app #memories #uploadPhoto,:is(#miniAccountOnly,#eventEditor,#users,#adminResetDialog,#registerForm,#passwordResetDialog,#siteConfirmDialog) button:is([data-official-glass-button],[data-personal-glass-button]))[aria-busy=true] {cursor:progress;}
+[data-glass-page] :is(#app #memories #uploadPhoto,:is(#miniAccountOnly,#eventEditor,#users,#adminResetDialog,#registerForm,#passwordResetDialog,#siteConfirmDialog) button:is([data-official-glass-button],[data-personal-glass-button]))[data-glass-ready] {color:var(--ui-clear-painted-ink);}
+[data-glass-page] :is(#app #memories #uploadPhoto,:is(#miniAccountOnly,#eventEditor,#users,#adminResetDialog,#registerForm,#passwordResetDialog,#siteConfirmDialog) button:is([data-official-glass-button],[data-personal-glass-button])):is([data-personal-glass-mounted],[data-official-glass-mounted],[data-official-album-upload])[data-glass-ready]:enabled:active {transform:none;}
+[data-glass-page] :is(#app #memories #uploadPhoto,:is(#miniAccountOnly,#eventEditor,#users,#adminResetDialog,#registerForm,#passwordResetDialog,#siteConfirmDialog) button:is([data-official-glass-button],[data-personal-glass-button])):is([data-personal-glass-mounted],[data-official-glass-mounted],[data-official-album-upload]) > canvas[aria-hidden=true] {pointer-events:none;opacity:.64;}
+:where([data-glass-page]) :is(#miniAccountOnly,#eventEditor,#users,#adminResetDialog,#registerForm,#passwordResetDialog,#siteConfirmDialog) button:not(#uploadPhoto)[data-official-glass-button] {--glass-press-radius:14px;}
+body#admin-workbench #users .account-actions button[data-official-glass-button] {--glass-press-min-inline:0px;--glass-press-min-block:32px;--glass-press-radius:10px;}
+@media not (forced-colors:active) {
+  [data-glass-page] :is(#app #memories #uploadPhoto,:is(#miniAccountOnly,#eventEditor,#users,#adminResetDialog,#registerForm,#passwordResetDialog,#siteConfirmDialog) button:is([data-official-glass-button],[data-personal-glass-button]))[data-official-glass-button=primary] {font-weight:650;}
+  [data-glass-page] :is(#app #memories #uploadPhoto,:is(#miniAccountOnly,#eventEditor,#users,#adminResetDialog,#registerForm,#passwordResetDialog,#siteConfirmDialog) button:is([data-official-glass-button],[data-personal-glass-button]))[data-official-glass-button=danger]:enabled {border-color:rgb(149 53 73 / .5);color:var(--ui-clear-danger);}
+  [data-glass-page] :is(#app #memories #uploadPhoto,:is(#miniAccountOnly,#eventEditor,#users,#adminResetDialog,#registerForm,#passwordResetDialog,#siteConfirmDialog) button:is([data-official-glass-button],[data-personal-glass-button])):is(:disabled,[aria-disabled=true]) {opacity:.59;cursor:not-allowed;}
+  @media(hover:hover) {
+    [data-glass-page] :is(#app #memories #uploadPhoto,:is(#miniAccountOnly,#eventEditor,#users,#adminResetDialog,#registerForm,#passwordResetDialog,#siteConfirmDialog) button:is([data-official-glass-button],[data-personal-glass-button])):not([data-glass-ready],:disabled,[aria-disabled=true]):hover {border-color:var(--ui-clear-hover-border);background:var(--ui-clear-hover);}
+  }
+}
+@media (forced-colors:active) {
+  [data-glass-page] :is(#app #memories #uploadPhoto,:is(#miniAccountOnly,#eventEditor,#users,#adminResetDialog,#registerForm,#passwordResetDialog,#siteConfirmDialog) button:is([data-official-glass-button],[data-personal-glass-button])) {border-color:ButtonText !important;background:ButtonFace !important;color:ButtonText !important;box-shadow:none !important;}
+  [data-glass-page] :is(#app #memories #uploadPhoto,:is(#miniAccountOnly,#eventEditor,#users,#adminResetDialog,#registerForm,#passwordResetDialog,#siteConfirmDialog) button:is([data-official-glass-button],[data-personal-glass-button])):is(:disabled,[aria-disabled=true]) {border-color:GrayText !important;color:GrayText !important;}
+  [data-glass-page] :is(#app #memories #uploadPhoto,:is(#miniAccountOnly,#eventEditor,#users,#adminResetDialog,#registerForm,#passwordResetDialog,#siteConfirmDialog) button:is([data-official-glass-button],[data-personal-glass-button])):focus-visible {outline-color:Highlight !important;}
+  [data-glass-page] :is(#app #memories #uploadPhoto,:is(#miniAccountOnly,#eventEditor,#users,#adminResetDialog,#registerForm,#passwordResetDialog,#siteConfirmDialog) button:is([data-official-glass-button],[data-personal-glass-button])) > canvas[aria-hidden=true] {display:none;}
+}
+
+/* Reveal the genuine card face only after renderer readiness. */
+[data-glass-page=space] [data-official-glass-card-host]>[data-official-glass-card-face] {
+  position:absolute;inset:0;z-index:0;box-sizing:border-box;
+  border-radius:var(--personal-feature-radius,10px);opacity:0;pointer-events:none;
+}
+[data-glass-page=space] [data-official-glass-card-host]>[data-official-glass-card-face] :where(*) {pointer-events:none;}
+@media not (forced-colors:active) {
+  [data-glass-page=space] [data-official-glass-card-host][data-official-glass-card-mounted][data-official-glass-card-ready]>[data-official-glass-card-face] {opacity:1;}
+  [data-glass-page=space] [data-official-glass-card-host][data-official-glass-card-mounted][data-official-glass-card-ready]>button[data-official-glass-card] {
+    background:transparent !important;border-color:transparent !important;box-shadow:none !important;
+  }
+  [data-glass-page=space] [data-official-glass-card-host][data-official-glass-card-mounted][data-official-glass-card-ready]:has(>[data-official-glass-card-face][data-glass-tone=dark])>button[data-official-glass-card] {color:#f9f5f3;}
+  [data-glass-page=space] [data-official-glass-card-host][data-official-glass-card-mounted][data-official-glass-card-ready]:has(>[data-official-glass-card-face][data-glass-tone=dark])>button[data-official-glass-card] .personal-home-feature__copy>span {color:#e6d8de;}
+}
+@media (forced-colors:active) {
+  [data-glass-page=space] [data-official-glass-card-host]>[data-official-glass-card-face] {visibility:hidden;}
+}
+</style>
+</head>
+<body data-glass-page="register">
+<main id="registerPage" aria-labelledby="registerHeading">
+    <header><a href="/" id="registerBack" data-ui-button="secondary">‹ 返回登录</a><span class="brand">小小的我们</span></header>
+    <h1 id="registerHeading">新用户注册</h1>
+    <p id="registerIntro">请设置账号和暗号，以后可用它们登录。</p>
+    <p id="registerAvailability" role="status">正在确认注册是否开放…</p>
+    <a href="/" id="registerEnterHome" data-ui-button="primary" hidden>进入首页</a>
+    <noscript><p>安全注册需要启用 JavaScript。也可以返回登录使用现有账号。</p></noscript>
+    <form id="registerForm" method="post" aria-describedby="registerIntro" novalidate hidden>
+        <div class="register-fields">
+            <div class="register-field">
+                <label for="registerUsername">账号</label>
+                <input id="registerUsername" data-ui-field autocomplete="username" autocapitalize="none" spellcheck="false" aria-describedby="registerNameHelp" required>
+                <p id="registerUsernameError" data-ui-error class="register-field-error"></p>
+                <p id="registerNameHelp">3–6 个字符，可混合使用汉字、英文字母和数字。不限制开头，不可包含空格或符号。</p>
+            </div>
+            <div class="register-field">
+                <label for="registerDisplayName">昵称</label>
+                <input id="registerDisplayName" data-ui-field autocomplete="nickname" maxlength="32" required>
+                <p id="registerDisplayNameError" data-ui-error class="register-field-error"></p>
+            </div>
+            <div class="register-field">
+                <label for="registerPassword">暗号</label>
+                <input id="registerPassword" data-ui-field type="password" autocomplete="new-password" placeholder="6–12 个字符" required>
+                <p id="registerPasswordError" data-ui-error class="register-field-error"></p>
+            </div>
+            <div class="register-field">
+                <label for="registerConfirm">确认暗号</label>
+                <input id="registerConfirm" data-ui-field type="password" autocomplete="new-password" required>
+                <p id="registerConfirmError" data-ui-error class="register-field-error"></p>
+            </div>
+            <fieldset class="register-gender">
+                <legend>性别（必选）</legend>
+                <div class="register-gender-choices">
+                    <label for="registerGenderMale"><input id="registerGenderMale" type="radio" name="registrationGender" value="male" required>男</label>
+                    <label for="registerGenderFemale"><input id="registerGenderFemale" type="radio" name="registrationGender" value="female" required>女</label>
+                </div>
+                <p id="registerGenderError" data-ui-error class="register-field-error"></p>
+            </fieldset>
+            <div class="register-field">
+                <label for="registerInviteId">对方的三位个人 ID <span class="register-optional">（选填）</span></label>
+                <input id="registerInviteId" data-ui-field type="text" inputmode="numeric" pattern="[1-9][0-9]{2}" autocomplete="off" aria-describedby="registerInviteHelp" placeholder="可留空">
+                <p id="registerInviteIdError" data-ui-error class="register-field-error"></p>
+                <p id="registerInviteHelp">可以留空。填写后，注册时会发送站内邀请，只有对方接受后才完成配对。</p>
+            </div>
+        </div>
+        <div data-login-altcha-mount hidden inert aria-hidden="true"></div>
+        <p data-account-altcha-status role="status" aria-atomic="true"></p>
+        <p id="registerProgress" role="status"></p>
+        <p id="registerInlineAnnouncer" role="status" aria-atomic="true"></p>
+        <p id="registerError" data-ui-error role="alert" aria-atomic="true"></p>
+        <button id="registerSubmit" data-official-glass-button="primary" type="submit" disabled><span id="registerSubmitLabel">注册账号</span></button>
+    </form>
+</main>
+<script>
+'use strict';
+const byId=id=>document.getElementById(id);
+const root=byId('registerPage'),form=byId('registerForm'),back=byId('registerBack'),submit=byId('registerSubmit'),submitLabel=byId('registerSubmitLabel');
+const intro=byId('registerIntro'),available=byId('registerAvailability'),notice=byId('registerError'),progress=byId('registerProgress'),enterHome=byId('registerEnterHome');
+const genderFields=[byId('registerGenderMale'),byId('registerGenderFemale')];
+const genderGroup=genderFields[0].closest('fieldset'),inlineAnnouncer=byId('registerInlineAnnouncer');
+const fields=()=>['registerUsername','registerDisplayName','registerPassword','registerConfirm','registerInviteId'].map(byId);
+const passwordField=byId('registerPassword'),confirmField=byId('registerConfirm');
+const PAIR_DRAFT_KEY='couple-web-register-pair-draft-v1',AUTO_SIGN_IN_KEY='couple-web-register-signed-in-v1',PAIR_DRAFT_TTL=300000;
+const hex=bytes=>Array.from(bytes,value=>value.toString(16).padStart(2,'0')).join('');
+async function saveHandoffAfterRegistration(username,signedIn,live){
+    let savedExpectedAccount=!signedIn;
+    try{
+        sessionStorage.removeItem(PAIR_DRAFT_KEY);
+        sessionStorage.removeItem(AUTO_SIGN_IN_KEY);
+        if(!signedIn)return true;
+        const expiresAt=Date.now()+PAIR_DRAFT_TTL;
+        const salt=hex(crypto.getRandomValues(new Uint8Array(16)));
+        // This one-use display expectation never authenticates or carries a session.
+        const source=new TextEncoder().encode(PAIR_DRAFT_KEY+'\0'+salt+'\0'+username);
+        const ownerProof=hex(new Uint8Array(await crypto.subtle.digest('SHA-256',source)));
+        if(!live()||expiresAt<=Date.now())return false;
+        sessionStorage.setItem(AUTO_SIGN_IN_KEY,JSON.stringify({expiresAt,salt,ownerProof}));
+        savedExpectedAccount=true;
+    }catch{ /* Storage or Web Crypto is unavailable; registration still succeeds. */ }
+    return savedExpectedAccount;
+}
+let allowed=false,attempt=null,verifier=null,problem=null;
+const descriptionIds=field=>(field.getAttribute('aria-describedby')||'').split(/\s+/).filter(Boolean);
+function feedback(message='',field=null){
+    if(problem){
+        problem.hint.textContent='';
+        if(problem.group)genderGroup.removeAttribute('aria-invalid');
+        for(const input of problem.controls){
+            input.removeAttribute('aria-invalid');
+            const keep=descriptionIds(input).filter(id=>id!==problem.hint.id);
+            if(keep.length)input.setAttribute('aria-describedby',keep.join(' '));else input.removeAttribute('aria-describedby');
+        }
+        problem=null;
+    }
+    inlineAnnouncer.textContent='';
+    notice.textContent=field?'':message;
+    if(!field||!message)return;
+    const group=genderFields.includes(field);
+    const controls=group?genderFields:[field],hint=byId(group?'registerGenderError':field.id+'Error');
+    problem={group,get controls(){return group?genderFields:[byId(field.id)];},hint};
+    hint.textContent=message;
+    if(group)genderGroup.setAttribute('aria-invalid','true');
+    for(const input of controls){
+        input.setAttribute('aria-invalid','true');
+        input.setAttribute('aria-describedby',[...new Set([...descriptionIds(input),hint.id])].join(' '));
+    }
+    if(document.hidden)return;
+    if(controls.includes(document.activeElement))inlineAnnouncer.textContent=message;
+    else field.focus();
+}
+function phase(p=''){
+    if(p)form.setAttribute('aria-busy','true');else form.removeAttribute('aria-busy');
+    for(const field of fields())field.readOnly=Boolean(p);
+    for(const field of genderFields)field.disabled=!allowed||Boolean(p);
+    submit.disabled=!allowed||Boolean(p);
+    submitLabel.textContent=p==='verifying'?'正在验证…':p==='request'?'正在注册…':/^[1-9][0-9]{2}$/.test(byId('registerInviteId').value.trim())?'注册并发送邀请':'注册账号';
+    progress.textContent=p==='request'?'正在确认创建结果，请稍候。':'';
+    if(p==='request')back.setAttribute('aria-disabled','true');else back.removeAttribute('aria-disabled');
+}
+const options={credentials:'same-origin',mode:'same-origin',cache:'no-store',redirect:'error',headers:{Accept:'application/json'}};
+let registerGlassWatch=null;
+function loadRegisterGlassButton(){
+    const disabled=()=>matchMedia('(prefers-reduced-motion: reduce)').matches||matchMedia('(forced-colors: active)').matches||!window.WebGL2RenderingContext;
+    if(registerGlassWatch||!allowed||form.hidden||disabled()||typeof IntersectionObserver!=='function')return;
+    let requested=false;
+    registerGlassWatch=new IntersectionObserver(entries=>{
+        if(requested||!allowed||form.hidden||disabled()||document.hidden||
+            !entries.some(entry=>entry.target===submit&&entry.isIntersecting)||!submit.getClientRects().length)return;
+        requested=true;registerGlassWatch.disconnect();
+        const script=document.createElement('script');
+        script.type='module';
+        script.src='/album-glass.js';
+        script.async=true;document.head.append(script);
+    },{rootMargin:'80px 0px'});
+    registerGlassWatch.observe(submit);
+}
+async function checkAccess(){
+    try{
+        const r=await fetch('/api/register/available',{...options,signal:AbortSignal.timeout(10000)});
+        const state=r.ok?await r.json():null;
+        allowed=state?.enabled===true&&state.rulesVersion===2&&state.autoSignIn===true&&state.genderInvite===true;
+        if(allowed){
+            intro.textContent='注册成功后会进入首页。请记住你的账号和暗号，以后可用它们登录。';
+            available.textContent='';
+        }else available.textContent=state?.enabled===true?'本机服务重启后，才可使用新版注册与邀请。':
+            state?'网页注册暂未开放，可返回登录。':'暂时无法确认注册是否开放，请稍后再试。';
+    }catch{available.textContent='暂时无法确认注册是否开放，请稍后再试。';}
+    form.hidden=!allowed;phase();
+    if(allowed)loadRegisterGlassButton();
+}
+function awaitLoad(work,signal){
+    signal.throwIfAborted();
+    return new Promise((resolve,reject)=>{
+        const cancel=()=>reject(signal.reason);
+        signal.addEventListener('abort',cancel,{once:true});
+        Promise.resolve(work).then(resolve,reject).finally(()=>signal.removeEventListener('abort',cancel));
+    });
+}
+function registerError(step,error){
+    const code=error.code;
+    if(step==='verifying'){
+        if(code==='login-altcha-insecure')return ['当前地址不支持安全验证，请用 HTTPS 或本机地址打开。'];
+        if(code==='login-altcha-rate'||error.status===429)return ['验证请求太频繁，请稍后再试。'];
+        if(code==='login-altcha-timeout'||error.name==='TimeoutError')return ['安全验证超时，请再试一次。'];
+        if(code==='login-altcha-cancelled')return ['安全验证已取消，可以重新发起。'];
+        if(code==='login-altcha-unavailable')return ['安全验证暂不可用，请稍后再试。'];
+        if(error instanceof TypeError)return ['未能连接验证服务，请检查网络后再试。'];
+        return ['安全验证未通过，请重新验证。'];
+    }
+    if(error.status===404||code==='web-register-unavailable'){
+        allowed=false;
+        return ['网页注册暂未开放，现有账号仍可登录。'];
+    }
+    if(code==='web-register-altcha-expired')return ['安全验证已过期，请重新输入暗号后再验证。'];
+    if(code==='web-register-altcha-invalid')return ['安全验证未通过，请重新输入暗号后再验证。'];
+    if(code==='web-register-id-exhausted')return ['当前没有可分配的新账号名额，请稍后再试。'];
+    if(code==='web-register-signed-in'){
+        allowed=false;
+        return ['当前浏览器已登录，请返回首页核对账号。'];
+    }
+    if(code==='web-register-conflict')return ['这个账号不可用，请换一个。',byId('registerUsername')];
+    if(code==='web-register-gender-required')return ['请选择本人的性别。',genderFields[0]];
+    if(code==='web-register-invite-invalid')return ['请输入 100–999 的三位 ID，或留空跳过。',byId('registerInviteId')];
+    if(code==='web-register-password-mismatch')return ['两次输入的暗号不一致，请重新输入。',confirmField];
+    if(code==='web-register-rate-limit'||error.status===429)return ['请求太频繁，请稍后再试。'];
+    if(code==='web-register-size'||error.status===413)return ['注册内容太长，请检查输入后再试。'];
+    if(code==='web-register-json'||error.status===415)return ['注册请求格式不正确，请刷新页面后再试。'];
+    if(code==='web-register-invalid'||error.status===400)return ['请检查注册信息的格式后再试。'];
+    if(error.status===403)return ['暂时不能注册，请从本站登录页重新打开。'];
+    if(error instanceof TypeError||error.name==='TimeoutError')return ['未收到注册结果。请先用刚设置的账号尝试登录，再决定是否重试。'];
+    return ['暂时无法确认注册结果。若提交可能已完成，请先用刚设置的账号尝试登录。'];
+}
+back.addEventListener('click',e=>{if(attempt?.phase==='request')e.preventDefault();});
+form.addEventListener('input',event=>{
+    if(!attempt){
+        if(!problem||problem.controls.includes(event.target)||(problem.controls.includes(confirmField)&&event.target===passwordField))feedback();
+        phase();
+    }
+});
+addEventListener('pagehide',()=>{
+    const old=attempt;attempt=null;old?.controller.abort();verifier?.destroy();verifier=null;form.reset();
+});
+addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
+form.addEventListener('submit',async event=>{
+    event.preventDefault();
+    if(!allowed||attempt)return;
+    const requestedName=byId('registerUsername').value,displayName=byId('registerDisplayName').value.trim();
+    const password=passwordField.value,confirmPassword=confirmField.value,target=byId('registerInviteId').value.trim();
+    const usernameLength=Array.from(requestedName).length;
+    if(!requestedName)return feedback('请填写账号。',byId('registerUsername'));
+    if(usernameLength<3||usernameLength>6||/[^A-Za-z0-9\p{Unified_Ideograph}\u3007]/u.test(requestedName))
+        return feedback('账号须为 3–6 个汉字、英文字母或数字，不可包含空格或符号。',byId('registerUsername'));
+    const username=requestedName.toLowerCase();
+    if(!displayName)return feedback('请填写昵称。',byId('registerDisplayName'));
+    if(displayName.length>32)return feedback('昵称最多 32 个字符。',byId('registerDisplayName'));
+    if(/[<>\p{Cc}\p{Cf}]/u.test(displayName))return feedback('昵称不可含尖括号或不可见的控制字符。',byId('registerDisplayName'));
+    if(!password)return feedback('请设置暗号。',passwordField);
+    const passwordCharacters=Array.from(password);
+    if(passwordCharacters.length<6||passwordCharacters.length>12||passwordCharacters.some(character=>{
+        const code=character.codePointAt(0);return code>=0xd800&&code<=0xdfff;
+    })||new TextEncoder().encode(password).length>128)return feedback('暗号须为 6–12 个有效字符。',passwordField);
+    if(!confirmPassword)return feedback('请再次输入暗号。',confirmField);
+    if(password!==confirmPassword)return feedback('两次输入的暗号不一致。',confirmField);
+    const gender=genderFields.find(field=>field.checked)?.value;
+    if(gender!=='male'&&gender!=='female')return feedback('请选择本人的性别。',genderFields[0]);
+    if(target&&!/^[1-9][0-9]{2}$/.test(target))return feedback('请输入 100–999 的三位 ID，或留空跳过。',byId('registerInviteId'));
+    const invitePublicId=target?Number(target):null;
+    feedback();
+    const current={phase:'verifying',controller:new AbortController()};
+    attempt=current;phase(current.phase);
+    try{
+        const signal=AbortSignal.any([current.controller.signal,AbortSignal.timeout(22000)]);
+        if(!verifier){
+            const mod=await awaitLoad(import('/login-altcha.js?v=register-1'),signal);
+            if(attempt!==current)return;
+            verifier=mod.createLoginAltcha({root,challengeUrl:'/api/register/challenge'});
+        }
+        const altcha=await verifier.verify({signal});
+        if(attempt!==current)return;
+        current.phase='request';phase(current.phase);
+        passwordField.value='';confirmField.value='';
+        const result=await fetch('/api/register',{...options,method:'POST',headers:{...options.headers,'Content-Type':'application/json'},
+            signal:AbortSignal.any([current.controller.signal,AbortSignal.timeout(12000)]),
+            body:JSON.stringify({username,displayName,password,confirmPassword,altcha,gender,invitePublicId})});
+        const data=await result.json().catch(()=>null);
+        if(attempt!==current)return;
+        if(result.status!==201||data?.ok!==true)throw Object.assign(new Error('register'),{status:result.status,code:data?.code});
+        const signedIn=data.signedIn===true;
+        const savedExpectedAccount=await saveHandoffAfterRegistration(username,signedIn,()=>attempt===current);
+        if(attempt!==current)return;
+        attempt=null;allowed=false;form.reset();form.hidden=true;phase();
+        available.textContent=signedIn?'账号已创建，正在打开首页…':'账号已创建，正在返回登录页…';
+        // One non-sensitive fallback notice if the home page cannot confirm the cookie.
+        try{sessionStorage.setItem('couple-web-register-finished','1');}catch{}
+        if(signedIn)try{
+            const channel=new BroadcastChannel('couple-account-session');channel.postMessage('changed');channel.close();
+        }catch{}
+        if(invitePublicId!==null&&data.inviteStatus!=='sent'){
+            available.textContent=(signedIn?'账号已注册并登录，':'账号已注册，')+'邀请未发送。进入首页后可以再手动邀请，无需重新注册。';
+            back.hidden=true;enterHome.hidden=false;enterHome.focus();
+            return;
+        }
+        if(signedIn&&!savedExpectedAccount){
+            available.textContent='账号已创建，但无法自动核验新会话。请进入首页并核对当前账号。';
+            back.hidden=true;enterHome.hidden=false;enterHome.focus();
+            return;
+        }
+        location.replace('/');
+    }catch(error){
+        if(attempt===current){
+            const message=registerError(current.phase,error);
+            attempt=null;phase();passwordField.value='';confirmField.value='';
+            feedback(...message);
+        }
+    }finally{
+        if(attempt===current){
+            attempt=null;phase();passwordField.value='';confirmField.value='';
+        }
+    }
+});
+void checkAccess();
+</script>
+</body>
+</html>

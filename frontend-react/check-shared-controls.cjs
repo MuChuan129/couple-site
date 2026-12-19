@@ -25,7 +25,7 @@ window.readTest=()=>({value:new FormData(document.querySelector('form')).get('tr
    await ctx.route('**/*',r=>{
     const {origin,pathname}=new URL(r.request().url());if(origin!==base||r.request().method()!=='GET'){rejected.push(pathname);return r.abort();}
     if(pathname==='/')return r.fulfill({contentType:'text/html; charset=utf-8',body:html});
-    if(['/space.css','/album-glass.js'].includes(pathname))return r.fulfill({contentType:pathname.endsWith('.css')?'text/css':'text/javascript',body:fs.readFileSync(path.join(site,pathname.slice(1)))});
+    if(['/space.css','/album-glass.js','/glass-extra-controls.js','/glass-runtime.js','/glass-sheet-presentation.js'].includes(pathname))return r.fulfill({contentType:pathname.endsWith('.css')?'text/css':'text/javascript',body:fs.readFileSync(path.join(site,pathname.slice(1)))});
     rejected.push(pathname);return r.abort();
    });
    const page=await ctx.newPage();page.on('pageerror',e=>errors.push(e.message));await page.goto(base+'/');await page.locator('#open').click();

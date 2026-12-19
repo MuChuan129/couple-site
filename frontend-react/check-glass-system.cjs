@@ -8,11 +8,12 @@ const {chromium} = require('playwright');
 const base = path.resolve(__dirname,'..');
 const read = name => fs.readFileSync(path.join(base,'public',name),'utf8');
 const address = 'http://localhost:3010';
-const safe = new Set(['/space.css','/motion.js','/together.js','/lake.svg','/album-glass.js','/mobile-games.js','/couple-wheel.js','/travel-checklist.js','/arcade.js','/arcade-engine.js','/admin-couple-wheel.js','/diary.js','/arcade.css','/mobile-games.css','/couple-wheel.css','/travel-checklist.css','/diary.css']);
+const safe = new Set(['/pair-page.js','/personal-space.css','/space.css','/motion.js','/together.js','/lake.svg','/album-glass.js','/glass-extra-controls.js','/glass-runtime.js','/glass-sheet-presentation.js','/mobile-games.js','/couple-wheel.js','/travel-checklist.js','/arcade.js','/arcade-engine.js','/admin-couple-wheel.js','/diary.js','/arcade.css','/mobile-games.css','/couple-wheel.css','/travel-checklist.css','/diary.css']);
 const fixtures = {
-  state:{settings:{},photos:[],anniversaries:[{id:'fake-date',title:'合成记念',date:'2024-02-15'}]},
-  me:{id:'fake-root',username:'fixture',displayName:'测试用管理员',gender:'female',role:'admin',active:true},
-  'admin/overview':{settings:{},users:[{id:'fake-root',role:'admin',username:'fixture',active:true},{id:'fake-user',username:'demo',displayName:'假记录',role:'user',active:true}],photos:[],anniversaries:[]},
+  'register/available':{enabled:false},'password-reset/available':{enabled:false},'wechat-web-login/available':{enabled:false},
+  'miniprogram/link-status':{},state:{settings:{},photos:[],anniversaries:[{id:'fake-date',title:'合成记念',date:'2024-02-15'}]},
+  me:{pageContext:'A'.repeat(43),pairAccess:{kind:'legacy',paired:true,pairId:'synthetic-pair'},id:'fake-root',username:'fixture',displayName:'测试用管理员',gender:'female',role:'admin',active:true},
+  'admin/overview':{settings:{},users:[{id:'fake-root',role:'admin',username:'fixture',active:true},{id:'fake-user',canDelete:true,username:'demo',displayName:'假记录',role:'user',active:true}],photos:[],anniversaries:[]},
   danmaku:{paired:false,messages:[],permanent:null,serverNow:Date.now()},
   'arcade/state':{invite:null,active:null},
   together:{pair:null,partner:null,pairEligibility:'unpaired',presenceEnabled:false,periodAccess:'setup'},
@@ -85,6 +86,13 @@ function measure(selectors){
         await page.keyboard.press('Escape');
         await page.waitForFunction(()=>document.activeElement.matches('#daily > button[data-tool=period]'));
       } else {
+        if(await page.locator('#menuToggle').isVisible())await page.locator('#menuToggle').click();
+        await page.locator('#adminNav button[data-tab=users]').press('Enter');
+        await page.waitForURL('**/admin#users');
+        await page.waitForFunction(()=>document.querySelector('#adminNav button[data-tab=users]')?.getAttribute('aria-current')==='page');
+        assert.equal(await page.locator('#pageTitle').evaluate(e=>document.activeElement===e),true);
+        await page.locator('#usersTable [data-delete=fake-user]').click();
+        await page.locator('#siteConfirmDialog[open]').waitFor();
         // Admin has an intentional final workbench theme after space.css. Its reference inputs
         // and confirm surface must match the wheel, rather than becoming a front-page capsule.
         const chrome=await page.evaluate(()=>{
@@ -94,13 +102,6 @@ function measure(selectors){
         assert.deepEqual(chrome['#wheelAdminName'],chrome['#newPass'],'wheel title uses actual backend input material');
         assert.deepEqual(chrome['#wheelAdminPrompt'],chrome['#newPass'],'wheel editor uses actual backend input material');
         assert.deepEqual(chrome['#wheelAdminEditor'].filter((_,i)=>i!==1),chrome['#siteConfirmDialog'].filter((_,i)=>i!==1),'native admin dialogs share same surface/border/radius');
-        if(await page.locator('#menuToggle').isVisible())await page.locator('#menuToggle').click();
-        await page.locator('#adminNav button[data-tab=users]').press('Enter');
-        await page.waitForURL('**/admin#users');
-        await page.waitForFunction(()=>document.querySelector('#adminNav button[data-tab=users]')?.getAttribute('aria-current')==='page');
-        assert.equal(await page.locator('#pageTitle').evaluate(e=>document.activeElement===e),true);
-        await page.locator('#usersTable [data-delete=fake-user]').click();
-        await page.locator('#siteConfirmDialog[open]').waitFor();
         assert.equal(await page.locator('#siteConfirmCancel').evaluate(e=>document.activeElement===e),true);
         await page.keyboard.press('Escape');
         await page.waitForFunction(()=>document.activeElement.matches('#usersTable [data-delete=fake-user]'));

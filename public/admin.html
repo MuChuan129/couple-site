@@ -4,6 +4,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
+    <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjYyIDQ5IDExMzIgMTEzMiIgd2lkdGg9IjUxMiIgaGVpZ2h0PSI1MTIiIHJvbGU9ImltZyIgYXJpYS1sYWJlbD0i6JOd57KJ5Lmm6aG15LiO5b+D5b2i55WZ55m9Ij4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iY292ZXIiPgogICAgICA8c3RvcCBvZmZzZXQ9Ii41IiBzdG9wLWNvbG9yPSIjNzJBOUQ4Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iLjUiIHN0b3AtY29sb3I9IiNERDgzOTMiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgPC9kZWZzPgogIDxwYXRoIGZpbGw9IiM5MEJDRTMiIGQ9Ik02MjAgMzcyVjQ5NkM1NjMgMzk2IDQyOSA0MzAgNDI5IDUzMEM0MjkgNjEwIDUyMiA2NjggNjIwIDc1NFY4NjZDNDcwIDc5MiAzMTIgNzgxIDE1NSA4MzZROTIgODU2IDkyIDc3MFE4OSA1NDUgMTAwIDQyOEMxMDUgMzQ2IDE1NCAzMTggMjI2IDI5MkMzOTUgMjM0IDYyMCAyODQgNjIwIDM3MloiLz4KICA8cGF0aCBmaWxsPSIjRUE5REFBIiBkPSJNNjM2IDM3MlY0OTZDNjkzIDM5NiA4MjMgNDMwIDgyMyA1MzBDODIzIDYxMCA3MzAgNjY4IDYzNiA3NTRWODY2Qzc4NiA3OTIgOTQ0IDc4MSAxMTAxIDgzNlExMTYwIDg1NiAxMTYwIDc3MFExMTYzIDU0NSAxMTUyIDQyOEMxMTQ3IDM0NiAxMDk4IDMxOCAxMDI2IDI5MkM4NTcgMjM0IDYzNiAyODQgNjM2IDM3MloiLz4KICA8cGF0aCBmaWxsPSJ1cmwoI2NvdmVyKSIgZD0iTTEzNCA4NzhDMjkyIDgxOCA0NjEgODI1IDYyOCA5MDVDNzk1IDgyNSA5NjAgODE4IDExMTggODc4QTI2IDI2IDAgMCAxIDExMDAgOTI3Qzk1MSA4NzEgODAzIDg3MyA2NDUgOTU0UTYyOCA5NjIgNjExIDk1NEM0NTMgODczIDMwMSA4NzEgMTUyIDkyN0EyNiAyNiAwIDAgMSAxMzQgODc4WiIvPgo8L3N2Zz4K" type="image/svg+xml" sizes="any">
     <title>后台管理 · 小小的我们</title>
     <style>
         :root {
@@ -64,21 +65,6 @@
             display: flex;
             gap: 8px;
             margin: 22px 0
-        }
-
-        .tab {
-            background: white;
-            border: 1px solid var(--line);
-            border-radius: 12px;
-            padding: 10px 16px;
-            color: var(--ink)
-        }
-
-        .tab.active {
-            background: #ffe5e8;
-            border-color: #ffd5db;
-            color: #b85365;
-            font-weight: 700
         }
 
         .panel {
@@ -155,26 +141,7 @@
             min-width: 0
         }
 
-        .btn {
-            font: inherit;
-            border: 0;
-            border-radius: 10px;
-            padding: 10px 15px;
-            cursor: pointer;
-            background: var(--pink);
-            color: white;
-            font-weight: 700
-        }
-
-        .btn.gray {
-            background: #f5eeee;
-            color: #6c5961
-        }
-
-        .btn.red {
-            background: #fff0f0;
-            color: #bf5362
-        }
+        .btn { font:inherit; padding:7px 12px; cursor:pointer }
 
         .tablewrap {
             overflow: auto
@@ -256,11 +223,6 @@
             object-fit: cover
         }
 
-        .photo button {
-            position: absolute;
-            right: 5px;
-            top: 5px
-        }
 
         .toast {
             position: fixed;
@@ -298,11 +260,9 @@
         }
         .dbrow {display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:14px 0}
         #dbTables {display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:10px}
-        #dbTables button {background:white; color:var(--ink); text-align:left; border:1px solid var(--line); padding:14px; border-radius:14px; cursor:pointer}
-        #dbTables button[aria-pressed=true] {background:#fff0f2; border-color:#e69ba8; color:#a33853}
+        #dbTables button {text-align:left;cursor:pointer}
         #dbTables strong {display:block;font-size:24px;margin-top:5px}
         #database small {display:block;color:var(--muted);font-weight:normal}
-        #database button:disabled {opacity:.5;cursor:default}
         #dbSearch input {flex:1 1 145px;width:100%}
         #database td {white-space:pre-wrap;overflow-wrap:anywhere;min-width:90px;max-width:340px}
         #database details {margin:16px 0;color:var(--muted);font-size:14px}
@@ -318,10 +278,8 @@ body{min-height:100vh;display:grid;grid-template-columns:236px minmax(0,1fr)}
 .brand strong{display:block;margin-top:3px;font-size:15px}
 .nav-label{margin:0 10px 9px}
 .tabs{display:grid;gap:5px;margin:0}
-.tab{width:100%;display:flex;align-items:center;gap:10px;min-height:42px;text-align:left;padding:9px 12px;font:inherit;font-size:14px;border:1px solid transparent;border-radius:9px;background:transparent;color:#e3e6f2;cursor:pointer}
-.tab:hover{background:#252b41}
-.tab.active{background:#36285c;border-color:#7563a5;color:#fff;font-weight:700}
-.tab .index{color:#c1aedf;font-size:11px;font-variant-numeric:tabular-nums}
+.tab{width:100%;display:flex;align-items:center;gap:10px;text-align:left;padding:9px 12px;font:inherit;cursor:pointer}
+.tab .index{font-size:11px;font-variant-numeric:tabular-nums}
 .sidebar-foot{display:block;color:#e3e6f2;padding:18px 10px 0;margin-top:auto;font-size:13px}
 .workspace{min-width:0}
 .bar{height:66px;padding:0 clamp(16px,4.1vw,58px);gap:12px}
@@ -344,11 +302,6 @@ body{min-height:100vh;display:grid;grid-template-columns:236px minmax(0,1fr)}
 .field{min-width:min(170px,100%)}
 .field label{font-weight:630}
 input,select{max-width:100%;min-height:41px;color:var(--ink)}
-.btn{min-height:41px}
-.btn:hover:not(:disabled){filter:brightness(.94)}
-.btn:disabled{opacity:.6;cursor:wait}
-.btn.gray{background:#e9edf4;color:#303b50}
-.btn.red{background:#fff0f1;color:#a32742}
 :focus-visible{outline:2px solid #865ded;outline-offset:3px}
 th,td{padding:12px}
 .tablewrap:focus-visible{outline-offset:-2px}
@@ -357,16 +310,15 @@ th,td{padding:12px}
 .notice{color:#586275;line-height:1.6}
 .toast{inset:auto 18px 20px auto;transform:none;z-index:3;border-radius:11px;max-width:min(440px,calc(100% - 36px));box-shadow:0 8px 28px #171c2d36;overflow-wrap:anywhere}
 #loadStatus{color:var(--muted);font-size:13px;text-align:right;margin-left:auto}
-#dbTables button[aria-pressed=true]{background:#f3ecff;color:#51348f;border-color:#9b82cd}
 .dbrow h2{font-size:17px;margin:0}
 .quick{display:flex;flex-wrap:wrap;gap:9px;margin-top:16px}
-.quick a{display:inline-flex;align-items:center;color:#53349d;background:#f0eafb;border-radius:8px;padding:9px 13px;font-size:13px;font-weight:650}
+.quick a{display:inline-flex;align-items:center;padding:6px 10px}
 @media(max-width:850px){
  body{display:block}
  .sidebar{display:none;position:static;height:auto;padding:15px 16px}
  body.menu-open .sidebar{display:block}
  .brand,.sidebar-foot{display:none}
- .menu-toggle{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0 8px;border:1px solid var(--line);border-radius:8px;background:white;color:var(--ink);font:inherit;font-size:13px;font-weight:650;cursor:pointer}
+ .menu-toggle{display:inline-flex;align-items:center;justify-content:center;padding:0 8px;font:inherit;cursor:pointer}
  .bar{justify-content:flex-start}
  .bar a{margin-left:auto}
  .layout{padding-top:22px}
@@ -395,11 +347,9 @@ th,td{padding:12px}
 #couple-wheel .wheel-admin-theme-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px }
 #couple-wheel .wheel-admin-theme-row { display:flex; align-items:center; flex-wrap:wrap; gap:5px; border:1px solid var(--admin-line,#dadbd6); padding:7px; border-radius:var(--admin-control,6px) }
 #couple-wheel .wheel-admin-theme-row .wheel-admin-select { min-inline-size:0; text-align:start; flex:1; overflow-wrap:anywhere }
-#couple-wheel .wheel-admin-select[aria-pressed="true"] { outline:2px solid currentColor; outline-offset:-2px }
 #couple-wheel .wheel-admin-inline { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:8px; max-width:490px }
 #couple-wheel .wheel-admin-inline .field { min-width:0 }
 #couple-wheel .wheel-admin-controls { display:flex; flex-wrap:wrap; gap:5px; align-items:center }
-#couple-wheel .wheel-admin-controls .btn, #couple-wheel .wheel-admin-theme-row .btn { min-block-size:36px }
 #couple-wheel .wheel-admin-slots { margin:0; padding:0; list-style:none }
 #couple-wheel .wheel-admin-slot { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:8px; border-bottom:1px solid var(--admin-line,#dadbd6); padding:10px 0; align-items:start }
 #couple-wheel .wheel-admin-slot h3 { font-size:14px; margin:0 0 3px; white-space:pre-wrap; overflow-wrap:anywhere }
@@ -409,11 +359,10 @@ th,td{padding:12px}
 #couple-wheel #wheelAdminStatus[data-error], #couple-wheel #wheelAdminEditorStatus[data-error] { color:var(--admin-danger,#a8313b) }
 @media (max-width:610px) {
   #couple-wheel .wheel-admin-theme-list, #couple-wheel .wheel-admin-slot { grid-template-columns:minmax(0,1fr) }
-  #couple-wheel .wheel-admin-controls .btn, #couple-wheel .wheel-admin-theme-row .btn { min-block-size:40px }
 }
 
 </style>
-<link rel="stylesheet" href="/space.css?v=86ba193cc342">
+<link rel="stylesheet" href="/space.css?v=31f3b85e0b22">
 <style id="admin-workbench-style">
 /* 后台独立外观：沿用原站的青墨色，减少装饰，不改变控制器或前台。 */
 body#admin-workbench {
@@ -424,7 +373,6 @@ body#admin-workbench {
     --admin-action:#285e56; --admin-action-hover:#1e4d46; --admin-selection:#e3ede9;
     --admin-danger:#852e3a; --admin-danger-bg:#fdf1f2; --admin-danger-line:#e5bdc2;
     --admin-rail:#223134; --admin-rail-ink:#e3eaea; --admin-rail-muted:#b2c1c0;
-    --admin-rail-active:#36504d; --admin-rail-hover:#303f41; --admin-rail-marker:#9fccc1;
     --ink:var(--admin-text); --muted:var(--admin-secondary); --cream:var(--admin-canvas);
     --line:var(--admin-line); --pink:var(--admin-action); --shadow:none;
     margin:0; color:var(--admin-text); background:var(--admin-canvas);
@@ -446,33 +394,27 @@ body#admin-workbench {
 }
 #admin-workbench #adminNav .brand { gap:10px; padding-block-end:24px }
 #admin-workbench #adminNav .brandmark {
-    width:34px; height:34px; border-radius:var(--admin-control);
-    background:#dce9e4; color:#264a44; box-shadow:none;
+    display:block; flex:0 0 34px; width:34px; height:34px; object-fit:contain;
+    border-radius:0; background:none; box-shadow:none;
 }
 #admin-workbench #adminNav :is(.brand small,.nav-label,.index,.sidebar-foot) {
     color:var(--admin-rail-muted); letter-spacing:0;
 }
 #admin-workbench #adminNav .nav-label { margin-block-end:8px }
 #admin-workbench #adminNav .tabs { gap:4px }
-#admin-workbench #adminNav .tab {
-    position:relative; min-height:40px; border:1px solid transparent;
-    border-radius:var(--admin-control); color:var(--admin-rail-ink);
-    background:transparent; font-weight:500; box-shadow:none; transform:none;
-}
-#admin-workbench #adminNav .tab:hover { background:var(--admin-rail-hover); border-color:transparent }
-#admin-workbench #adminNav .tab[aria-current=page] {
-    background:var(--admin-rail-active); color:#fff; border-color:transparent; font-weight:650;
-}
+#admin-workbench #adminNav .tab { position:relative; transform:none }
+#admin-workbench #adminNav .tab .index { color:inherit; opacity:.75 }
 #admin-workbench #adminNav .tab[aria-current=page]::before {
     content:""; position:absolute; inset-inline-start:0; inset-block:8px;
-    width:2px; border-radius:2px; background:var(--admin-rail-marker);
+    width:2px; border-radius:2px; background:var(--admin-action);
     pointer-events:none;
 }
-#admin-workbench #adminNav .tab:focus-visible { outline-color:var(--admin-rail-marker) }
 #admin-workbench .bar { height:60px; background:var(--admin-paper); box-shadow:none }
 #admin-workbench .bar a { color:var(--admin-action); background:none; border-radius:var(--admin-control) }
 #admin-workbench .bar a:hover { text-decoration:underline; text-underline-offset:3px }
-#admin-workbench main.layout { padding-block-start:28px }
+/* Keep the content origin fixed across short and long sections. */
+html { scrollbar-gutter:stable }
+#admin-workbench main.layout { margin-block:0; margin-inline:auto; padding-block-start:28px }
 #admin-workbench .title { margin-block-end:20px }
 #admin-workbench .kicker { color:var(--admin-secondary); font-weight:500; letter-spacing:0; margin-block-end:4px }
 #admin-workbench .title h1 { color:var(--admin-text); font-size:clamp(24px,2.6vw,30px);font-weight:650;letter-spacing:0;margin-block-end:4px }
@@ -482,7 +424,26 @@ body#admin-workbench {
     border-radius:var(--admin-panel); box-shadow:none;
     padding:clamp(12px,1.5vw,20px)
 }
-#admin-workbench #overview .cards .card { min-height:96px; border:1px solid var(--admin-line); }
+#admin-workbench #overview { --overview-ink:#352e30; --overview-muted:#66595c; line-break:strict }
+#admin-workbench #overview .overview-section-heading {
+    margin:0 0 12px; padding-inline-start:8px; border-inline-start:2px solid #b97c92;
+    color:var(--overview-ink); font-size:16px; font-weight:650; line-height:1.4;
+}
+#admin-workbench #overview > .cards { grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px }
+#admin-workbench #overview .cards .card {
+    min-block-size:112px; min-inline-size:0; padding:20px; border:1px solid var(--admin-line);
+    display:flex; flex-direction:column; justify-content:center;
+}
+#admin-workbench #overview .cards .stat {
+    margin-block-end:4px; color:var(--overview-ink); font-size:32px;
+    line-height:1.1; font-variant-numeric:tabular-nums; overflow-wrap:anywhere;
+}
+#admin-workbench #overview .cards .muted { color:var(--overview-muted); font-size:13px; line-height:1.55 }
+#admin-workbench #overview > .overview-shortcuts {
+    margin-block-start:24px; padding:20px; background-color:#fffdfb; border-color:#e5ddda;
+}
+#admin-workbench #overview .overview-shortcuts h2 { margin:0 0 8px; color:var(--overview-ink) }
+#admin-workbench #overview .overview-shortcuts .muted { color:var(--overview-muted); line-height:1.6 }
 #admin-workbench #overview .cards .official-admin-stat-card {
     border-radius:inherit; background-color:var(--admin-paper);
     outline:1px solid var(--admin-line); outline-offset:-1px;
@@ -494,50 +455,23 @@ body#admin-workbench {
 #admin-workbench .card > .section { padding-block-start:16px; margin-block-start:16px }
 #admin-workbench .row,#admin-workbench .dbrow { gap:8px }
 #admin-workbench .quick { gap:8px; margin-block-start:12px }
-#admin-workbench #overview .quick a {
-    border:1px solid var(--admin-line); border-radius:var(--admin-control); padding:6px 10px;
-    color:var(--admin-action); background:var(--admin-paper); font-weight:600;
-}
-#admin-workbench #overview .quick a:hover { background:var(--admin-selection); border-color:var(--admin-control-line) }
 #admin-workbench :is(button,input,select,textarea,.quick a,summary,.badge) {
     background-image:none !important; border-radius:var(--admin-control); box-shadow:none; text-shadow:none;
 }
 #admin-workbench :is(button,input,select,textarea,.quick a) {
     transition-property:background-color,border-color,color; transition-duration:110ms;
 }
-#admin-workbench :is(.btn,.menu-toggle,input,select) { min-height:38px }
-#admin-workbench .btn {
-    padding:7px 12px; border:1px solid var(--admin-action); border-radius:var(--admin-control);
-    background:var(--admin-action); color:#fff; font-weight:600; filter:none;
-}
-#admin-workbench .btn:hover:not(:disabled) { background:var(--admin-action-hover); filter:none }
-#admin-workbench :is(.btn.gray,.menu-toggle) {
-    background:var(--admin-paper); border:1px solid var(--admin-control-line); color:var(--admin-text);
-}
-#admin-workbench :is(.btn.gray,.menu-toggle):hover:not(:disabled) { background:var(--admin-subtle) }
-#admin-workbench :is(.btn.red,#clearRelationship,#clearHeroImage) {
-    color:var(--admin-danger); background:var(--admin-danger-bg); border-color:var(--admin-danger-line);
-    border-radius:var(--admin-control);
-}
-#admin-workbench :is(.btn.red,#clearRelationship,#clearHeroImage):hover:not(:disabled) { background:#f6dde0 }
+#admin-workbench :is(input,select) { min-height:38px }
 #admin-workbench :is(#site,#users,#content,#database) :is(input,select,textarea),
 #admin-workbench #couple-wheel :is(input,textarea)[data-ui-field] {
     background:var(--admin-paper); color:var(--admin-text); border-color:var(--admin-control-line);
     border-radius:var(--admin-control); padding:7px 10px;
 }
-#admin-workbench input[type=file]::file-selector-button {
-    border:1px solid var(--admin-control-line); border-radius:var(--admin-control);
-    color:var(--admin-text); background:var(--admin-subtle); padding:4px 8px;
-}
 #admin-workbench :is(button,input,select,textarea[data-ui-field]):disabled {
     opacity:1; color:#687672; background:#eef1ef; border-color:#d3dad6; cursor:default;
 }
 #admin-workbench #dbTables { gap:8px }
-#admin-workbench #dbTables button { border-radius:var(--admin-control); padding:8px 10px; }
-#admin-workbench #dbTables button:hover:not(:disabled) { background:var(--admin-subtle) }
-#admin-workbench #dbTables button[aria-pressed=true] {
-    background:var(--admin-selection); color:var(--admin-action-hover); border-color:var(--admin-action)
-}
+#admin-workbench #dbTables button { padding:8px 10px }
 #admin-workbench #dbTables strong { color:var(--admin-text); font-size:20px; margin-block-start:2px; font-variant-numeric:tabular-nums }
 #admin-workbench .tablewrap { border:1px solid var(--admin-line); border-radius:var(--admin-panel) }
 #admin-workbench :is(th,td) { padding:8px 10px }
@@ -548,6 +482,32 @@ body#admin-workbench {
 }
 #admin-workbench :is(.badge.off,#usersTable .badge.off) { background:#edf0ef; color:#50605e }
 #admin-workbench :is(.photo,.logo-preview,#backgroundPreview video,#loadError) { border-radius:var(--admin-panel); box-shadow:none }
+#admin-workbench #photos #photoGrid .photo > .photo-delete {
+    position:absolute; inset-block-start:0; inset-inline-end:0; isolation:isolate;
+    display:grid; place-items:center; box-sizing:border-box; inline-size:44px; block-size:44px;
+    padding:0; border:0; border-radius:50%; background:transparent; color:white;
+    box-shadow:none; cursor:pointer; touch-action:manipulation; transition:opacity .15s;
+}
+/* A bare cross stays legible over the picture. Keep the full touch target. */
+#admin-workbench #photos #photoGrid .photo > .photo-delete > svg {
+    position:absolute; inset-block-start:7px; inset-inline-end:7px; pointer-events:none;
+    filter:drop-shadow(0 0 1px #000) drop-shadow(0 1px 2px #000b);
+}
+#admin-workbench #photos #photoGrid .photo > .photo-delete:focus-visible {
+    outline:2px solid white; outline-offset:-5px; box-shadow:inset 0 0 0 6px #0009;
+}
+@media (hover:hover) and (pointer:fine) {
+    #admin-workbench #photos #photoGrid .photo:not(:hover,:focus-within) > .photo-delete { opacity:0; pointer-events:none }
+}
+@media (any-pointer:coarse), (forced-colors:active) {
+    #admin-workbench #photos #photoGrid .photo:not(:hover,:focus-within) > .photo-delete { opacity:1; pointer-events:auto }
+}
+@media (prefers-reduced-motion:reduce) { #admin-workbench #photos #photoGrid .photo > .photo-delete { transition:none } }
+@media (forced-colors:active) {
+    #admin-workbench #photos #photoGrid .photo > .photo-delete { color:ButtonText; background:ButtonFace }
+    #admin-workbench #photos #photoGrid .photo > .photo-delete > svg { filter:none }
+    #admin-workbench #photos #photoGrid .photo > .photo-delete:focus-visible { outline-color:Highlight }
+}
 #admin-workbench #toast { background:var(--admin-rail); color:#fff; border-radius:var(--admin-panel); box-shadow:none }
 #admin-workbench dialog:is(#siteConfirmDialog.site-confirm,#wheelAdminEditor[data-ui-dialog]) {
     --confirm-focus:var(--admin-action);
@@ -555,35 +515,139 @@ body#admin-workbench {
     background:var(--admin-paper); box-shadow:0 8px 22px rgb(22 34 35 / .15);
 }
 #admin-workbench dialog:is(#siteConfirmDialog.site-confirm,#wheelAdminEditor[data-ui-dialog])::backdrop { background:rgb(22 31 33 / .46) }
-#admin-workbench #siteConfirmDialog :is(#siteConfirmCancel,#siteConfirmAccept,.site-confirm-icon) { border-radius:var(--admin-control) }
-#admin-workbench #siteConfirmDialog #siteConfirmCancel { background:var(--admin-paper);color:var(--admin-text);border-color:var(--admin-control-line) }
-#admin-workbench #siteConfirmDialog #siteConfirmAccept { background:var(--confirm-accent); color:#fff }
+#admin-workbench #siteConfirmDialog .site-confirm-icon { border-radius:var(--admin-control) }
 #admin-workbench :focus-visible { outline:2px solid var(--admin-action); outline-offset:2px }
 #admin-workbench .tablewrap:focus-visible { outline-offset:-2px }
+#admin-workbench #accountTable{table-layout:fixed}
+#admin-workbench #accountTable :is(th,td){white-space:normal;overflow-wrap:anywhere;vertical-align:top}
+#admin-workbench #accountTable th:nth-child(1){width:12%}
+#admin-workbench #accountTable th:nth-child(2){width:13%}
+#admin-workbench #accountTable th:nth-child(3){width:7%}
+#admin-workbench #accountTable th:nth-child(4){width:8%}
+#admin-workbench #accountTable th:nth-child(5){width:8%}
+#admin-workbench #accountTable th:nth-child(6){width:8%}
+#admin-workbench #accountTable th:nth-child(7){width:15%}
+#admin-workbench #accountTable th:nth-child(8){width:9%}
+#admin-workbench #accountTable th:nth-child(9){width:20%}
+#admin-workbench #accountTable .account-field-label{display:none}
+#admin-workbench #accountTable .account-actions{display:flex;flex-wrap:wrap;gap:5px}
+#admin-workbench #accountTable .account-actions button{width:auto;min-width:0;padding-inline:8px;white-space:nowrap}
+/* One workbench button family. Navigation stays native; the photo-corner X and Select are separate controls. */
+#admin-workbench :is(button.btn,#menuToggle,#adminNav .tab,#dbTables > button,#overview .quick > a,
+    #siteConfirmDialog > .site-confirm-actions > :is(#siteConfirmCancel,#siteConfirmAccept)) {
+    box-sizing:border-box; min-block-size:44px; min-inline-size:44px; font-size:13px; font-weight:600;
+    border:1px solid var(--manage-edge,#d4cecd) !important; border-radius:var(--admin-control) !important;
+    background:var(--manage-bg,#fff) !important; color:var(--manage-ink,var(--admin-text)) !important;
+    box-shadow:none !important; filter:none;
+}
+#admin-workbench :is(button.btn:not(.gray,.red),#siteConfirmDialog[data-variant=standard] #siteConfirmAccept) {
+    --manage-bg:#44343b; --manage-ink:#fff; --manage-edge:#44343b; --manage-hover:#5b444e; --manage-hover-edge:#5b444e;
+}
+#admin-workbench :is(button.btn.red,#clearRelationship,#clearHeroImage,#siteConfirmDialog[data-variant=danger] #siteConfirmAccept) {
+    --manage-bg:#fff; --manage-ink:#80394d; --manage-edge:#d4cecd; --manage-hover:#f4f1f0; --manage-hover-edge:#b9aead;
+}
+#admin-workbench #adminNav .tab {
+    --manage-bg:transparent; --manage-ink:#eff7f6; --manage-edge:transparent;
+    --manage-hover:#34494c; --manage-hover-edge:#4a5e60; --manage-focus:#cdece4;
+}
+#admin-workbench #adminNav .tabs .tab[aria-current=page] {
+    --manage-bg:#dceee9; --manage-ink:#173936; --manage-edge:#c7ded8;
+    --manage-hover:#cce4df; --manage-hover-edge:#b9d4cd;
+}
+#admin-workbench :is(button.btn,#menuToggle,#adminNav .tab,#dbTables > button,#overview .quick > a,
+    #siteConfirmDialog > .site-confirm-actions > :is(#siteConfirmCancel,#siteConfirmAccept)):is([aria-current=page],[aria-pressed=true],#menuToggle[aria-expanded=true]) {
+    --manage-bg:#eee5e9; --manage-ink:#44343b; --manage-edge:#8c687c; --manage-hover:#e5d8df; --manage-hover-edge:#795664;
+}
+#admin-workbench :is(button.btn,#menuToggle,#adminNav .tab,#dbTables > button,#overview .quick > a,
+    #siteConfirmDialog > .site-confirm-actions > :is(#siteConfirmCancel,#siteConfirmAccept)):not(:disabled,[aria-disabled=true]):is(:hover,:active) {
+    background:var(--manage-hover,#f4f1f0) !important; border-color:var(--manage-hover-edge,#b9aead) !important;
+}
+#admin-workbench :is(button.btn,#menuToggle,#adminNav .tab,#dbTables > button,#overview .quick > a,
+    #siteConfirmDialog > .site-confirm-actions > :is(#siteConfirmCancel,#siteConfirmAccept)):is(:disabled,[aria-disabled=true]) {
+    background:#f0eeed !important; color:#6c6261 !important; border-color:#d4cecd !important; cursor:not-allowed; opacity:1;
+}
+#admin-workbench :is(button.btn,#menuToggle,#adminNav .tab,#dbTables > button,#overview .quick > a,
+    #siteConfirmDialog > .site-confirm-actions > :is(#siteConfirmCancel,#siteConfirmAccept)):focus-visible {outline:2px solid var(--manage-focus,#795664) !important; outline-offset:2px !important}
+#admin-workbench #site :is(#heroImageFile,#logoFile,#backgroundFile)::file-selector-button {
+    border:1px solid #d4cecd; border-radius:var(--admin-control); color:var(--admin-text); background:#fff;
+    padding:4px 8px; font:inherit; font-size:13px; font-weight:600;
+}
+#admin-workbench #site :is(#heroImageFile,#logoFile,#backgroundFile):enabled::file-selector-button:hover {background:#f4f1f0;border-color:#b9aead}
+#admin-workbench #site :is(#heroImageFile,#logoFile,#backgroundFile):disabled::file-selector-button {background:#f0eeed;color:#6c6261}
+@media (forced-colors:active) {
+#admin-workbench :is(button.btn,#menuToggle,#adminNav .tab,#dbTables > button,#overview .quick > a,
+    #siteConfirmDialog > .site-confirm-actions > :is(#siteConfirmCancel,#siteConfirmAccept)):not(:disabled,[aria-disabled=true]) {background:ButtonFace !important;color:ButtonText !important;border-color:ButtonText !important}
+#admin-workbench :is(button.btn,#menuToggle,#adminNav .tab,#dbTables > button,#overview .quick > a,
+    #siteConfirmDialog > .site-confirm-actions > :is(#siteConfirmCancel,#siteConfirmAccept)):is([aria-current=page],[aria-pressed=true],#menuToggle[aria-expanded=true]):not(:disabled,[aria-disabled=true]) {background:Highlight !important;color:HighlightText !important;border-color:Highlight !important;forced-color-adjust:none}
+#admin-workbench :is(button.btn,#menuToggle,#adminNav .tab,#dbTables > button,#overview .quick > a,
+    #siteConfirmDialog > .site-confirm-actions > :is(#siteConfirmCancel,#siteConfirmAccept)):is(:disabled,[aria-disabled=true]) {background:ButtonFace !important;color:GrayText !important;border-color:GrayText !important}
+#admin-workbench :is(button.btn,#menuToggle,#adminNav .tab,#dbTables > button,#overview .quick > a,
+    #siteConfirmDialog > .site-confirm-actions > :is(#siteConfirmCancel,#siteConfirmAccept)):focus-visible {outline-color:Highlight !important}
+    #admin-workbench #site :is(#heroImageFile,#logoFile,#backgroundFile)::file-selector-button {background:ButtonFace;color:ButtonText;border-color:ButtonText}
+    #admin-workbench #site :is(#heroImageFile,#logoFile,#backgroundFile):disabled::file-selector-button {color:GrayText;border-color:GrayText}
+}
+#admin-workbench #accountTable .account-annotation{display:block;line-height:1.45;margin-top:4px;color:var(--admin-secondary);font-size:12px}
+#admin-workbench #accountTable .account-id{font-variant-numeric:tabular-nums}
+#admin-workbench #accountTable .account-chip--quiet{background:#edf0ef;color:#4d5a59}
+#admin-workbench #accountTable .account-chip--online{background:#e8f0fb;color:#284e82}
+#admin-workbench #accountTable .account-chip--waiting{background:#ffefdd;color:#7e431d}
+#admin-workbench #accountTable .account-chip--paired{background:#f8e7ec;color:#783b53}
+#admin-workbench #accountsNote{margin:0 0 12px;color:var(--admin-secondary)}
+#admin-workbench #adminResetDialog{
+    width:min(calc(100% - 24px),460px); max-height:calc(100dvh - 24px);
+    overflow:auto; overscroll-behavior:contain; scrollbar-gutter:auto; scroll-padding-block:6px;
+    padding:clamp(14px,4vw,22px); border:1px solid var(--admin-line); border-radius:var(--admin-dialog);
+    background:var(--admin-paper); color:var(--admin-text); box-shadow:0 8px 28px #29324240;
+}
+@media not (forced-colors:active){
+    #admin-workbench #adminResetDialog{scrollbar-width:none}
+    #admin-workbench #adminResetDialog::-webkit-scrollbar{display:none}
+}
+@media (forced-colors:active){
+    #admin-workbench #adminResetDialog{scrollbar-width:auto;scrollbar-color:auto}
+}
+#admin-workbench #adminResetDialog::backdrop{background:#191f29a0}
+#admin-workbench #adminResetDialog h2,#admin-workbench #adminResetDialog p{margin:0 0 10px;line-height:1.5;overflow-wrap:anywhere}
+#admin-workbench #adminResetDialog [hidden],#admin-workbench #adminResetStatus:empty{display:none}
+#admin-workbench .admin-reset-confirm{display:flex;gap:8px;align-items:flex-start;margin:14px 0;font-weight:650}
+#admin-workbench .admin-reset-confirm input{min-height:0;width:1.15rem;height:1.15rem;margin-top:2px;flex:none}
+#admin-workbench .admin-reset-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:12px}
+#admin-workbench #adminResetCode{display:block;width:100%;min-width:0;min-height:44px;margin:5px 0 8px;padding:7px 8px;border:1px solid var(--admin-line);border-radius:8px;font-family:monospace;font-size:16px;user-select:all}
+
+@media(max-width:1080px){
+ #admin-workbench #accountsScroll{border:0;overflow:visible}
+ #admin-workbench #accountTable,#admin-workbench #accountTable tbody{display:block;width:100%}
+ #admin-workbench #accountTable thead{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ #admin-workbench #accountTable tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;margin-bottom:10px;padding:14px;border:1px solid var(--admin-line);border-radius:var(--admin-panel)}
+ #admin-workbench #accountTable td{display:block;border:0;padding:0;min-width:0}
+ #admin-workbench #accountTable :is(.account-cell--pairing,.account-cell--actions,.account-empty){grid-column:1/-1}
+ #admin-workbench #accountTable .account-field-label{display:block;margin-bottom:3px;color:var(--admin-secondary);font-size:12px;font-weight:650}
+}
+
 @media(max-width:850px) {
-    #admin-workbench #adminNav .tab,
-    #admin-workbench :is(.btn,.menu-toggle,input,select) { min-height:44px }
+    #admin-workbench :is(input,select) { min-height:44px }
     #admin-workbench main.layout { padding-block-start:20px }
     #admin-workbench .bar a { display:inline-flex;align-items:center;min-height:44px }
-    #admin-workbench #overview .quick a { min-height:44px }
 }
 @media(max-width:520px) {
-    #admin-workbench #overview .cards .card { min-height:72px }
+    #admin-workbench #overview > .cards { gap:8px }
+    #admin-workbench #overview .cards .card { min-block-size:76px; padding:12px }
+    #admin-workbench #overview .cards .stat { font-size:26px }
+    #admin-workbench #overview .cards .muted { font-size:12px }
+    #admin-workbench #overview > .overview-shortcuts { margin-block-start:20px; padding:16px }
 }
 @media(prefers-reduced-motion:reduce) {
     #admin-workbench :is(button,input,select,textarea,.quick a) { transition:none }
 }
 @media(forced-colors:active) {
     #admin-workbench :focus-visible,#admin-workbench #adminNav .tab:focus-visible { outline:2px solid Highlight }
-    #admin-workbench #adminNav .tab[aria-current=page] { background:Highlight; color:HighlightText; border-color:Highlight; forced-color-adjust:none }
-    #admin-workbench #adminNav .tab[aria-current=page] .index { color:HighlightText }
     #admin-workbench #adminNav .tab[aria-current=page]::before { background:HighlightText }
 }
 </style>
 </head>
 
 <body id="admin-workbench" data-glass-page="admin">
-<aside class="sidebar" id="adminNav"><div class="brand"><span class="brandmark" aria-hidden="true">&#23567;</span><div><small>PRIVATE SPACE</small><strong>&#23567;&#23567;&#30340;&#25105;&#20204;</strong></div></div><div class="nav-label">&#31649;&#29702;&#23548;&#33322;</div><nav class="tabs" aria-label="&#21518;&#21488;&#23548;&#33322;"><button type="button" class="tab active" data-tab="overview" aria-controls="overview" aria-current="page"><span class="index" aria-hidden="true">01</span>概览</button><button type="button" class="tab" data-tab="site" aria-controls="site"><span class="index" aria-hidden="true">02</span>站点外观</button><button type="button" class="tab" data-tab="users" aria-controls="users"><span class="index" aria-hidden="true">03</span>账号管理</button><button type="button" class="tab" data-tab="photos" aria-controls="photos"><span class="index" aria-hidden="true">04</span>照片管理</button><button type="button" class="tab" data-tab="content" aria-controls="content"><span class="index" aria-hidden="true">05</span>纪念日</button><button type="button" class="tab" data-tab="database" aria-controls="database"><span class="index" aria-hidden="true">06</span>数据库</button><button type="button" class="tab" data-tab="couple-wheel" aria-controls="couple-wheel"><span class="index" aria-hidden="true">07</span>情侣大转盘</button></nav><span class="sidebar-foot">&#31169;&#23494;&#31449;&#28857;</span></aside>
+<aside class="sidebar" id="adminNav"><div class="brand"><img class="brandmark" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjYyIDQ5IDExMzIgMTEzMiIgd2lkdGg9IjUxMiIgaGVpZ2h0PSI1MTIiIHJvbGU9ImltZyIgYXJpYS1sYWJlbD0i6JOd57KJ5Lmm6aG15LiO5b+D5b2i55WZ55m9Ij4KICA8ZGVmcz4KICAgIDxsaW5lYXJHcmFkaWVudCBpZD0iY292ZXIiPgogICAgICA8c3RvcCBvZmZzZXQ9Ii41IiBzdG9wLWNvbG9yPSIjNzJBOUQ4Ii8+CiAgICAgIDxzdG9wIG9mZnNldD0iLjUiIHN0b3AtY29sb3I9IiNERDgzOTMiLz4KICAgIDwvbGluZWFyR3JhZGllbnQ+CiAgPC9kZWZzPgogIDxwYXRoIGZpbGw9IiM5MEJDRTMiIGQ9Ik02MjAgMzcyVjQ5NkM1NjMgMzk2IDQyOSA0MzAgNDI5IDUzMEM0MjkgNjEwIDUyMiA2NjggNjIwIDc1NFY4NjZDNDcwIDc5MiAzMTIgNzgxIDE1NSA4MzZROTIgODU2IDkyIDc3MFE4OSA1NDUgMTAwIDQyOEMxMDUgMzQ2IDE1NCAzMTggMjI2IDI5MkMzOTUgMjM0IDYyMCAyODQgNjIwIDM3MloiLz4KICA8cGF0aCBmaWxsPSIjRUE5REFBIiBkPSJNNjM2IDM3MlY0OTZDNjkzIDM5NiA4MjMgNDMwIDgyMyA1MzBDODIzIDYxMCA3MzAgNjY4IDYzNiA3NTRWODY2Qzc4NiA3OTIgOTQ0IDc4MSAxMTAxIDgzNlExMTYwIDg1NiAxMTYwIDc3MFExMTYzIDU0NSAxMTUyIDQyOEMxMTQ3IDM0NiAxMDk4IDMxOCAxMDI2IDI5MkM4NTcgMjM0IDYzNiAyODQgNjM2IDM3MloiLz4KICA8cGF0aCBmaWxsPSJ1cmwoI2NvdmVyKSIgZD0iTTEzNCA4NzhDMjkyIDgxOCA0NjEgODI1IDYyOCA5MDVDNzk1IDgyNSA5NjAgODE4IDExMTggODc4QTI2IDI2IDAgMCAxIDExMDAgOTI3Qzk1MSA4NzEgODAzIDg3MyA2NDUgOTU0UTYyOCA5NjIgNjExIDk1NEM0NTMgODczIDMwMSA4NzEgMTUyIDkyN0EyNiAyNiAwIDAgMSAxMzQgODc4WiIvPgo8L3N2Zz4K" width="34" height="34" alt="" aria-hidden="true"><div><small>PRIVATE SPACE</small><strong>&#23567;&#23567;&#30340;&#25105;&#20204;</strong></div></div><div class="nav-label">&#31649;&#29702;&#23548;&#33322;</div><nav class="tabs" aria-label="&#21518;&#21488;&#23548;&#33322;"><button type="button" class="tab active" data-tab="overview" aria-controls="overview" aria-current="page"><span class="index" aria-hidden="true">01</span>概览</button><button type="button" class="tab" data-tab="site" aria-controls="site"><span class="index" aria-hidden="true">02</span>站点外观</button><button type="button" class="tab" data-tab="users" aria-controls="users"><span class="index" aria-hidden="true">03</span>账号管理</button><button type="button" class="tab" data-tab="photos" aria-controls="photos"><span class="index" aria-hidden="true">04</span>照片管理</button><button type="button" class="tab" data-tab="content" aria-controls="content"><span class="index" aria-hidden="true">05</span>纪念日</button><button type="button" class="tab" data-tab="database" aria-controls="database"><span class="index" aria-hidden="true">06</span>数据库</button><button type="button" class="tab" data-tab="couple-wheel" aria-controls="couple-wheel"><span class="index" aria-hidden="true">07</span>情侣大转盘</button></nav><span class="sidebar-foot">&#31169;&#23494;&#31449;&#28857;</span></aside>
 <div class="workspace">
 <header class="bar"><button id="menuToggle" class="menu-toggle" type="button" aria-controls="adminNav" aria-expanded="false">&#33756;&#21333;</button><span class="crumb">&#31649;&#29702;&#25511;&#21046;&#21488; / <b id="currentSection">概览</b></span><span id="loadStatus" role="status">&#21152;&#36733;&#20013;</span><a href="/">&#36820;&#22238;&#21069;&#21488; &#8599;</a></header>
 <div id="loadError" role="alert" hidden><span id="loadErrorText"></span><button class="btn gray" id="loadRetry" type="button">&#37325;&#35797;</button></div>
@@ -610,7 +674,8 @@ body#admin-workbench {
             </div>
         </section>
         <section class="panel active" id="overview">
-            <div class="cards">
+            <h2 id="overviewStatsTitle" class="overview-section-heading">站点统计</h2>
+            <div class="cards" role="group" aria-labelledby="overviewStatsTitle">
                 <div class="card">
                     <div class="stat" id="nusers">—</div>
                     <div class="muted">用户账号</div>
@@ -624,11 +689,11 @@ body#admin-workbench {
                     <div class="muted">纪念日</div>
                 </div>
             </div>
-            <div class="card section">
-                <h2>欢迎使用管理后台</h2>
-                <div class="muted">首页信息、账号、照片和纪念日都可以在上方的栏目里管理。管理员账号不能从后台删除。</div>
-<div class="quick"><a href="#site">站点外观 &#8599;</a><a href="#users">账号管理 &#8599;</a><a href="#photos">照片管理 &#8599;</a><a href="#content">纪念日 &#8599;</a></div>
-            </div>
+            <section class="card section overview-shortcuts" aria-labelledby="overviewShortcutsTitle">
+                <h2 id="overviewShortcutsTitle">快捷管理</h2>
+                <div class="muted">从这里进入常用管理栏目。管理员账号不能从后台删除。</div>
+                <div class="quick"><a href="#site">站点外观 &#8599;</a><a href="#users">账号管理 &#8599;</a><a href="#photos">照片管理 &#8599;</a><a href="#content">纪念日 &#8599;</a></div>
+            </section>
         </section>
         <section class="panel" id="site">
             <div class="card">
@@ -644,7 +709,7 @@ body#admin-workbench {
                             <option value="Asia/Shanghai">中国标准时间</option><option value="Asia/Hong_Kong">香港时间</option><option value="Asia/Taipei">台北时间</option><option value="Asia/Singapore">新加坡时间</option><option value="Asia/Tokyo">日本时间</option><option value="America/New_York">纽约时间</option><option value="America/Los_Angeles">洛杉矶时间</option><option value="Europe/London">伦敦时间</option><option value="UTC">协调世界时</option>
                         </datalist>
                         <p class="muted" id="relationshipHelp">优先用这里保存的准确时间。未设置时，若有唯一的「相恋时间」纪念日，按其日期在 UTC+08:00 的当天零点起算。</p>
-                        <div class="row"><button class="btn" type="submit" id="saveRelationship">保存起始时间</button><button class="btn gray" type="button" id="clearRelationship" hidden>清除手动设置</button><span class="muted" id="relationshipFeedback" role="status"></span></div>
+                        <div class="row"><button class="btn" type="submit" id="saveRelationship" data-lg-action="保存">保存起始时间</button><button class="btn gray" type="button" id="clearRelationship" hidden>清除手动设置</button><span class="muted" id="relationshipFeedback" role="status"></span></div>
                     </form>
                 </div>
                 <div class="section">
@@ -662,7 +727,7 @@ body#admin-workbench {
                     <div class="field" style="grid-column:1/-1"><label for="sSubtitle">首页时钟标题</label><input id="sSubtitle"
                             maxlength="180"></div>
                 </div>
-                <p><button class="btn" id="saveSite">保存首页信息</button></p>
+                <p><button class="btn" id="saveSite" data-lg-action="保存">保存首页信息</button></p>
                 </div>
                 <div class="section">
                     <h2>登录页顶部图片</h2>
@@ -684,28 +749,33 @@ body#admin-workbench {
             <div class="card">
                 <h2>新增用户账号</h2>
                 <div class="row">
-                    <div class="field"><label for="newUser">账号（3–32 位英文、数字、_ 或 -）</label><input id="newUser" autocomplete="off"
+                    <div class="field"><label for="newUser">账号（3–32 位英文、数字、_ 或 -）</label><input id="newUser" data-ui-field autocomplete="off"
                             placeholder="例如：partner"></div>
-                    <div class="field"><label for="newName">显示名称</label><input id="newName" placeholder="例如：亲爱的"></div>
-                    <div class="field"><label for="newPass">初始暗号（至少 6 位）</label><input id="newPass" type="password" minlength="6"
+                    <div class="field"><label for="newName">显示名称</label><input id="newName" data-ui-field placeholder="例如：亲爱的"></div>
+                    <div class="field"><label for="newPass">初始暗号（至少 6 位）</label><input id="newPass" data-ui-field type="password" minlength="6"
                             autocomplete="new-password"></div><button class="btn" id="createUser">创建账号</button>
                 </div>
-                <div class="notice">账号可随时停用、恢复、重设暗号或删除。停用或删除会让该账号立即退出。</div>
+                <div class="notice">操作按账号权限显示。停用或删除会让该账号立即退出。管理员不能查看或替用户直接设置新暗号。</div>
             </div>
             <div class="card section">
                 <h2>现有账号</h2>
-                <div class="tablewrap" tabindex="0" role="region" aria-label="&#25968;&#25454;&#34920;&#26684;">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>账号</th>
-                                <th>显示名称</th>
-                                <th>权限</th>
-                                <th>状态</th>
-                                <th>操作</th>
+                <p class="notice" id="accountsNote">启用不代表在线。没有站内在线信号时显示「未知」。有权限时可为已核实的本人生成一次性重设码。</p>
+                <div class="tablewrap" id="accountsScroll" tabindex="0" role="region" aria-label="账号列表" aria-describedby="accountsNote">
+                    <table id="accountTable" role="table" aria-label="现有账号">
+                        <thead role="rowgroup">
+                            <tr role="row">
+                                <th scope="col" role="columnheader">账号</th>
+                                <th scope="col" role="columnheader">显示名称</th>
+                                <th scope="col" role="columnheader">三位 ID</th>
+                                <th scope="col" role="columnheader">权限</th>
+                                <th scope="col" role="columnheader">账号状态</th>
+                                <th scope="col" role="columnheader">在线状态</th>
+                                <th scope="col" role="columnheader">配对状态</th>
+                                <th scope="col" role="columnheader">微信绑定</th>
+                                <th scope="col" role="columnheader">操作</th>
                             </tr>
                         </thead>
-                        <tbody id="usersTable"></tbody>
+                        <tbody id="usersTable" role="rowgroup"></tbody>
                     </table>
                 </div>
             </div>
@@ -714,9 +784,9 @@ body#admin-workbench {
             <div class="card">
                 <h2>添加纪念日</h2>
                 <div class="row">
-                    <div class="field"><label for="eventTitle">纪念日名称</label><input id="eventTitle" placeholder="我们的纪念日"></div>
-                    <div class="field"><label for="eventDate">日期</label><input id="eventDate" type="date"></div>
-                    <div class="field"><label for="eventNote">备注</label><input id="eventNote" placeholder="可选"></div><button class="btn"
+                    <div class="field"><label for="eventTitle">纪念日名称</label><input id="eventTitle" data-ui-field placeholder="我们的纪念日"></div>
+                    <div class="field"><label for="eventDate">日期</label><input id="eventDate" data-ui-field type="date"></div>
+                    <div class="field"><label for="eventNote">备注</label><input id="eventNote" data-ui-field placeholder="可选"></div><button class="btn"
                         id="addEvent">添加</button>
                 </div>
                 <div class="tablewrap" tabindex="0" role="region" aria-label="&#25968;&#25454;&#34920;&#26684;">
@@ -752,11 +822,11 @@ body#admin-workbench {
                     <section class="section">
                         <div class="wheel-admin-head">
                             <div><h2 id="wheelAdminThemeTitle">主题</h2><p class="muted" id="wheelAdminThemeSummary"></p></div>
-                            <button id="wheelAdminToggle" class="btn gray" type="button"></button>
+                            <button id="wheelAdminToggle" class="btn gray" type="button"><span></span></button>
                         </div>
                         <form id="wheelAdminNameForm" class="wheel-admin-inline">
                             <div class="field"><label for="wheelAdminName">主题标题</label><input id="wheelAdminName" data-ui-field maxlength="48" required autocomplete="off"></div>
-                            <button class="btn" type="submit">发布标题</button>
+                            <button class="btn" type="submit" data-lg-action="发布">发布标题</button>
                         </form>
                     </section>
                     <section class="section">
@@ -774,16 +844,33 @@ body#admin-workbench {
                     <h2 id="wheelAdminEditorTitle">编辑转盘内容</h2>
                     <div class="field"><label for="wheelAdminPrompt">题面</label><textarea id="wheelAdminPrompt" data-ui-field rows="4" maxlength="320" required></textarea></div>
                     <p id="wheelAdminEditorStatus" class="muted" role="status" aria-live="polite"></p>
-                    <div class="wheel-admin-controls"><button type="button" class="btn gray" id="wheelAdminEditorCancel">取消</button><button type="submit" class="btn">发布内容</button></div>
+                    <div class="wheel-admin-controls"><button type="button" class="btn gray" id="wheelAdminEditorCancel">取消</button><button type="submit" class="btn" data-lg-action="发布">发布内容</button></div>
                 </form>
             </dialog>
         </section>
     </main>
 </div>
+
+    <dialog id="adminResetDialog" data-ui-surface="glass-form" aria-labelledby="adminResetTitle" aria-describedby="adminResetHelp">
+        <h2 id="adminResetTitle">生成一次性重设码</h2>
+        <p id="adminResetAccount"></p>
+        <p id="adminResetHelp">请先通过已知的安全渠道核对账号本人。重设码可用来修改账号暗号，只交给核实后的本人。</p>
+        <label class="admin-reset-confirm" id="adminResetConfirmRow"><input id="adminResetConfirm" type="checkbox">我已核对是账号本人</label>
+        <div id="adminResetReceipt" hidden>
+            <label for="adminResetCode">一次性重设码（仅此处展示）</label>
+            <input id="adminResetCode" data-ui-field type="text" readonly autocomplete="off" spellcheck="false">
+            <p id="adminResetExpiry"></p>
+            <p>请手动复制并私下交给本人。关掉此窗或切页会清除此处显示。不要发到群聊。</p>
+        </div>
+        <p id="adminResetStatus" role="status" aria-atomic="true"></p>
+        <div class="admin-reset-actions"><button class="btn gray" id="adminResetClose" type="button">关闭</button><button class="btn" id="adminResetGenerate" type="button" disabled>生成重设码</button></div>
+    </dialog>
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
-    <script src="/motion.js"></script>
+    <div id="siteGlassToasts"></div>
+    <script src="/pair-page.js"></script>
+    <script src="/motion.js?v=motion-b573751e5449"></script>
     <script>
-        const $ = s => document.querySelector(s); let timer; function toast(s) { $('#toast').textContent = s; $('#toast').style.display = 'block'; clearTimeout(timer); timer = setTimeout(() => $('#toast').style.display = 'none', 2500) } function esc(s) { return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])) }
+        const $ = s => document.querySelector(s); let timer; function toast(s) { if(window.CoupleGlassToast){clearTimeout(timer);$('#toast').style.display='none';return window.CoupleGlassToast.show(s);} $('#toast').textContent = s; $('#toast').style.display = 'block'; clearTimeout(timer); timer = setTimeout(() => $('#toast').style.display = 'none', 2500) } function esc(s) { return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])) }
         async function api(url, opts = {}) { const r = await fetch(url, { credentials: 'same-origin', ...opts, headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) } }); let d = {}; try { d = await r.json() } catch { } if (!r.ok) throw Object.assign(Error(d.error || '请求失败'), { status: r.status }); return d }
         let backgroundKey = '', backgroundRevision = 0;
         function renderBackgroundPreview(settings, refresh = false) {
@@ -843,7 +930,7 @@ body#admin-workbench {
                 $('#relationshipFeedback').textContent=configured?'已设置专用起点':'未设置专用起点';
                 relationshipFormLoaded=true;
             }
-            const path=settings.heroImageUrl==='/api/hero-image' ? '/api/hero-image' : '';
+            const path=settings.heroImageUrl==='/api/hero-image' ? '/api/admin/content/hero-image' : '';
             if(path!==heroImageKey || image || !$('#heroImageFeedback').textContent){
                 heroImageKey=path;
                 const preview=$('#heroImagePreview'), status=$('#heroImageFeedback');
@@ -866,7 +953,7 @@ body#admin-workbench {
             const controls=[...scope.querySelectorAll('button,input')], disabled=controls.map(control=>control.disabled);
             button.setAttribute('aria-busy','true');
             controls.forEach(control=>{control.disabled=true;});
-            try {await action();}
+            try {await action();return true;}
             catch(e){feedback.textContent=e.message||'没有保存成功，请重试。';if(propagate)throw e;}
             finally {
                 button.removeAttribute('aria-busy');
@@ -887,7 +974,7 @@ body#admin-workbench {
         }
         $('#relationshipForm').addEventListener('submit',e=>{
             e.preventDefault();
-            saveHeroClock(false);
+            $('#saveRelationship').glassResult=saveHeroClock(false);
         });
         $('#clearRelationship').onclick=({currentTarget:trigger})=>SpaceConfirm.open({
             title:'清除手动起始时间？',copy:'首页将改为使用「相恋时间」纪念日（若已设置）。',
@@ -925,7 +1012,38 @@ body#admin-workbench {
             accept:'移除背景',trigger,fallback:()=>$('#saveHeroImage'),run:()=>updateHeroImage(true,true)
         });
 
-        let state; async function load(refreshBackground = false) { state = await api('/api/admin/overview'); $('#nusers').textContent = state.users.length; $('#nphotos').textContent = state.photos.length; $('#nevents').textContent = state.anniversaries.length; $('#sTitle').value = state.settings?.title || '小小的我们'; $('#sWelcome').value = state.settings?.welcome || '今天也要记得，喜欢你这件事。'; $('#sSubtitle').value = state.settings?.subtitle || ''; if (state.settings?.logoExt) { $('#logoPreview').src = '/api/site-logo?v=' + Date.now(); $('#logoPreview').hidden = false } renderBackgroundPreview(state.settings, refreshBackground); renderHeroAdmin(state.settings); $('#usersTable').innerHTML = state.users.map(u => `<tr><td>${esc(u.username)}</td><td>${esc(u.displayName)}</td><td>${u.role === 'admin' ? '管理员' : '普通用户'}</td><td><span class="badge ${u.active ? '' : 'off'}">${u.active ? '启用' : '停用'}</span></td><td>${u.role === 'admin' ? '—' : `<button class="btn gray" data-toggle="${u.id}" data-active="${u.active}">${u.active ? '停用' : '启用'}</button> <button class="btn gray" data-reset="${u.id}">重设暗号</button> <button class="btn red" data-delete="${u.id}">删除</button>`}</td></tr>`).join(''); $('#eventsTable').innerHTML = state.anniversaries.map(e => `<tr><td>${esc(e.title)}</td><td>${esc(e.date)}</td><td>${esc(e.note)}</td><td><button class="btn red" data-event="${e.id}">删除</button></td></tr>`).join('') || '<tr><td colspan="4" class="muted">还没有纪念日</td></tr>'; $('#photoGrid').innerHTML = state.photos.map(p => `<div class="photo"><img loading="lazy" src="/api/photos/${p.id}" alt="${esc(p.name)}"><button class="btn red" data-photo="${p.id}">删除</button></div>`).join('') || '<div class="muted">还没有照片</div>' }
+        function renderAccountRows(users) {
+            const accountId=value=>Number.isInteger(value)&&value>=100&&value<=999?String(value):null;
+            const chip=(label,kind='quiet')=>'<span class="badge account-chip--'+kind+'">'+label+'</span>';
+            const text=value=>esc(value)||'—';
+            const cell=(label,value,kind='')=>'<td role="cell"'+(kind?' class="account-cell--'+kind+'"':'')+'><span class="account-field-label" aria-hidden="true">'+label+'</span>'+value+'</td>';
+            const content=users.map(u=>{
+                const id=esc(u.id), active=u.active===true, admin=u.role==='admin';
+                const publicId=accountId(u.publicId);
+                const online=u.online==='online'?chip('在线','online'):u.online==='offline'?chip('离线'):chip('未知');
+                let pairing=chip('未知');
+                if(u.pairing?.status==='unpaired')pairing=chip('未配对');
+                if(u.pairing?.status==='pending')pairing=chip('等待配对中','waiting');
+                if(u.pairing?.status==='paired'){
+                    const other=u.pairing.partner,partnerId=accountId(other?.publicId);
+                    pairing=chip('配对成功','paired')+(other?'<span class="account-annotation">另一半：'+text(other.displayName)+(partnerId?' · ID '+partnerId:'')+'</span>':'');
+                }
+                const wechat=u.wechat?.bound===true?chip('已绑定','paired'):u.wechat?.bound===false?chip('未绑定'):chip('未知');
+                const actions=admin?'—':'<div class="account-actions"><button type="button" class="btn gray" data-toggle="'+id+'" data-active="'+active+'">'+(active?'停用':'启用')+'</button>'+
+                    (u.canIssuePasswordReset===true?'<button type="button" class="btn gray" data-issue-reset="'+id+'">生成重设码</button>':'')+
+                    (u.canDelete===true?'<button type="button" class="btn red" data-delete="'+id+'">删除</button>':'')+'</div>';
+                return '<tr role="row">'+
+                    cell('账号',text(u.username))+cell('显示名称',text(u.displayName))+
+                    cell('三位 ID',publicId?'<span class="account-id">'+publicId+'</span>':'未分配')+
+                    cell('权限',admin?'管理员':'普通用户')+
+                    cell('账号状态',active?'<span class="badge">启用</span>':'<span class="badge off">停用</span>')+
+                    cell('在线状态',online)+cell('配对状态',pairing,'pairing')+
+                    cell('微信绑定',wechat)+cell('操作',actions,'actions')+'</tr>';
+            }).join('');
+            $('#usersTable').innerHTML=content||'<tr role="row"><td class="account-empty" role="cell" colspan="9">还没有账号</td></tr>';
+        }
+
+        let state; async function load(refreshBackground = false) { state = await api('/api/admin/overview'); $('#nusers').textContent = state.users.length; $('#nphotos').textContent = state.photos.length; $('#nevents').textContent = state.anniversaries.length; $('#sTitle').value = state.settings?.title || '小小的我们'; $('#sWelcome').value = state.settings?.welcome || '今天也要记得，喜欢你这件事。'; $('#sSubtitle').value = state.settings?.subtitle || ''; if (state.settings?.logoExt) { $('#logoPreview').src = '/api/site-logo?v=' + Date.now(); $('#logoPreview').hidden = false } renderBackgroundPreview(state.settings, refreshBackground); renderHeroAdmin(state.settings); renderAccountRows(state.users); $('#eventsTable').innerHTML = state.anniversaries.map(e => `<tr><td>${esc(e.title)}</td><td>${esc(e.date)}</td><td>${esc(e.note)}</td><td><button class="btn red" data-event="${e.id}">删除</button></td></tr>`).join('') || '<tr><td colspan="4" class="muted">还没有纪念日</td></tr>'; $('#photoGrid').innerHTML = state.photos.map(p => `<div class="photo"><img loading="lazy" src="/api/admin/content/photos/${encodeURIComponent(p.id)}" alt="${esc(p.name)}"><button type="button" class="photo-delete" data-photo="${esc(p.id)}" aria-label="删除照片${p.name?'：'+esc(p.name):''}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true" focusable="false"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`).join('') || '<div class="muted">还没有照片</div>' }
         const sections = [["overview","概览","查看站点中的账号、照片和纪念日。"],["site","站点外观","管理首页背景、相处时间和登录外观。"],["users","账号管理","管理登录账号、账号状态与口令。"],["photos","照片管理","查看已上传照片，按需移除。"],["content","纪念日","新增纪念日或维护现有记录。"],["database","数据库","只读浏览表、字段、筛选结果与分页。"]];
         sections.push(["couple-wheel","情侣大转盘","编辑主题与结果，发布后同步到一起玩。"]);
         const navButtons = [...document.querySelectorAll('.tab')];
@@ -947,12 +1065,11 @@ body#admin-workbench {
             $('#pageTitle').textContent = $('#currentSection').textContent = title;
             $('#pageDescription').textContent = description;
             if (id !== 'site') $('#backgroundPreview video')?.pause();
+            if (id !== 'database') clearDbViewportFloor();
             collapseMenu();
-            if (focus) $('#pageTitle').focus();
-            if (focus && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-                const target = document.getElementById(id);
-                target.getAnimations().forEach(animation=>animation.cancel());
-                target.animate([{opacity:.45,transform:'translateY(10px)'},{opacity:1,transform:'none'}],{duration:280,easing:'cubic-bezier(.2,.75,.24,1)'});
+            if (focus) {
+                $('#pageTitle').focus({preventScroll:true});
+                window.scrollTo({top:0,behavior:'instant'});
             }
             if (id === 'database' && state) browse();
             if (id === 'couple-wheel') window.AdminCoupleWheel?.open();
@@ -962,34 +1079,94 @@ body#admin-workbench {
             if (e.key === 'Escape' && document.body.classList.contains('menu-open')) collapseMenu(true);
         });
         small.addEventListener('change', () => collapseMenu());
-        navButtons.forEach(button => button.onclick = () => {
-            const hash = '#' + button.dataset.tab;
-            if (location.hash === hash) showSection(true);
-            else location.hash = hash;
+        function navigateSection(hash) {
+            if (location.hash === hash) { collapseMenu(); $('#pageTitle').focus({preventScroll:true}); return; }
+            // A native fragment jump scrolls the old layout before the new panel is shown.
+            history.pushState(null,'',hash);
+            showSection(true);
+        }
+        navButtons.forEach(button => button.onclick = () => navigateSection('#' + button.dataset.tab));
+        $('#overview .quick').addEventListener('click',event=>{
+            const link=event.target.closest('a[href^="#"]');
+            if (!link || event.defaultPrevented || event.button!==0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            event.preventDefault(); navigateSection(link.hash);
         });
         addEventListener('hashchange', () => showSection(true));
-        $('#saveSite').onclick = async () => { try { await api('/api/admin/settings', { method: 'PATCH', body: JSON.stringify({ title: $('#sTitle').value, welcome: $('#sWelcome').value, subtitle: $('#sSubtitle').value }) }); toast('首页信息已保存 💕') } catch (e) { toast(e.message) } };
+        $('#saveSite').onclick = async () => { try { await api('/api/admin/settings', { method: 'PATCH', body: JSON.stringify({ title: $('#sTitle').value, welcome: $('#sWelcome').value, subtitle: $('#sSubtitle').value }) }); toast('首页信息已保存 💕');return true; } catch (e) { toast(e.message) } };
         $('#uploadLogo').onclick = async () => { const file = $('#logoFile').files[0]; if (!file) return toast('请先选择一张图片'); if (file.size > 6 * 1024 * 1024) return toast('图片不能超过 6 MB'); const data = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsDataURL(file) }); try { await api('/api/admin/logo', { method: 'POST', body: JSON.stringify({ data }) }); $('#logoPreview').src = '/api/site-logo?v=' + Date.now(); $('#logoPreview').hidden = false; $('#logoFile').value = ''; toast('登录页图片已更新 💕') } catch (e) { toast(e.message) } };
         $('#uploadBackground').onclick = async () => { const file = $('#backgroundFile').files[0]; if (!file) return toast('请先选择背景文件'); if (file.size > 30 * 1024 * 1024) return toast('背景文件不能超过 30 MB'); const data = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsDataURL(file) }); try { await api('/api/admin/login-background', { method: 'POST', body: JSON.stringify({ data }) }); $('#backgroundFile').value = ''; await load(true); toast('登录背景已更新 💕') } catch (e) { toast(e.message) } };
         $('#createUser').onclick = async () => { const password=$('#newPass').value; if(password.length<6){$('#newPass').focus();return toast('暗号至少需要 6 位。');} try { await api('/api/admin/users', { method: 'POST', body: JSON.stringify({ username: $('#newUser').value, displayName: $('#newName').value, password: $('#newPass').value }) }); $('#newUser').value = ''; $('#newName').value = ''; $('#newPass').value = ''; await load(); toast('账号已创建') } catch (e) { toast(e.message) } };
+        const issueDialog=$('#adminResetDialog'),issueCheck=$('#adminResetConfirm'),issueGenerate=$('#adminResetGenerate');
+        const issueCode=$('#adminResetCode'),issueReceipt=$('#adminResetReceipt'),issueStatus=$('#adminResetStatus');
+        let issueFlow=null,issueTimer=0;
+        function hideIssuedCode(){
+            clearTimeout(issueTimer);issueTimer=0;
+            issueCode.value='';issueReceipt.hidden=true;$('#adminResetExpiry').textContent='';
+        }
+        function clearIssueFlow(){
+            const previous=issueFlow;issueFlow=null;previous?.controller?.abort();
+            hideIssuedCode();issueCheck.checked=false;issueCheck.dispatchEvent(new Event('couple:check-refresh'));issueCheck.disabled=false;issueGenerate.disabled=true;issueGenerate.hidden=false;
+            $('#adminResetConfirmRow').hidden=false;$('#adminResetAccount').textContent='';issueStatus.textContent='';
+        }
+        function closeIssueFlow(refocus=false){
+            const trigger=issueFlow?.trigger;
+            clearIssueFlow();if(issueDialog.open)issueDialog.close();
+            if(refocus&&trigger?.isConnected)trigger.focus({preventScroll:true});
+        }
+        function openIssueFlow(trigger,id){
+            if(issueDialog.open)return;
+            const row=state?.users?.find(item=>String(item.id)===id);
+            if(row?.canIssuePasswordReset!==true)return;
+            clearIssueFlow();issueFlow={trigger,id,started:false};
+            const userId=Number.isInteger(row.publicId)&&row.publicId>=100&&row.publicId<=999?' · ID '+row.publicId:'';
+            $('#adminResetAccount').textContent='账号：'+row.username+userId;
+            issueDialog.showModal();issueCheck.focus({preventScroll:true});
+        }
+        issueCheck.addEventListener('change',()=>{issueGenerate.disabled=!issueCheck.checked||!issueFlow||issueFlow.started;});
+        issueGenerate.addEventListener('click',async()=>{
+            const flow=issueFlow;
+            if(!flow||!issueDialog.open||!issueCheck.checked||flow.started||document.hidden)return;
+            if(state?.users?.find(item=>String(item.id)===flow.id)?.canIssuePasswordReset!==true){closeIssueFlow();return;}
+            flow.started=true;flow.controller=new AbortController();
+            issueGenerate.disabled=true;issueCheck.disabled=true;issueStatus.textContent='正在生成…';
+            const live=()=>issueFlow===flow&&issueDialog.open&&issueDialog.isConnected&&!document.hidden;
+            try{
+                const result=await api('/api/admin/users/'+encodeURIComponent(flow.id)+'/password-reset',{method:'POST',body:'{}',mode:'same-origin',cache:'no-store',
+                    redirect:'error',signal:AbortSignal.any([flow.controller.signal,AbortSignal.timeout(12000)])});
+                if(!live())return;
+                const ttl=result.expiresAt-Date.now();
+                if(result.ok!==true||typeof result.resetCode!=='string'||!/^[A-Za-z0-9_-]{32}$/.test(result.resetCode)||
+                    !Number.isSafeInteger(result.expiresAt)||ttl<=0||ttl>930000)throw Error('issue-unconfirmed');
+                issueCode.value=result.resetCode;issueReceipt.hidden=false;
+                $('#adminResetConfirmRow').hidden=true;issueGenerate.hidden=true;issueStatus.textContent='';
+                $('#adminResetExpiry').textContent='有效至 '+new Intl.DateTimeFormat('zh-CN',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(result.expiresAt)+'（只能使用一次）。';
+                issueTimer=setTimeout(()=>{
+                    if(issueFlow!==flow)return;
+                    hideIssuedCode();issueStatus.textContent='重设码已到期，已清除显示。';
+                },ttl);
+                $('#adminResetClose').focus({preventScroll:true});
+            }catch{
+                if(live())issueStatus.textContent='未能确认生成。若需要重试，请关闭窗口并重新核对。';
+            }
+        });
+        $('#adminResetClose').addEventListener('click',()=>closeIssueFlow(true));
+        issueDialog.addEventListener('cancel',event=>{event.preventDefault();closeIssueFlow(true);});
+        issueDialog.addEventListener('close',()=>{if(!issueDialog.open)clearIssueFlow();});
+        window.addEventListener('pagehide',()=>closeIssueFlow());
+        window.addEventListener('hashchange',()=>closeIssueFlow());
+        document.addEventListener('visibilitychange',()=>{if(document.hidden)closeIssueFlow();});
+        try{const notices=new BroadcastChannel('couple-account-session');notices.addEventListener('message',()=>closeIssueFlow());}catch{}
+
         document.addEventListener('click',async event=>{
-            const trigger=event.target.closest('button[data-toggle],button[data-reset],button[data-delete],button[data-event],button[data-photo]');
+            const trigger=event.target.closest('button[data-toggle],button[data-issue-reset],button[data-delete],button[data-event],button[data-photo]');
             if(!trigger||trigger.disabled)return;
-            const {toggle,active,reset,delete:accountId,event:eventId,photo:photoId}=trigger.dataset;
+            const {toggle,active,issueReset,delete:accountId,event:eventId,photo:photoId}=trigger.dataset;
             try{
                 if(toggle){
                     await api('/api/admin/users/'+encodeURIComponent(toggle),{method:'PATCH',body:JSON.stringify({active:active!=='true'})});
                     await load();toast('账号状态已更新');return;
                 }
-                if(reset){
-                    const password=prompt('输入新暗号（至少 6 位）');
-                    if(password&&password.length<6)return toast('暗号至少需要 6 位。');
-                    if(password){
-                        await api('/api/admin/users/'+encodeURIComponent(reset),{method:'PATCH',body:JSON.stringify({password})});
-                        toast('暗号已重设');
-                    }
-                    return;
-                }
+                if(issueReset){openIssueFlow(trigger,issueReset);return;}
                 const id=accountId||eventId||photoId;
                 if(!id)return;
                 const label=accountId?'账号':eventId?'纪念日':'照片';
@@ -998,7 +1175,7 @@ body#admin-workbench {
                 const row=collection.find(item=>String(item.id)===id);
                 if(!row)return;
                 const name=accountId?'@'+row.username:eventId?row.title:row.name;
-                const url=(accountId?'/api/admin/users/':eventId?'/api/anniversaries/':'/api/photos/')+encodeURIComponent(id);
+                const url=(accountId?'/api/admin/users/':eventId?'/api/admin/content/anniversaries/':'/api/admin/content/photos/')+encodeURIComponent(id);
                 const fallback=()=>$('#pageTitle');
                 const done=await SpaceConfirm.open({title:'删除'+label+'？',
                     copy:(name?'「'+name+'」':'这项'+label)+'将被移除。此操作不能撤销。',accept:'删除'+label,trigger,fallback,
@@ -1012,7 +1189,7 @@ body#admin-workbench {
                 fallback()?.focus({preventScroll:true});
             }catch(error){toast(error.message);}
         });
-        $('#addEvent').onclick = async () => { try { await api('/api/anniversaries', { method: 'POST', body: JSON.stringify({ title: $('#eventTitle').value, date: $('#eventDate').value, note: $('#eventNote').value }) }); $('#eventTitle').value = ''; $('#eventDate').value = ''; $('#eventNote').value = ''; await load(); toast('纪念日已添加') } catch (e) { toast(e.message) } };
+        $('#addEvent').onclick = async () => { try { await api('/api/admin/content/anniversaries', { method: 'POST', body: JSON.stringify({ title: $('#eventTitle').value, date: $('#eventDate').value, note: $('#eventNote').value }) }); $('#eventTitle').value = ''; $('#eventDate').value = ''; $('#eventNote').value = ''; await load(); toast('纪念日已添加') } catch (e) { toast(e.message) } };
         let dbName = 'users', dbPage = 1, dbRequest = 0;
         function resetFilters() {
             $('#dbSearch').reset();
@@ -1032,6 +1209,51 @@ body#admin-workbench {
                 for (const v of values) tr.insertCell().textContent = v ?? '—';
             }
         }
+        const dbPanel=$('#database'), dbCards=$('#dbTables');
+        function clearDbViewportFloor() {
+            dbPanel.style.removeProperty('min-block-size');
+            window.removeEventListener('scroll',clearDbFloorAtTop);
+            window.removeEventListener('resize',clearDbViewportFloor);
+        }
+        function clearDbFloorAtTop() { if (scrollY<1) clearDbViewportFloor(); }
+        // If a shorter table ends above the current viewport bottom, Chrome clamps
+        // scrollY. Reserve just the missing scroll distance while its picker is in view.
+        function preserveDbPickerPosition() {
+            const cards=dbCards.getBoundingClientRect();
+            if (scrollY<1 || !dbCards.childElementCount || cards.bottom<=0 || cards.top>=innerHeight || !dbPanel.getClientRects().length) return;
+            const endPad=parseFloat(getComputedStyle(dbPanel.parentElement).paddingBottom)||0;
+            dbPanel.style.minBlockSize=Math.max(0,Math.ceil(innerHeight-dbPanel.getBoundingClientRect().top-endPad))+'px';
+            window.addEventListener('scroll',clearDbFloorAtTop,{passive:true});
+            window.addEventListener('resize',clearDbViewportFloor);
+        }
+        // Keep each button, keyboard focus and its mounted Glass canvas between reads.
+        function syncTableCards(tables) {
+            const group=$('#dbTables');
+            const existing=new Map(Array.from(group.children,b=>[b.dataset.table,b]));
+            let previous=null;
+            for (const t of tables) {
+                let button=existing.get(t.name);
+                if (!button) {
+                    button=document.createElement('button');
+                    button.type='button';
+                    button.dataset.table=t.name;
+                    button.append(document.createElement('span'),document.createElement('strong'));
+                    button.onclick=()=>{
+                        if (dbName===button.dataset.table) return;
+                        dbName=button.dataset.table; resetFilters(); browse();
+                    };
+                }
+                existing.delete(t.name);
+                const label=button.querySelector('span'), count=button.querySelector('strong'), pressed=String(t.name===dbName);
+                if (label.textContent!==t.label) label.textContent=t.label;
+                if (count.textContent!==String(t.count)) count.textContent=String(t.count);
+                if (button.getAttribute('aria-pressed')!==pressed) button.setAttribute('aria-pressed',pressed);
+                const next=previous?previous.nextElementSibling:group.firstElementChild;
+                if (button!==next) group.insertBefore(button,next);
+                previous=button;
+            }
+            for (const button of existing.values()) button.remove();
+        }
         async function browse(page = 1) {
             const request = ++dbRequest;
             const params = new URLSearchParams({table:dbName, page, size:$('#dbSize').value,
@@ -1041,22 +1263,10 @@ body#admin-workbench {
             try {
                 const data = await api('/api/admin/database?' + params);
                 if (request !== dbRequest) return;
+                preserveDbPickerPosition();
                 const {columns, tables, rows, pages, total} = data;
                 dbPage = data.page;
-                $('#dbTables').replaceChildren(...tables.map(t => {
-                    const button = document.createElement('button');
-                    button.setAttribute('aria-pressed', String(t.name === dbName));
-                    button.textContent = t.label;
-                    const count = document.createElement('strong');
-                    count.textContent = t.count;
-                    button.append(count);
-                    button.onclick = () => {
-                        dbName = t.name;
-                        resetFilters();
-                        browse();
-                    };
-                    return button;
-                }));
+                syncTableCards(tables);
                 $('#dbTitle').textContent = tables.find(t => t.name === dbName).label + ' · ' + dbName;
                 $('#dbField').replaceChildren(new Option('不筛选',''), ...columns.map(c => new Option(c.label,c.name)));
                 $('#dbField').value = params.get('field');
@@ -1092,7 +1302,7 @@ body#admin-workbench {
                 if (button.disabled) return;
                 button.disabled = true;
                 button.setAttribute('aria-busy', 'true');
-                try { await handler.call(this, event); } catch (error) { toast(error.message); }
+                try { button.glassResult=handler.call(this,event); await button.glassResult; } catch (error) { toast(error.message); }
                 finally { button.disabled = false; button.removeAttribute('aria-busy'); }
             };
         }
@@ -1101,6 +1311,9 @@ body#admin-workbench {
             $('#loadError').hidden = true;
             $('#loadStatus').textContent = '加载中';
             try {
+                const me=await api('/api/me');
+                if(me.role!=='admin')return location.replace('/');
+                window.CouplePairPage.bind(me);
                 await load();
                 $('.layout').inert = false;
                 loadAdminGlassCards();
@@ -1116,27 +1329,29 @@ body#admin-workbench {
         }
 
         function loadAdminGlassCards() {
-            const scope = $('#overview .cards');
+            const scopes = [document.querySelector('main.layout')].filter(Boolean);
             const workspace = $('main.layout');
-            if (!scope || !workspace || workspace.inert) return;
+            if (!scopes.length || !workspace || workspace.inert) return;
             const disabled = () => matchMedia('(prefers-reduced-motion: reduce)').matches ||
                 matchMedia('(forced-colors: active)').matches || !window.WebGL2RenderingContext;
             let requested = false;
-            const load = () => {
+            const load = scope => {
                 if (requested || disabled() || document.hidden ||
                     workspace.inert || !scope.getClientRects().length) return;
                 requested = true;
                 watch?.disconnect();
                 const script = document.createElement('script');
-                script.src = '/album-glass.js?v=4b91f84e0c4c';
+                script.type='module';
+                script.src = '/album-glass.js';
                 script.async = true;
                 document.head.append(script);
             };
             if (!('IntersectionObserver' in window)) return;
             const watch = new IntersectionObserver(entries => {
-                if (entries.some(entry => entry.isIntersecting)) load();
+                const scope = entries.find(entry => entry.isIntersecting && entry.target.getClientRects().length)?.target;
+                if (scope) load(scope);
             }, {rootMargin:'30px'});
-            watch.observe(scope);
+            for (const scope of scopes) watch.observe(scope);
         }
 
         $('#loadRetry').onclick = initialize;

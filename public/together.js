@@ -1,7 +1,6 @@
 'use strict';
 const Together = (() => {
-  const titles = {pair:'邀请另一半', period:'姨妈助手', place:'点亮旅行地', sign:'我们的星座运势', presence:'近 3 天 · 站内活动'};
-  const signs = '白羊 金牛 双子 巨蟹 狮子 处女 天秤 天蝎 射手 摩羯 水瓶 双鱼'.split(' ').map(s => s+'座');
+  const titles = {pair:'邀请另一半', period:'姨妈助手', presence:'近 3 天 · 站内活动'};
   const dialog = document.querySelector('#dailyDialog');
   const body = dialog.querySelector('#dailyBody');
   let data, tool, started = false, busy = false, revision = 0, editing = '', lastPulse = 0;
@@ -42,7 +41,7 @@ const Together = (() => {
         '<div class="inline">'+(pairEligibility==='inactive'?'':settingsLink())+pairButton('unlink','解除关联','','link danger','danger')+'</div>';
     }
     if (pair && partner?.active) return identity+'<div class="well"><h3>我的另一半 · '+pairName(partner)+'</h3>'+
-      '<p>你们可以一起使用弹幕、'+(document.documentElement.dataset.travelChecklist==='ready'?'出行清单':'星座')+'和日常记录。经期分享由女方本人开启，在线记录需双方开启。</p></div>'+
+      '<p>你们可以一起使用弹幕、出行清单和日常记录。经期分享由女方本人开启，在线记录需双方开启。</p></div>'+
       pairButton('unlink','解除关联','','link danger','danger');
     const invites=incoming.map(u=>'<div class="well"><h3>'+pairName(u)+' 邀请你成为另一半</h3><div class="inline">'+
         (canPair?pairButton('accept','接受邀请',target(u),primary,'primary'):'')+pairButton('decline','婉拒',target(u))+'</div></div>').join('');
@@ -127,177 +126,7 @@ const Together = (() => {
       <div><h3>经期历史（${periods.length}）</h3>${logRows(periods)}</div>`;
   }
 
-  function route(places) {
-    if (!places.length) return '<div class="well"><h3>第一站，想记住哪里？</h3><p>输入城市、景点或小镇的名字，点亮第一站。</p></div>';
-    const stops = [...new Set(places.map(p=>p.city))];
-    const w = Math.max(300,stops.length*108+36);
-    const points = stops.map((city,i) => ({city,x:w/2+((stops.length-1)/2-i)*108,y:70+[0,30,-12,18][i%4]}));
-    const line = points.map(({x,y},i) => i ? `C${x+56} ${points[i-1].y},${x+52} ${y},${x} ${y}` : `M${x} ${y}`).join(' ');
-    return `<div class="trail" tabindex="0" aria-label="旅行路线，按最近到访时间排列，可横向滚动">
-      <svg viewBox="0 0 ${w} 158" width="${w}" aria-hidden="true">
-        <path fill="none" stroke="#a3c7c4" stroke-dasharray="4 5" d="${line}"/>
-        ${points.map(({city,x,y},i) => `<g transform="translate(${x} ${y})"><circle r="15" fill="#ffd48333"/><circle r="7" fill="#ffda82" stroke="#fff3cf" stroke-width="2"/>
-        <text y="${i%2 ? 33 : -24}" text-anchor="middle" fill="white" font-size="14">${esc([...city].slice(0,6).join(''))}${[...city].length>6?'…':''}</text></g>`).join('')}
-      </svg></div>`;
-  }
-  // Local schematic rather than an external geocoder: travel notes never leave this page.
-  // [grid row, column, abbreviation, province-level name, common city aliases]
-  const regions = [
-    [1,9,'黑','黑龙江','哈尔滨 齐齐哈尔 大庆 漠河 牡丹江 佳木斯'],
-    [2,8,'蒙','内蒙古','呼和浩特 包头 呼伦贝尔 鄂尔多斯 赤峰 满洲里'],
-    [2,9,'吉','吉林','长春 延边 白山 长白山'],
-    [3,1,'新','新疆','乌鲁木齐 喀什 伊犁 阿勒泰 伊宁 吐鲁番 库尔勒 克拉玛依'],
-    [3,3,'甘','甘肃','兰州 天水 张掖 敦煌 酒泉 嘉峪关'],
-    [3,4,'宁','宁夏','银川 中卫 石嘴山 吴忠 固原'],
-    [3,6,'京','北京',''],[3,7,'津','天津',''],
-    [3,8,'辽','辽宁','沈阳 大连 鞍山 丹东 盘锦 锦州 本溪'],
-    [4,2,'青','青海','西宁 格尔木 海西 玉树'],
-    [4,4,'陕','陕西','西安 宝鸡 咸阳 渭南 延安 汉中 榆林 安康'],
-    [4,5,'晋','山西','太原 大同 晋中 运城 临汾 平遥 忻州 长治'],
-    [4,6,'冀','河北','石家庄 保定 唐山 秦皇岛 邯郸 张家口 承德 沧州 廊坊 邢台 衡水'],
-    [4,7,'鲁','山东','济南 青岛 济宁 烟台 淄博 枣庄 东营 潍坊 泰安 威海 日照 临沂 德州 聊城 滨州 菏泽'],
-    [5,1,'藏','西藏','拉萨 日喀则 林芝 那曲 阿里'],
-    [5,3,'川','四川','成都 乐山 绵阳 宜宾 眉山 泸州 自贡 广元 攀枝花 南充 甘孜 阿坝 九寨沟'],
-    [5,4,'渝','重庆',''],[5,5,'豫','河南','郑州 开封 洛阳 平顶山 安阳 鹤壁 新乡 焦作 濮阳 许昌 漯河 三门峡 南阳 商丘 信阳 周口 驻马店 济源'],
-    [5,6,'皖','安徽','合肥 芜湖 蚌埠 淮南 马鞍山 淮北 铜陵 安庆 黄山 滁州 阜阳 宿州 六安 亳州 池州 宣城'],
-    [5,7,'苏','江苏','南京 无锡 徐州 常州 苏州 南通 连云港 淮安 盐城 扬州 镇江 泰州 宿迁'],
-    [5,8,'沪','上海',''],
-    [6,3,'贵','贵州','贵阳 遵义 安顺 黔东南 毕节 铜仁 六盘水'],
-    [6,5,'鄂','湖北','武汉 宜昌 襄阳 恩施 荆州 十堰 黄石 荆门 孝感 黄冈'],
-    [6,6,'赣','江西','南昌 九江 景德镇 上饶 赣州 吉安 宜春 婺源 萍乡 鹰潭'],
-    [6,7,'浙','浙江','杭州 宁波 温州 嘉兴 湖州 绍兴 金华 衢州 舟山 台州 丽水 义乌'],
-    [7,2,'云','云南','昆明 大理 丽江 西双版纳 景洪 腾冲 香格里拉 红河 德宏 曲靖 普洱 玉溪'],
-    [7,4,'桂','广西','南宁 桂林 阳朔 柳州 北海 崇左 玉林 防城港 梧州'],
-    [7,5,'湘','湖南','长沙 株洲 湘潭 衡阳 岳阳 张家界 常德 湘西 郴州 邵阳 怀化'],
-    [7,7,'闽','福建','福州 厦门 泉州 漳州 莆田 三明 南平 龙岩 宁德 武夷山'],
-    [7,9,'台','台湾','台北 台中 台南 高雄 花莲 新北'],
-    [8,5,'粤','广东','广州 深圳 珠海 汕头 佛山 韶关 湛江 肇庆 江门 茂名 惠州 梅州 汕尾 河源 阳江 清远 东莞 中山 潮州 揭阳 云浮'],
-    [8,6,'澳','澳门',''],[8,7,'港','香港',''],[9,4,'琼','海南','海口 三亚 儋州 琼海 万宁 陵水 文昌']
-  ];
-  const regionLookup = new Map(regions.flatMap(([, , ,name,aliases])=>
-    [name,...aliases.split(' ').filter(Boolean)].map(key=>[key,name])));
-  function regionFor(place) {
-    const city=place.trim().replace(/市$/,'');
-    const region=regionLookup.get(city);
-    if (region) return region;
-    // A province prefix also works for small towns and landmarks, e.g. 云南 · 洱海.
-    return regions.find(([, , ,name])=>city.startsWith(name) && /^(省|市|自治区|特别行政区|壮族自治区|回族自治区|维吾尔自治区|[ ·/])/.test(city.slice(name.length)))?.[3] || '';
-  }
-  function travelMap(places) {
-    const cities = [...new Set(places.map(p=>p.city))];
-    const visited = new Set(cities.map(regionFor).filter(Boolean));
-    const unknown = cities.filter(city=>!regionFor(city)).length;
-    return '<section class="tool-map" aria-label="点亮旅行地，省级地区示意图">'+
-      '<h3 class="tool-map-summary"><span>已点亮 '+visited.size+' 个省级地区</span><span>'+cities.length+' 个地方</span><span>'+places.length+' 次出行</span></h3>'+
-      '<div class="tool-provinces">'+regions.map(([row,col,label,name])=>{
-        const lit=visited.has(name);
-        return '<button type="button" class="tool-province'+(lit?' lit':'')+'" style="grid-area:'+row+' / '+col+
-          '" data-action="region" data-value="'+name+'" aria-label="'+name+(lit?'，筛选足迹':'，尚未点亮')+'" title="'+name+
-          '" aria-pressed="false"'+(lit?'':' disabled')+'>'+label+'</button>';
-      }).join('')+'</div>'+
-      '<p class="tool-map-note" role="status">点亮的地区可以筛选下方足迹。</p>'+
-      '<small>方格位置仅作示意。'+(unknown?unknown+' 个地点尚未匹配，仍保留在时间线。':'')+
-      '小镇或景点可填写“云南 · 洱海”这样的地名。</small></section>';
-  }
-  function albumDates() {
-    if(typeof space==='undefined' || !space.photos?.length) return '';
-    return '<details><summary>从相册选日期</summary><p>仅带入照片的上传日期，不读取定位。请核对实际到访日期。</p>'+
-      '<label>相册照片<select id="travelPhoto"><option value="">选择照片</option>'+
-      space.photos.map((photo,index)=>{
-        const stamp=new Date(photo.createdAt);
-        if(!Number.isFinite(+stamp)) return '';
-        const day=new Date(+stamp-stamp.getTimezoneOffset()*60000).toISOString().slice(0,10);
-        return '<option value="'+day+'">'+day+' · '+esc(photo.name||'照片 '+(index+1))+'</option>';
-      }).join('')+'</select></label></details>';
-  }
-  function travelReport(places) {
-    if (!places.length) return '';
-    const counts=new Map();
-    for (const item of places) counts.set(item.city,(counts.get(item.city)||0)+1);
-    const favorite=[...counts].sort((a,b)=>b[1]-a[1])[0];
-    const first=places[places.length-1], latest=places[0];
-    return '<details class="well"><summary>足迹报告 · 共 '+new Set(places.map(p=>p.visited)).size+' 个出行日</summary>'+
-      '<p>最早一站：'+first.visited+' · '+esc(first.city)+'</p>'+
-      (places.length>1 ? '<p>最近一站：'+latest.visited+' · '+esc(latest.city)+'</p>' : '')+
-      (favorite[1]>1 ? '<p>常去的地方：'+esc(favorite[0])+' · '+favorite[1]+' 次</p>' : '')+'</details>';
-  }
-  function place() {
-    const {places,partner} = data;
-    const today = localDay();
-    return `${travelMap(places)}
-      ${route(places)}
-      ${travelReport(places)}
-      <form class="space-event-form" data-action="place">
-        ${albumDates()}
-        <div class="two"><label>旅行地<input name="city" placeholder="例如，大理" maxlength="40" required></label>
-        <label>到访日期<input name="visited" type="date" value="${today}" max="${today}" required></label></div>
-        <label>旅行手记（选填）<input name="note" maxlength="200" placeholder="记住那天的风景"></label>
-        <small>${partner?.active?'这次足迹将与 '+name(partner)+' 共享。':'这次足迹仅自己可见，建立关联后新增的足迹会与另一半共享。'}</small>
-        ${submit('点亮这一站')}
-      </form>
-      <div class="inline"><h3>旅行时间线</h3></div>
-      ${places.length?'<label class="space-event-form">搜索旅行地<input type="search" id="placeSearch" placeholder="输入省份、城市或旅行手记" autocomplete="off"></label><p id="placeSearchStatus" role="status" hidden></p>':''}
-      <div>${places.map(p=>`<div class="line" data-place-row data-region="${regionFor(p.city)}"><div class="inline"><b>${esc(p.city)}</b>${p.mine?button('removePlace','删除',p.id,'link danger'):''}</div>
-        <small>${p.visited} · ${!p.mine?esc(partner.name):p.shared?'两人共享':'仅自己可见'}</small><p>${esc(p.note)}</p></div>`).join('')}</div>`;
-  }
-  const moods = ['慢慢靠近','好奇心','放松一点','小小惊喜','默契时刻','温柔倾听','分享欲','轻盈出发','心意相通','坦率一点','踏实陪伴','灵感闪现'];
-  const readings = [
-    '今天适合把想念说得具体一点，比如想和对方一起吃哪顿饭。','一件小事会勾起你的好奇心，记得讲给对方听。',
-    '留一点安静的空白，两个人各做各的事也很舒服。','你会更容易注意到细节，试试夸一件对方没提过的小事。',
-    '今天适合翻翻旧相册，也许你们记住了同一天里不同的瞬间。','遇到分歧时多问一句，你会更容易听懂对方的心意。',
-    '今天的分享欲很旺，发一段刚听到的旋律吧。','换一条熟悉的路线，给日常留一点新鲜感。',
-    '今天容易被熟悉的味道打动，聊聊小时候最爱的零食。','直说自己的期待，今天的沟通会轻松很多。',
-    '今天适合完成一件约定很久的小事。','把突然冒出的点子记下来，也许就是下次约会的主题。'
-  ];
-  const ideas = ['交换一张今天拍的天空。','一起挑一首今晚的歌。','各说一个最想去的地方。','留十分钟只聊今天开心的事。','一起为下一顿饭列菜单。','各写一句给未来的彼此。','找一张合照，聊聊镜头外的故事。','约好今晚同时看一眼月亮。','轮流描述理想中的周末。'];
-  const facets=['爱情','财运','事业','健康'];
-  const ratings=(day,sign)=>facets.map((_,index)=>{
-    let hash = 2166136261;
-    for (const char of [day,sign,index].join(':')) hash = Math.imul(hash ^ char.charCodeAt(0),16777619);
-    return 6 + ((hash ^ (hash>>>16))>>>0)%5;
-  });
-  const facetsText = [
-    '把一句“辛苦啦”换成一个具体的小举动。带上一杯喜欢的饮料，或提前留一把伞，比猜测对方的心思更有用。',
-    '把想去的地方和愿意花的时间一起写下来。也许最喜欢的那份浪漫，恰好是绕路去看一场免费的晚霞。',
-    '先给手边最难开始的事情留出十分钟。等忙完，记得跟对方分享一个今天终于想通的小细节。',
-    '忙里偷闲也值得认真安排。晚饭后关掉一会儿消息提醒，慢慢散一段步，交换今天看到的有趣小事。'
-  ];
-  function comparison(n,sign,otherSign,partner) {
-    const columns = [];
-    if (Number.isInteger(sign)) columns.push({title:'我',values:ratings(n,sign)});
-    if (partner && Number.isInteger(otherSign)) columns.push({title:esc(partner.name),values:ratings(n,otherSign)});
-    if (!columns.length) return '<section class="well tool-compare"><h3>今天的星运</h3><p>选好星座，就能看到总分和爱情、财运、事业、健康四项娱乐评分。</p></section>';
-    const total = values=>Math.round(values.reduce((a,b)=>a+b,0)*2.5);
-    const cells = format => columns.map(format).join('');
-    return `<section class="well tool-compare"><h3>${columns.length===2?'今日星运对照':'今天的星运'}</h3>
-      <table class="tool-scores"><caption>每日娱乐评分 · 总分 100，单项满分 10</caption>
-        <thead><tr><th scope="col">项目</th>${cells(c=>'<th scope="col">'+c.title+'</th>')}</tr></thead>
-        <tbody><tr><th scope="row">总分</th>${cells(c=>'<td>'+total(c.values)+'</td>')}</tr>
-          ${facets.map((label,i)=>'<tr><th scope="row">'+label+'</th>'+cells(c=>'<td style="--score:'+c.values[i]*10+'%">'+c.values[i]+'</td>')+'</tr>').join('')}
-        </tbody>
-      </table></section>`;
-  }
-  function stars() {
-    const {sign,otherSign,partner} = data;
-    const today = localDay(), n = Date.parse(today)/86400000;
-    const reading = (who,s) => {
-      const i = (n+s*5)%12, values=ratings(n,s), focus=values.indexOf(Math.max(...values));
-      return `<div class="stars">${today} · ${who}
-        <svg viewBox="0 0 160 90" aria-hidden="true">
-          <path stroke="currentColor" fill="none" d="M14 40 54 18 88 51 125 20 145 60"/>
-          ${[[14,40],[54,18],[88,51],[125,20],[145,60]].map(([x,y])=>`<circle cx="${x}" cy="${y}" fill="currentColor" r="3"/>`).join('')}
-        </svg><h3>${signs[s]} · ${moods[i]}</h3><p>${readings[i]}</p><p><b>${facets[focus]}精评</b> · ${facetsText[focus]}</p></div>`;
-    };
-    return `<p>每天一则星语 · 本地生成，仅供娱乐</p>
-      ${comparison(n,sign,otherSign,partner)}
-      ${sign!==null?reading('我',sign):''}
-      ${otherSign!==null?reading(esc(partner.name),otherSign):''}
-      ${sign!==null && otherSign!==null ? `<div class="well"><h3>今日双人运势 · ${moods[(n+sign+otherSign)%12]}</h3><p>${ideas[(n+sign+otherSign)%ideas.length]}</p></div>` : '<p>与另一半建立关联并分别选好星座，就能看到双人运势。</p>'}
-      <form class="space-event-form" data-action="sign"><label>我的星座（另一半可见）
-        <select name="sign" required><option value="">请选择星座</option>${signs.map((s,i)=>`<option value="${i}" ${i===sign?'selected':''}>${s}</option>`).join('')}</select></label>
-        ${submit('保存星座')}</form>`;
-  }
-const activityNames={home:'首页',daily:'日常',album:'相册',timeline:'时间线',play:'一起玩',profile:'个人资料'};
+  const activityNames={home:'首页',daily:'日常',album:'相册',timeline:'时间线',play:'一起玩',profile:'个人资料'};
   const activityTZ='Asia/Shanghai';
   const dateFormat=new Intl.DateTimeFormat('en-CA',{timeZone:activityTZ,year:'numeric',month:'2-digit',day:'2-digit'});
   const visitDate=ms=>{const parts=Object.fromEntries(dateFormat.formatToParts(ms).map(p=>[p.type,p.value]));return parts.year+'-'+parts.month+'-'+parts.day;};
@@ -429,8 +258,6 @@ const activityNames={home:'首页',daily:'日常',album:'相册',timeline:'时�
     else $('#pairLink').removeAttribute('aria-label');
     document.dispatchEvent(new CustomEvent('couple:pair-state',{detail:{paired,pair:paired?data.pair:null,state:data.pairEligibility || 'unpaired'}}));
     publishHeader();
-    $('#placeHint').textContent = data.cityCount?'地图 · '+data.cityCount+' 个地方':'地图与足迹';
-    $('#signHint').textContent = data.sign===null?'选星座看评分':signs[data.sign]+(Number.isInteger(data.otherSign)?' · 双人对照':' · 今日评分');
     drawPresenceHint();
     $('#periodHint').textContent = data.periodAccess==='write' ? (data.sharing?'已与另一半分享':'仅自己可见') : data.periodAccess==='read' ? '仅查看对方主动分享' : '需先在个人资料选择';
     if(takingPoke?.pair && takingPoke.pair!==pair)takingPoke=null;
@@ -444,15 +271,13 @@ const activityNames={home:'首页',daily:'日常',album:'相册',timeline:'时�
   }
   function draw() {
     $('#dailyTitle').textContent=titles[tool];
-    body.innerHTML=({pair:pairing,period,place,sign:stars,presence})[tool]();
-    const trail = body.querySelector('.trail');
-    if (trail) trail.scrollLeft=trail.scrollWidth;
+    body.innerHTML=({pair:pairing,period,presence})[tool]();
     Motion.reveal(body);
   }
   function open(key) {
     editing=''; monthDelta=0; tool=key; message('');
     $('#dailyTitle').textContent=titles[key];
-    if(data && !['period','place','sign','presence'].includes(key)) draw();
+    if(data && key==='pair') draw();
     else body.innerHTML='<div class="loading">正在读取…</div>';
     if (!dialog.open) Motion.open(dialog);
     $('#dailyTitle').focus({preventScroll:true});
@@ -467,13 +292,9 @@ const activityNames={home:'首页',daily:'日常',album:'相册',timeline:'时�
     const changed = !before || before.pair!==next.pair || before.pairEligibility!==next.pairEligibility || before.periodAccess!==next.periodAccess || before.canPair!==next.canPair || before.partner?.active!==next.partner?.active;
     if (changed || force || body.querySelector('.loading,[data-action=refresh]:only-child') || (tool==='presence' && (next.mutual!==before.mutual || next.enabled!==before.enabled || next.otherEnabled!==before.otherEnabled || next.activityEnabled!==before.activityEnabled || next.activityMutual!==before.activityMutual || next.otherActivityEnabled!==before.otherActivityEnabled)) ||
         (tool==='pair' && JSON.stringify([before.me.username,before.me.name,before.me.publicId,before.partner?.username,before.partner?.name,before.partner?.publicId,before.incoming,before.outgoing])!==JSON.stringify([next.me.username,next.me.name,next.me.publicId,next.partner?.username,next.partner?.name,next.partner?.publicId,next.incoming,next.outgoing])) ||
-        (tool==='sign' && next.otherSign!==before.otherSign) ||
-        (tool==='period' && (JSON.stringify(before.shared)!==JSON.stringify(next.shared) || before.sharing!==next.sharing)) ||
-        (tool==='place' && JSON.stringify(before.places)!==JSON.stringify(next.places))) {
+        (tool==='period' && (JSON.stringify(before.shared)!==JSON.stringify(next.shared) || before.sharing!==next.sharing)) ) {
       const form = body.querySelector('form');
       const draft = !force && !changed && form ? new FormData(form) : null;
-      const search = body.querySelector('#placeSearch')?.value;
-      const region = selectedRegion();
       const openedInfo=tool==='presence'&&body.querySelector('.tool-presence-explainer')?.open;
       const focused=tool==='presence'&&body.contains(document.activeElement)?document.activeElement:null;
       const focusedSwitch=focused?.getAttribute('role')==='switch'?focused.dataset.action:null;
@@ -482,11 +303,6 @@ const activityNames={home:'首页',daily:'日常',album:'相册',timeline:'时�
       if(openedInfo){const details=body.querySelector('.tool-presence-explainer');if(details)details.open=true;}
       if(!force&&focusedSwitch)body.querySelector('button[data-action="'+focusedSwitch+'"]:enabled')?.focus({preventScroll:true});
       if(!force&&focused?.matches('.tool-presence-explainer summary'))body.querySelector('.tool-presence-explainer summary')?.focus({preventScroll:true});
-      if (!changed && body.querySelector('#placeSearch')) {
-        body.querySelector('#placeSearch').value=search||'';
-        if(region) body.querySelector('.tool-province.lit[data-value="'+region+'"]')?.setAttribute('aria-pressed','true');
-        filterPlaces(search||'');
-      }
       if (draft) for(const [field,value] of draft) {
         const input = body.querySelector('form')?.elements.namedItem(field);
         if(input) input.value=value;
@@ -653,7 +469,6 @@ const activityNames={home:'首页',daily:'日常',album:'相册',timeline:'时�
   const confirms = {
     unlink:{title:'解除关联？',copy:'解除后会撤销分享并清空在线记录，旅行足迹各自保留。',accept:'解除关联'},
     removePeriod:{title:'删除经期记录？',copy:'这条经期记录会被删除，已分享的内容也会从另一半的页面消失。',accept:'删除记录'},
-    removePlace:{title:'删除旅行足迹？',copy:'这次旅行足迹会从旅行记录中移除。此操作不能撤销。',accept:'删除足迹'}
   };
   async function act(trigger,fields) {
     if (busy||!data||!trigger)return;
@@ -692,48 +507,22 @@ const activityNames={home:'首页',daily:'日常',album:'相册',timeline:'时�
     if(tool===current)update(next,true);
     else{data=next;summary();}
     if(dialog.open&&current===tool){
-      message(({invite:'邀请已发送',accept:'已互为另一半',place:'已点亮旅行地',period:'经期记录已保存',sign:'今日星语已更新',share:fields.on?'已分享':'已撤回分享',removePeriod:'记录已删除',removePlace:'足迹已删除'})[action]||'设置已更新');
+      message(({invite:'邀请已发送',accept:'已互为另一半',period:'经期记录已保存',share:fields.on?'已分享':'已撤回分享',removePeriod:'记录已删除'})[action]||'设置已更新');
       dialog.scrollTop=0;
       const toggled=(action==='presence'||action==='activityConsent')?body.querySelector('button[data-action="'+action+'"]'):null;
       if(toggled){
         toggled.dataset.justSwitched=fields.on?'on':'off';
         toggled.querySelector('.couple-switch-track')?.addEventListener('animationend',()=>delete toggled.dataset.justSwitched,{once:true});
       }
-      (toggled&&!toggled.disabled?toggled:$('#dailyTitle')).focus({preventScroll:true});
+      (toggled&&!toggled.disabled?(toggled.nextElementSibling?.querySelector('[role=switch]')||toggled):$('#dailyTitle')).focus({preventScroll:true});
     }
     if(current!==tool||(data.mutual&&!lastPulse))sync();
   }
   document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>open(b.dataset.tool));
-  body.addEventListener('input',e=>{
-    if(e.target.id!=='placeSearch') return;
-    filterPlaces(e.target.value);
-  });
-  body.addEventListener('change',e=>{
-    if(e.target.id==='visitDay') return updateVisits();
-    if(e.target.id==='travelPhoto' && e.target.value) {
-      body.querySelector('input[name=visited]').value=e.target.value;
-      body.querySelector('input[name=city]').focus();
-    }
-  });
-  const selectedRegion = () => body.querySelector('.tool-province[aria-pressed=true]')?.dataset.value || '';
-  function filterPlaces(text) {
-    const region=selectedRegion();
-    const query=text.trim().toLocaleLowerCase();
-    let found=0;
-    for(const row of body.querySelectorAll('[data-place-row]')){
-      const fields = row.querySelector('b').textContent+' '+row.querySelector('p').textContent+' '+row.dataset.region;
-      row.hidden=!!(region && row.dataset.region!==region || query && !fields.toLocaleLowerCase().includes(query));
-      if(!row.hidden) found++;
-    }
-    const note=body.querySelector('.tool-map-note');
-    if(note) note.textContent=region ? region+' · '+found+' 次出行，再点一次显示全部地区。' : '点亮的地区可以筛选下方足迹。';
-    const status=body.querySelector('#placeSearchStatus');
-    if(status){status.hidden=!query;status.textContent=found?'找到 '+found+' 次旅行':'没有找到匹配的旅行。';}
-  }
+  body.addEventListener('change',e=>{if(e.target.id==='visitDay')updateVisits();});
   body.addEventListener('submit',e=>{
     e.preventDefault();
     const fields=Object.fromEntries(new FormData(e.target));
-    if ('sign' in fields) fields.sign=Number(fields.sign);
     if (e.target.dataset.action==='invite' && 'publicId' in fields) {
       if(!/^[1-9][0-9]{2}$/.test(fields.publicId))return;
       fields.publicId=Number(fields.publicId);
@@ -744,14 +533,6 @@ const activityNames={home:'首页',daily:'日常',album:'相册',timeline:'时�
     const btn=e.target.closest('button[data-action]');
     if(!btn || busy) return;
     const {action,value}=btn.dataset;
-    if(action==='region') {
-      const selected=selectedRegion();
-      for(const tile of body.querySelectorAll('.tool-province.lit')) {
-        tile.setAttribute('aria-pressed',String(tile===btn && selected!==value));
-      }
-      filterPlaces(body.querySelector('#placeSearch')?.value||'');
-      return;
-    }
     if(action==='profile') { Motion.close(dialog).then(()=>{location.hash='#profile';}); return; }
     if(action==='refresh') { message(''); return sync() }
     if(action==='cycleDay') {
@@ -792,7 +573,7 @@ const activityNames={home:'首页',daily:'日常',album:'相册',timeline:'时�
   });
   dialog.addEventListener('close',()=>{
     body.replaceChildren();tool='';editing='';revision++;
-    if(data) {data.periods=[];data.shared=null;data.places=[];data.presence=null}
+    if(data) {data.periods=[];data.shared=null;data.presence=null}
   });
   async function setMood(fields) {
     if(!data || !started)throw Error('正在读取与另一半的关联状态，请稍后再试。');
