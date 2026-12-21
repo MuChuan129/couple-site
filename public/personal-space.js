@@ -607,6 +607,11 @@ export function mountPersonalSpace(root,{account,logout,message,notify,onReady,o
   const named=u=>(u?.displayName||'对方')+'（ID '+u.publicId+'）';
   const pending=p.outgoing,hasGender=['male','female'].includes(p.me.gender);
   q('pairState').textContent=p.paired?'已与'+named(p.partner)+'配对。'+(account.personalSpace?'':'共享功能尚未启用。'):pending?'已发出的邀请仍在等待。':hasGender?'双方接受邀请后，才能上传照片、写日记和创建纪念日。':'先在个人资料里设置性别，再邀请另一半。';
+  if(p.paired&&p.kind==='shared'&&(account.personalSpace||account.legacyAccount)){
+   const link=el('a','进入情侣主页');
+   link.href='/?couple=1';
+   q('pairState').replaceChildren('已与'+named(p.partner)+'配对。',link);
+  }
   q('inviteForm').hidden=Boolean(pairedOrWaiting()||!hasGender||!validId||p.unlinkPairId);
   const container=q('invitations');
   const incoming=!p.paired&&!p.unlinkPairId&&Array.isArray(p.incoming)?p.incoming.filter(u=>Number.isInteger(u?.publicId)&&u.publicId>=100&&u.publicId<=999&&typeof u.displayName==='string'):[];

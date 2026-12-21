@@ -18,19 +18,20 @@ function fixture(enable=true,writes=false,diaryOn=false,timelineOn=false,travelO
  const diary=require('../diary')(d,tx,{now:()=>Date.parse('2026-12-18T04:00:00Z')});
  const travelChecklist=require('../travel-checklist')(d,tx);
  const coupleWheel=require('../couple-wheel')(d,tx);
- if(travelOn)d.exec("INSERT INTO users VALUES('mock-b','sqq','合成同伴',1,'male');INSERT INTO public_account_ids VALUES('mock-b',520,0);INSERT INTO pairs VALUES('fake-travel-pair','mock-a','mock-b');");
+ d.exec("INSERT INTO users VALUES('mock-b','sqq','合成同伴',1,'male');INSERT INTO public_account_ids VALUES('mock-b',520,0);INSERT INTO pairs VALUES('fake-travel-pair','mock-a','mock-b');");
  let avatar=null;
  const user={role:'admin',id:'mock-a',username:'lyz',displayName:'合成测试',active:true,salt:'fixture-only'};
  user.hash=crypto.scryptSync('fixture-test-only',user.salt,64).toString('hex');
  let handle,storeOpens=0,exchangeCalls=0;
- const env={COUPLE_PUBLIC_ORIGIN:'https://family.invalid',...(enable?{COUPLE_MINI_SCOPE:'existing-two-only',COUPLE_MINI_APP_ID:'wx'+'d'.repeat(16),COUPLE_MINI_APP_SECRET:'e'.repeat(32),COUPLE_MINI_BINDING_KEY_HEX:'f'.repeat(64),...(writes?{COUPLE_MINI_ALBUM_WRITES:'enabled'}:{}),...(diaryOn?{COUPLE_MINI_DIARY:'enabled',COUPLE_MINI_DIARY_WRITES:'enabled'}:{}),...(timelineOn?{COUPLE_MINI_TIMELINE_WRITES:'enabled'}:{}),...(travelOn?{COUPLE_MINI_TRAVEL:'enabled'}:{}),...(travelWrites?{COUPLE_MINI_TRAVEL_NOTE_WRITES:'enabled'}:{}),...(wheelOn?{COUPLE_MINI_WHEEL:'enabled'}:{})}:{})};
+ const env={COUPLE_MINI_BINDING:'enabled',COUPLE_PUBLIC_ORIGIN:'https://family.invalid',...(enable?{COUPLE_MINI_SCOPE:'existing-two-only',COUPLE_MINI_APP_ID:'wx'+'d'.repeat(16),COUPLE_MINI_APP_SECRET:'e'.repeat(32),COUPLE_MINI_BINDING_KEY_HEX:'f'.repeat(64),...(writes?{COUPLE_MINI_ALBUM_WRITES:'enabled'}:{}),...(diaryOn?{COUPLE_MINI_DIARY:'enabled',COUPLE_MINI_DIARY_WRITES:'enabled'}:{}),...(timelineOn?{COUPLE_MINI_TIMELINE_WRITES:'enabled'}:{}),...(travelOn?{COUPLE_MINI_TRAVEL:'enabled'}:{}),...(travelWrites?{COUPLE_MINI_TRAVEL_NOTE_WRITES:'enabled'}:{}),...(wheelOn?{COUPLE_MINI_WHEEL:'enabled'}:{})}:{})};
  Object.assign(env,extraEnv);
  const reqShim=name=>{
   if(name==='node:http')return {createServer(fn){handle=fn;return {once(){},listen(){}};}};
   if(name==='./profile-fields')return require('../profile-fields');
+  if(['./game-routes','./couple-routes','./personal-space','./web-registration-fields','./miniprogram-web-login'].includes(name))return require('..'+name.slice(1));
   if(name==='./anniversary-fields')return require('../anniversary-fields');
   if(name==='./miniprogram-media')return require('../miniprogram-media');
-  if(name==='./database')return {diary,travelChecklist,coupleWheel,MEDIA_DIR:temporary,matchThreeLeaderboard:{settleExpired(){}},readState:()=>({anniversaries:d.prepare('SELECT id,title,date,note FROM anniversaries').all()}),findUserByUsername:n=>n===user.username?user:null,
+  if(name==='./database')return {getPairAccess:()=>({kind:'legacy',paired:true,pairId:'fake-travel-pair'}),diary,travelChecklist,coupleWheel,MEDIA_DIR:temporary,matchThreeLeaderboard:{settleExpired(){}},readState:()=>({anniversaries:d.prepare('SELECT id,title,date,note FROM anniversaries').all()}),findUserByUsername:n=>n===user.username?user:null,
    getUserById:id=>id===user.id?user:null,IMAGE_EXTENSIONS:{'image/png':'.png'},getUserAvatar:()=>avatar,setUserAvatar(id,value){if(id!==user.id)return false;avatar=value;return true;},createMiniProgramStore(){storeOpens++;return actual.createStore(d);},
    addAnniversary({id,title,date,note}){d.prepare('INSERT INTO anniversaries(id,title,date,note,sort_order) VALUES(?,?,?,?,1)').run(id,title,date,note);return {id,title,date,note};},
    updateAnniversary(id,{title,date,note}){return d.prepare('UPDATE anniversaries SET title=?,date=?,note=? WHERE id=? RETURNING id,title,date,note').get(title,date,note,id);},
@@ -44,17 +45,33 @@ function fixture(enable=true,writes=false,diaryOn=false,timelineOn=false,travelO
   throw Error('unexpected module in synthetic handler: '+name);
  };
  vm.runInNewContext(source,{require:reqShim,__dirname:appRoot,process:{env},Buffer,URL,console,setInterval:()=>({unref(){}}),clearInterval(){}});
+ const contexts=new Map();
+ async function bindLogin(cookie,ticket){
+  const path='/api/miniprogram/',code='fixture-wx-code';
+  const pending=await request(path+'login',{method:'POST',data:{ticket,code}});
+  assert.equal(pending.status,202);
+  const confirm=await request(path+'web-confirm-bind',{method:'POST',origin:env.COUPLE_PUBLIC_ORIGIN,cookie,data:{ticket,proof:JSON.parse(pending.body).confirmationCode}});
+  assert.equal(confirm.status,200);
+  return request(path+'login',{method:'POST',data:{code}});
+ }
  async function request(url,{method='GET',data,cookie,origin,token,raw,rawMime,extra={},beforeRead}={}){
   const body=raw?[raw]:data===undefined?[]:[Buffer.from(JSON.stringify(data))],headers={host:'family.invalid',...extra};
+  if(contexts.has(cookie))headers['x-couple-personal-page']=contexts.get(cookie);
+  if(token||cookie)headers['x-pair-id']='fake-travel-pair';
   if(raw)Object.assign(headers,{'content-type':rawMime,'content-length':String(raw.length)});
   if(data!==undefined)Object.assign(headers,{'content-type':'application/json','content-length':String(body[0].length)});
   if(cookie)headers.cookie=cookie;if(origin)headers.origin=origin;if(token)headers.authorization='Bearer '+token;
   const content=beforeRead?(async function*(){await beforeRead();yield* body;})():body;
   const req=Object.assign(Readable.from(content),{url,method,headers,socket:{remoteAddress:'127.0.0.1'}});
   const resp={headers:{},status:0,body:'',setHeader(k,v){this.headers[k]=v;},writeHead(status,h){this.status=status;Object.assign(this.headers,h);},end(x){this.body=x;},destroy(){this.destroyed=true;}};
-  await handle(req,resp);return resp;
+  await handle(req,resp);
+  if(resp.status===200&&(url==='/api/login'||url==='/api/me')){
+    const key=url==='/api/login'?resp.headers['Set-Cookie'].split(';')[0]:cookie;
+    contexts.set(key,JSON.parse(resp.body).pageContext);
+  }
+  return resp;
  }
- return {d,png,request,travelChecklist,user,storeOpens:()=>storeOpens,exchangeCalls:()=>exchangeCalls,dispose(){d.close();for(const f of fs.readdirSync(temporary)){assert.match(f,/^(?:test-photo|test-invalid|test-big|(?:avatar-)?[a-f0-9-]{36}).png$/);const child=path.join(temporary,f);assert.equal(path.dirname(child),temporary);fs.unlinkSync(child);}fs.rmdirSync(temporary);}};
+ return {d,png,request,bindLogin,travelChecklist,user,storeOpens:()=>storeOpens,exchangeCalls:()=>exchangeCalls,dispose(){d.close();for(const f of fs.readdirSync(temporary)){assert.match(f,/^(?:test-photo|test-invalid|test-big|(?:avatar-)?[a-f0-9-]{36}).png$/);const child=path.join(temporary,f);assert.equal(path.dirname(child),temporary);fs.unlinkSync(child);}fs.rmdirSync(temporary);}};
 }
 test('existing password and WeChat resolve to the same account without upgrading permissions',async()=>{
  const f=fixture(true,false,false,false,false,false,false,{COUPLE_MINI_WEB_LOGIN:'enabled'});
@@ -69,7 +86,7 @@ test('existing password and WeChat resolve to the same account without upgrading
   const web=cookie(await password());
   assert.equal(data(await f.request(api+'link-status',{cookie:web})).bound,false);
   const ticket=data(await post(api+'web-bind',{},{cookie:web})).ticket;
-  const first=await post(api+'login',{code:'fixture-wx-code',ticket});
+  const first=await f.bindLogin(web,ticket);
   assert.equal(first.status,200);
   assert.equal(data(await f.request(api+'link-status',{cookie:web})).bound,true);
   const native=data(await post(api+'login',{code:'fixture-wx-code'})).token;
@@ -112,8 +129,8 @@ test('existing password and WeChat resolve to the same account without upgrading
   const latePhoto=post('/api/photos',{data:'data:image/png;base64,'+f.png.toString('base64')},{cookie:signed,beforeRead:()=>{startedB();return waiting;}});
   await Promise.all([readA,readB]);
   try{assert.equal((await post(api+'web-unbind',{},{cookie:web})).status,200);}finally{revoke();}
-  assert.equal((await lateAnniversary).status,401);
-  assert.equal((await latePhoto).status,401);
+  assert.equal((await lateAnniversary).status,409);
+  assert.equal((await latePhoto).status,409);
   assert.equal(f.d.prepare('SELECT count(*) AS n FROM anniversaries').get().n,2);
   assert.equal(f.d.prepare('SELECT count(*) AS n FROM photos').get().n,initialPhotos);
   assert.equal((await f.request('/api/me',{cookie:signed})).status,401);
@@ -128,7 +145,7 @@ test('optional native avatar does not write on profile read and updates only the
   const web=await f.request('/api/login',{method:'POST',origin,data:{username:'lyz',password:'fixture-test-only',altcha:'fake-proof'}});
   const cookie=web.headers['Set-Cookie'].split(';')[0];
   const ticket=(await f.request(api+'web-bind',{method:'POST',origin,cookie,data:{}}));
-  const native=await f.request(api+'login',{method:'POST',data:{code:'fixture-wx-code',ticket:JSON.parse(ticket.body).ticket}});
+  const native=await f.bindLogin(cookie,JSON.parse(ticket.body).ticket);
   const token=JSON.parse(native.body).token;
   assert.equal((await f.request(api+'profile/avatar',{token})).status,404);
   assert.equal((await f.request(api+'profile/avatar',{method:'POST',raw:f.png,rawMime:'image/png'})).status,401);
@@ -150,9 +167,9 @@ test('real HTTP wiring keeps website sessions separate, adds explicit pairing, a
   assert.equal(web.status,200);assert.match(web.headers['Set-Cookie'],/HttpOnly; Secure; SameSite=Strict/);
   const cookie=web.headers['Set-Cookie'].split(';')[0];
   const link=await f.request(api+'link',{cookie});assert.equal(link.status,200);assert.match(link.headers['Content-Security-Policy'],/frame-ancestors 'none'/);
-  const unsafe=await f.request(api+'web-bind',{method:'POST',origin:'https://cross.invalid',cookie,data:{}});assert.equal(unsafe.status,403);
+  const unsafe=await f.request(api+'web-bind',{method:'POST',origin:'https://cross.invalid',cookie,data:{}});assert.equal(unsafe.status,409);
   const bind=await f.request(api+'web-bind',{method:'POST',origin:o,cookie,data:{}});assert.equal(bind.status,201);
-  const native=await f.request(api+'login',{method:'POST',data:{code:'fixture-wx-code',ticket:JSON.parse(bind.body).ticket}});
+  const native=await f.bindLogin(cookie,JSON.parse(bind.body).ticket);
   assert.equal(native.status,200);assert.equal(native.headers['Set-Cookie'],undefined);assert.equal(native.headers['Cache-Control'],'private, no-store');
   const token=JSON.parse(native.body).token;
   assert.equal((await f.request('/api/me',{token})).status,401);
@@ -182,7 +199,7 @@ test('actual HTTP router accepts only an opted-in authenticated raw album upload
   const web=await f.request('/api/login',{method:'POST',origin:o,data:{username:'lyz',password:'fixture-test-only',altcha:'fake-proof'}});
   const cookie=web.headers['Set-Cookie'].split(';')[0];
   const bind=await f.request(api+'web-bind',{method:'POST',origin:o,cookie,data:{}});
-  const native=await f.request(api+'login',{method:'POST',data:{code:'fixture-wx-code',ticket:JSON.parse(bind.body).ticket}});
+  const native=await f.bindLogin(cookie,JSON.parse(bind.body).ticket);
   assert.equal(native.status,200);
   const token=JSON.parse(native.body).token,raw=Buffer.concat([f.png,Buffer.alloc(1200)]);
   const unauthorized=await f.request(api+'album/upload',{method:'POST',raw,rawMime:'image/png',cookie});
@@ -203,7 +220,7 @@ test('the same diary remains readable through web cookie and mini bearer on sepa
   const web=await f.request('/api/login',{method:'POST',origin:o,data:{username:'lyz',password:'fixture-test-only',altcha:'fake-proof'}});
   const cookie=web.headers['Set-Cookie'].split(';')[0];
   const bind=await f.request(api+'web-bind',{method:'POST',origin:o,cookie,data:{}});
-  const native=await f.request(api+'login',{method:'POST',data:{code:'fixture-wx-code',ticket:JSON.parse(bind.body).ticket}});
+  const native=await f.bindLogin(cookie,JSON.parse(bind.body).ticket);
   const token=JSON.parse(native.body).token;
   assert.equal((await f.request(api+'diary/calendar',{cookie})).status,401);
   assert.equal((await f.request('/api/diary/calendar',{token})).status,401);
@@ -229,7 +246,7 @@ test('mini time line default read-only, add and edit on existing shared database
   const web=await f.request('/api/login',{method:'POST',origin:o,data:{username:'lyz',password:'fixture-test-only',altcha:'fake-proof'}});
   const cookie=web.headers['Set-Cookie'].split(';')[0];
   const bind=await f.request(api+'web-bind',{method:'POST',origin:o,cookie,data:{}});
-  const login=await f.request(api+'login',{method:'POST',data:{code:'fixture-wx-code',ticket:JSON.parse(bind.body).ticket}});
+  const login=await f.bindLogin(cookie,JSON.parse(bind.body).ticket);
   return {cookie,token:JSON.parse(login.body).token};
  }
  const disabled=fixture(true,false,false,false);
@@ -276,7 +293,7 @@ test('native travel route is exact and independently authorized; original webpag
   const web=await f.request('/api/login',{method:'POST',origin:o,data:{username:'lyz',password:'fixture-test-only',altcha:'fake-proof'}});
   const cookie=web.headers['Set-Cookie'].split(';')[0];
   const bind=await f.request(api+'web-bind',{method:'POST',origin:o,cookie,data:{}});
-  const native=await f.request(api+'login',{method:'POST',data:{code:'fixture-wx-code',ticket:JSON.parse(bind.body).ticket}});
+  const native=await f.bindLogin(cookie,JSON.parse(bind.body).ticket);
   const token=JSON.parse(native.body).token;
   assert.equal((await f.request(api+'travel-checklist',{cookie})).status,401);
   assert.equal((await f.request('/api/travel-checklist',{token})).status,401);
@@ -301,7 +318,7 @@ test('official wheel only reads exact enabled, ordered original player data, not
   const web=await f.request('/api/login',{method:'POST',origin:o,data:{username:'lyz',password:'fixture-test-only',altcha:'fake-proof'}});
   const cookie=web.headers['Set-Cookie'].split(';')[0];
   const bind=await f.request(api+'web-bind',{method:'POST',origin:o,cookie,data:{}});
-  const native=await f.request(api+'login',{method:'POST',data:{code:'fixture-wx-code',ticket:JSON.parse(bind.body).ticket}});
+  const native=await f.bindLogin(cookie,JSON.parse(bind.body).ticket);
   return {cookie,token:JSON.parse(native.body).token};
  }
  const off=fixture();
@@ -333,7 +350,7 @@ test('actual HTTP metadata and own note write fences JSON, Cookie confusion, siz
   const web=await f.request('/api/login',{method:'POST',origin:o,data:{username:'lyz',password:'fixture-test-only',altcha:'fake-proof'}});
   const cookie=web.headers['Set-Cookie'].split(';')[0];
   const bind=await f.request(api+'web-bind',{method:'POST',origin:o,cookie,data:{}});
-  const login=await f.request(api+'login',{method:'POST',data:{code:'fixture-wx-code',ticket:JSON.parse(bind.body).ticket}});
+  const login=await f.bindLogin(cookie,JSON.parse(bind.body).ticket);
   assert.equal(login.status,200);const token=JSON.parse(login.body).token;
   const initial=await f.request('/api/travel-checklist',{method:'POST',cookie,origin:o,data:{
    pair:'fake-travel-pair',expectedUserId:'mock-a',action:'createFromPreset',name:'原站合成图册以外的数据',

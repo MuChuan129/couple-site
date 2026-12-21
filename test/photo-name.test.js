@@ -15,19 +15,19 @@ test('album rename shares existing access and modifies metadata only', async () 
   let fixture, store;
   try {
     // Real application modules and ephemeral synthetic database only; never copy data/.
-    copyTestServerSources(work);
+    copyTestServerSources(work,['member', 'manager']);
     fs.appendFileSync(path.join(work,'database.js'),'\nmodule.exports.fixtureDb=db; module.exports.closeFixture=()=>{module.exports.heroMessages.close();db.close();};\n');
     fs.appendFileSync(path.join(work,'server.js'),'\nmodule.exports={server,seed:(sid,userId)=>sessions.set(sid,{userId,expires:Date.now()+60000})};\n');
     process.env.COUPLE_PORT='0';
     fixture=require(path.join(work,'server.js'));
     store=require(path.join(work,'database.js'));
     for(const [id,role,active] of [['member','user',true],['manager','admin',true],['disabled','user',false]]){
-      store.addUser({id,username:id,displayName:id,role,active,salt:'fixture',hash:'unused'});
+      if(!store.getUserById(id))store.addUser({id,username:id,displayName:id,role,active,salt:'fixture',hash:'unused'});
       fixture.seed(id,id);
     }
     if(!fixture.server.listening) await once(fixture.server,'listening');
     const root='http://127.0.0.1:'+fixture.server.address().port;
-    const req=(url,key,method='GET',body)=>fetch(root+url,{method, headers:{
+    const req=async(url,key,method='GET',body)=>fetch(root+url,{method, headers:{...await copyTestServerSources.headers(root,key),
       ...(key ? {cookie:'couple_session='+key} : {}),...(body!==undefined ? {'content-type':'application/json'} : {})
     }, ...(body===undefined ? {} : {body:JSON.stringify(body)})});
 

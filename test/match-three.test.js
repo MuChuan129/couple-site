@@ -197,7 +197,7 @@ test('actual loopback handler protects game JSON, rejects forgery and records a 
     store?.closeFixture();fs.rmSync(dir,{recursive:true,force:true});
     if(debugPort===undefined)delete process.env.COUPLE_PORT;else process.env.COUPLE_PORT=debugPort;
   });
-  copyServer(dir);
+  copyServer(dir,['a', 'b']);
   fs.appendFileSync(path.join(dir,'database.js'),'\nmodule.exports.closeFixture=()=>{module.exports.heroMessages.close();db.close();};\n');
   const fixturePath=path.join(dir,'server.js'), fixtureText=fs.readFileSync(fixturePath,'utf8');
   fs.writeFileSync(fixturePath,fixtureText.replace("createMatchThree(store.matchThreeLeaderboard)","createMatchThree(store.matchThreeLeaderboard,{now:()=>fixtureTime,seed:()=>229})"));
@@ -207,14 +207,14 @@ test('actual loopback handler protects game JSON, rejects forgery and records a 
   store=require(path.join(dir,'database.js'));
   const suffix='/api/match-three/';
   for(const [id,displayName] of [['a','Fixture A'],['b','Fixture B']]){
-    store.addUser({id,username:'fixture-'+id,displayName,role:'user',active:true,salt:'fixture',hash:'unused'});
+    store.updateUser(id,{displayName});
     app.seed('session-'+id,id);
   }
   if(!app.server.listening)await once(app.server,'listening');
   const origin='http://127.0.0.1:'+app.server.address().port;
   async function request(action,{body,user,headers={}}={}){
     const res=await fetch(origin+suffix+action,{method:body?'POST':'GET',
-      headers:{...user?{cookie:'couple_session=session-'+user}:{},...body?{'content-type':'application/json'}:{},...headers},
+      headers:{...await copyServer.headers(origin,user&&'session-'+user),...user?{cookie:'couple_session=session-'+user}:{},...body?{'content-type':'application/json'}:{},...headers},
       body:body?JSON.stringify(body):undefined});
     assert.equal(res.headers.get('cache-control'),'no-store');
     return {status:res.status,body:await res.json()};

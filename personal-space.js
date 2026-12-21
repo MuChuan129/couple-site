@@ -8,10 +8,24 @@ const MIME=new Set(['image/png','image/jpeg','image/webp']);
 const plain=x=>x&&typeof x==='object'&&!Array.isArray(x);
 const exact=(x,keys)=>plain(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k));
 const text=(x,max)=>typeof x==='string'&&x.length<=max&&!/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(x);
-const today=()=>new Date(Date.now()+8*3600000).toISOString().slice(0,10);
+const calendar=require('./diary-calendar');
+const today=()=>calendar().today;
 const validDate=d=>typeof d==='string'&&DATE.test(d)&&Number.isFinite(Date.parse(d+'T00:00:00Z'))&&new Date(d+'T00:00:00Z').toISOString().slice(0,10)===d;
 // Owner-only records predating this feature remain untouched. No foreign key to
-// pairs: unlink closes access; archived generations are never deleted or adopted.
+// pairs: unlink closes access; only the exact same two account IDs can reopen a known space.
+function installRevocations(db){
+ db.exec(`CREATE TRIGGER IF NOT EXISTS space_diary_unlink AFTER DELETE ON pairs BEGIN
+   UPDATE couple_space_entries_v1 SET shared=0,version=lower(hex(randomblob(16)))
+    WHERE kind='diary' AND shared=1 AND generation=(SELECT space FROM couple_spaces
+      WHERE first_user=min(OLD.a,OLD.b) AND second_user=max(OLD.a,OLD.b));
+ END;
+ CREATE TRIGGER IF NOT EXISTS space_diary_disable AFTER UPDATE OF active,gender ON users
+ WHEN NEW.gender IS NOT OLD.gender OR NEW.active=0 BEGIN
+   UPDATE couple_space_entries_v1 SET shared=0,version=lower(hex(randomblob(16)))
+    WHERE kind='diary' AND shared=1 AND generation IN
+      (SELECT space FROM couple_spaces WHERE first_user=NEW.id OR second_user=NEW.id);
+ END;`);
+}
 function createStore(db,transaction,relation){
  db.exec(`CREATE TABLE IF NOT EXISTS couple_space_entries_v1 (
    generation TEXT NOT NULL, kind TEXT NOT NULL CHECK(kind IN ('photo','diary','anniversary')),
@@ -28,6 +42,7 @@ function createStore(db,transaction,relation){
    UPDATE couple_space_entries_v1 SET shared=0,version=lower(hex(randomblob(16)))
    WHERE kind='diary' AND shared=1 AND generation IN (SELECT id FROM pairs WHERE a=NEW.id OR b=NEW.id);
  END;`);
+ if(relation.spaceFor)installRevocations(db);
  const get=(sql,...bind)=>db.prepare(sql).get(...bind);
  const all=(sql,...bind)=>db.prepare(sql).all(...bind);
  const run=(sql,...bind)=>db.prepare(sql).run(...bind);
@@ -44,32 +59,37 @@ function createStore(db,transaction,relation){
  // All reads and checks use one SQLite snapshot; writes recheck session+generation
  // inside the same BEGIN IMMEDIATE that changes the row (after asynchronous body parsing).
  const work=(owner,expected,valid,cb,overview=false)=>{
-   let result;transaction(()=>{result=cb(scope(owner,expected,valid,overview));});return result;
+   let result;transaction(()=>{const current=scope(owner,expected,valid,overview);
+     const space=relation.spaceFor?relation.spaceFor(current,owner):current;
+     if(!space)fail(409,'pair-changed','配对已变化');
+     result=cb(space,current);});return result;
  };
- const deadline=()=>new Date(Date.now()+8*3600000-3*86400000).toISOString().slice(0,10);
+ const deadline=()=>calendar().unlocksThrough;
  const unbool=r=>r?{...r,shared:!!r.shared}:null;
- const peer=(pair,owner)=>get('SELECT CASE WHEN a=? THEN b ELSE a END AS peer FROM pairs WHERE id=? AND (a=? OR b=?)',owner,pair,owner,owner)?.peer;
+ const peer=owner=>get('SELECT CASE WHEN a=? THEN b ELSE a END AS peer FROM pairs WHERE a=? OR b=?',owner,owner,owner)?.peer;
  const diaryRows=(pair,owner,partner)=>all(`SELECT id,day,title,version,shared FROM couple_space_entries_v1
    WHERE generation=? AND kind='diary' AND subject=? ${partner?'AND shared=1 AND day<=?':''}
-   ORDER BY day DESC LIMIT 60`,pair,partner?peer(pair,owner):owner,...(partner?[deadline()]:[])).map(unbool);
+   ORDER BY day DESC LIMIT 60`,pair,partner?peer(owner):owner,...(partner?[deadline()]:[])).map(unbool);
  const standardRows=(pair,kind,n)=>all(`SELECT id,day,title,version,mime FROM couple_space_entries_v1
    WHERE generation=? AND kind=? ORDER BY day DESC,id DESC LIMIT ?`,pair,kind,n);
  return {
    pairing:(owner,valid)=>relation.status(owner,valid),
    profile:relation.profile,action:relation.action,
-   overview:(owner,expected,valid)=>work(owner,expected,valid,pair=>({pairId:pair,today:today(),
+   overview:(owner,expected,valid)=>work(owner,expected,valid,(pair,current)=>({pairId:current,today:today(),
      photos:standardRows(pair,'photo',24),anniversaries:standardRows(pair,'anniversary',120),
      diaries:diaryRows(pair,owner,false),partnerDiaries:diaryRows(pair,owner,true)}),true),
    read:(owner,expected,valid,kind,id)=>work(owner,expected,valid,pair=>{
      if(kind==='photo'){
        const r=get("SELECT mime,payload FROM couple_space_entries_v1 WHERE generation=? AND kind='photo' AND subject='' AND id=?",pair,id);
-       return r?.payload&&MIME.has(r.mime)&&r.payload.byteLength<=MAX_IMAGE?{mime:r.mime,body:Buffer.from(r.payload)}:null;
+       // The full web album also accepts GIF and up to 6 MiB. The personal upload
+       // endpoint keeps its existing stricter input limits.
+       return r?.payload&&(MIME.has(r.mime)||r.mime==='image/gif')&&r.payload.byteLength<=6*1024*1024?{mime:r.mime,body:Buffer.from(r.payload)}:null;
      }
      if(kind==='anniversary')return get("SELECT id,day,title,note,version FROM couple_space_entries_v1 WHERE generation=? AND kind='anniversary' AND subject='' AND id=?",pair,id);
      const partner=kind==='partner-diary';
      return unbool(get(`SELECT id,day,title,note,version,shared FROM couple_space_entries_v1 WHERE generation=?
        AND kind='diary' AND id=? AND subject=? ${partner?'AND shared=1 AND day<=?':''}`,
-       pair,id,partner?peer(pair,owner):owner,...(partner?[deadline()]:[])));
+       pair,id,partner?peer(owner):owner,...(partner?[deadline()]:[])));
    }),
    share:(owner,expectedPair,valid,r)=>work(owner,expectedPair,valid,pair=>{
      if(!run(`UPDATE couple_space_entries_v1 SET shared=?,version=?
@@ -164,5 +184,5 @@ function createApi({getStore,decodePhoto}){
    }
  };
 }
-module.exports={API,MAX_IMAGE,MAX_JSON,createStore,createApi};
+module.exports={API,MAX_IMAGE,MAX_JSON,createStore,createApi,installRevocations};
 

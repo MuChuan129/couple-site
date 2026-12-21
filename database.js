@@ -571,7 +571,8 @@ function deleteAnniversary(id) {
 }
 
 function getPhoto(id) {
-  return mapPhoto(db.prepare('SELECT id, name, mime, created_at FROM photos WHERE id = ?').get(id));
+  const row=db.prepare('SELECT id, name, mime, created_at FROM photos WHERE id = ?').get(id);
+  return row?mapPhoto(row):null;
 }
 
 function addPhoto(item,actor) {
@@ -641,6 +642,24 @@ function browseDatabase(params) {
 }
 
 const together = require('./together')(db, inTransaction,{accountIds});
+// Install unlink revocation before any requests, including the first request
+// after upgrading a database with personal diaries already in it.
+if(db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='couple_space_entries_v1'").get())
+  require('./personal-space').installRevocations(db);
+const spaceGames=new Map();
+function spaceGame(actor,pairId){
+  const access=together.pairAccess(actor);
+  const space=together.spaceFor(pairId,actor);
+  if(!space||access.kind!=='shared'||access.pairId!==pairId)
+    throw Object.assign(new Error('配对已变化'),{status:409});
+  if(!spaceGames.has(space)){
+    const scores=require('./match-three-leaderboard')(db,space);
+    // Runs and scores are durable. Bound the number of cached handlers.
+    if(spaceGames.size>=512)spaceGames.delete(spaceGames.keys().next().value);
+    spaceGames.set(space,require('./match-three').createMatchThree(scores));
+  }
+  return spaceGames.get(space);
+}
 const heroMessages = require('./hero-messages')(db, inTransaction);
 
 module.exports = {
@@ -649,8 +668,10 @@ module.exports = {
   issuePasswordResetCode,
   redeemPasswordResetCode,
   getPairAccess: id=>together.pairAccess(id),
+  spaceGame,
+  spaceContent:(owner,pairId,valid)=>require('./space-content')(db,inTransaction,together,owner,pairId,valid),
   createPersonalSpaceStore:()=>require('./personal-space').createStore(db,inTransaction,{
-    access:together.pairAccess,status:together.pairingStatus,action:together.pairingAction,
+    access:together.pairAccess,spaceFor:together.spaceFor,status:together.pairingStatus,action:together.pairingAction,
     profile:(id,{displayName,gender},valid)=>{
       inTransaction(()=>{
         if(!valid()||!db.prepare('SELECT 1 FROM users WHERE id=? AND active=1').get(id))

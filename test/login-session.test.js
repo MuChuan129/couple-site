@@ -30,6 +30,8 @@ for(const [id,role,active] of [['fixture-alice','user',true],['fixture-admin','a
 }
 let credentialLookups=0;
 const storeStub={
+ getPairAccess:()=>({kind:'locked',paired:false,pairId:null}),
+ listAdminAccounts:()=>[...accounts.values()],
  MEDIA_DIR:'fixture-data-never-touched',IMAGE_EXTENSIONS:{},
  getUserById:id=>accounts.get(id),
  findUserByUsername:username=>{credentialLookups++;return accounts.get(username);},
@@ -44,7 +46,7 @@ const fakeHttp={createServer(fn){held.fn=fn;return {listen(){},once(){}}}};
 const noDisk=new Proxy({},{get(){throw new Error('Unexpected disk access by auth-only fixture');}});
 function installFixture(publicOrigin){
 vm.runInNewContext(source,{__dirname:path.resolve(__dirname,'..'),Buffer,Date:TestDate,URL,setInterval:()=>({unref(){}}),clearInterval(){},setTimeout,clearTimeout,process:{env:{COUPLE_PORT:'0',COUPLE_PUBLIC_ORIGIN:publicOrigin}},console:{log(){}},
- require(spec){if(spec==='node:http')return fakeHttp;if(spec==='./database')return storeStub;if(['./login-altcha','./login-altcha.js'].includes(spec))return {createLoginAltcha:makeLoginAltcha};if(spec==='node:fs')return noDisk;if(['./anniversary-fields','./profile-fields','./miniprogram-auth','./miniprogram-media','./miniprogram-link'].includes(spec))return require('..'+spec.slice(1));return require(spec);}},
+ require(spec){if(spec==='node:http')return fakeHttp;if(spec==='./database')return storeStub;if(['./login-altcha','./login-altcha.js'].includes(spec))return {createLoginAltcha:makeLoginAltcha};if(spec==='node:fs')return noDisk;if(['./game-routes','./couple-routes','./personal-space','./web-registration-fields','./miniprogram-web-login','./anniversary-fields','./profile-fields','./miniprogram-auth','./miniprogram-media','./miniprogram-link'].includes(spec))return require('..'+spec.slice(1));return require(spec);}},
  {filename:'server.js'});
 }
 installFixture();
@@ -122,7 +124,8 @@ test('actual login uses signed ALTCHA once before credentials and preserves priv
  }
  for(let i=0;i<11;i++) refused(await login(member,'incorrect-fixture-secret',{ip}),401);
  const afterWindow=check(await credentials(member,ip),200);
- assert.deepEqual(afterWindow.body,{ok:true});
+ assert.equal(afterWindow.body.ok,true);
+ assert.match(afterWindow.body.pageContext,/^[A-Za-z0-9_-]{43}$/);
  assert.match(afterWindow.headers['set-cookie'],/^couple_session=[0-9a-f]{64};.*HttpOnly;.*Secure;.*SameSite=Strict;.*Path=\/;.*Max-Age=43200/i);
  assert.equal(afterWindow.headers['cache-control'],'no-store');
  assert.equal(check(await request('/api/me',{cookie:cookie(afterWindow)}),200).body.id,member);
@@ -134,7 +137,7 @@ test('actual login uses signed ALTCHA once before credentials and preserves priv
  const old=await request('/api/login/verify',{method:'POST',body:{},ip:'127.0.0.8'});
  assert.ok([401,404,405,410].includes(old.status));
  noCookie(old);
- check(await request('/api/logout',{method:'POST',cookie:cookie(afterWindow)}),200);
+ check(await request('/api/logout',{method:'POST',cookie:cookie(afterWindow),headers:{'x-couple-personal-page':afterWindow.body.pageContext}}),200);
  check(await request('/api/me',{cookie:cookie(afterWindow)}),401);
  const expires=check(await credentials(member,'127.0.0.9'),200);
  now+=HALF_DAY+1;
@@ -146,13 +149,13 @@ test('actual login uses signed ALTCHA once before credentials and preserves priv
  const keep=check(await credentials(member,'127.0.0.12'),200);
  const discard=check(await credentials(member,'127.0.0.13'),200);
  const next=crypto.randomBytes(16).toString('base64url');
- check(await request('/api/profile',{method:'PATCH',cookie:cookie(keep),body:{currentPassword:passwords.get(member),newPassword:next}}),200);
+ check(await request('/api/profile',{method:'PATCH',cookie:cookie(keep),headers:{'x-couple-personal-page':keep.body.pageContext},body:{currentPassword:passwords.get(member),newPassword:next}}),200);
  check(await request('/api/me',{cookie:cookie(discard)}),401);
  check(await request('/api/me',{cookie:cookie(keep)}),200);
  check(await credentials(member,'127.0.0.14'),401);
  passwords.set(member,next);
  const adminLater=check(await credentials(admin,'127.0.0.15'),200);
- const changeActive=active=>request('/api/admin/users/'+member,{method:'PATCH',cookie:cookie(adminLater),body:{active}});
+ const changeActive=active=>request('/api/admin/users/'+member,{method:'PATCH',cookie:cookie(adminLater),headers:{'x-couple-personal-page':adminLater.body.pageContext},body:{active}});
  check(await changeActive(false),200);
  check(await changeActive(true),200);
  check(await request('/api/me',{cookie:cookie(keep)}),401);

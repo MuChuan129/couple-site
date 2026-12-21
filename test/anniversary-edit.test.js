@@ -15,13 +15,13 @@ test('edit preserves anniversary identity, order and relationship setting, with 
     fs.rmSync(dir,{recursive:true,force:true});
     if(oldPort===undefined)delete process.env.COUPLE_PORT;else process.env.COUPLE_PORT=oldPort;
   });
-  copyServer(dir);
+  copyServer(dir,['member', 'admin']);
   fs.appendFileSync(path.join(dir,'database.js'),'\nmodule.exports.closeFixture=()=>{module.exports.heroMessages.close();db.close();};\n');
   fs.appendFileSync(path.join(dir,'server.js'),'\nmodule.exports={server,seed:(id,userId)=>sessions.set(id,{userId,expires:Date.now()+60000})};\n');
   process.env.COUPLE_PORT='0';
   app=require(path.join(dir,'server.js'));store=require(path.join(dir,'database.js'));
   for(const [id,role,active] of [['member','user',true],['admin','admin',true],['stale','user',false]]){
-    store.addUser({id,role,active,username:'test-'+id,displayName:id,salt:'synthetic',hash:'unused'});
+    if(!store.getUserById(id))store.addUser({id,role,active,username:'test-'+id,displayName:id,salt:'synthetic',hash:'unused'});
     app.seed(id,id);
   }
   store.updateSettings({relationshipStart:'2024-02-29T11:30:00.000Z',relationshipTimezone:'Asia/Shanghai'});
@@ -33,7 +33,7 @@ test('edit preserves anniversary identity, order and relationship setting, with 
   const put={title:'  Edited content  ',date:'2032-02-29',note:'first line\nsecond line  '};
   async function request(id,body,user,headers={}){
     const out=await fetch(origin+endpoint+id,{method:'PATCH',
-      headers:{'content-type':'application/json',...(user?{cookie:'couple_session='+user}:{}),...headers},body:JSON.stringify(body)});
+      headers:{...await copyServer.headers(origin,user),'content-type':'application/json',...(user?{cookie:'couple_session='+user}:{}),...headers},body:JSON.stringify(body)});
     return [out.status,await out.json()];
   }
   const id=encodeURIComponent('legacy id');

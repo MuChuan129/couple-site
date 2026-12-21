@@ -140,34 +140,7 @@ module.exports = function createTogether(db, transaction, {clock=Date.now,autoPr
       DELETE FROM pair_pokes WHERE pair IN (SELECT id FROM pairs WHERE a=NEW.id OR b=NEW.id);
     END;
   `);
-  // Capture only the already-existing household generation. A later invitation, even
-  // between the same two account IDs, must never inherit the old unscoped tables.
-  transaction(()=>{
-    db.exec(`CREATE TABLE IF NOT EXISTS household_pair_at_upgrade (
-      singleton INTEGER PRIMARY KEY CHECK(singleton=1), generation TEXT, first_user TEXT, second_user TEXT
-    );
-    CREATE TRIGGER IF NOT EXISTS pairs_one_membership_insert BEFORE INSERT ON pairs
-      WHEN EXISTS (SELECT 1 FROM pairs WHERE a IN (NEW.a,NEW.b) OR b IN (NEW.a,NEW.b))
-      BEGIN SELECT RAISE(ABORT,'Pair membership already exists'); END;
-    CREATE TRIGGER IF NOT EXISTS cancel_ineligible_pair_requests AFTER UPDATE OF gender,active ON users
-      WHEN NEW.gender IS NOT OLD.gender OR NEW.active<>OLD.active
-      BEGIN DELETE FROM pair_requests WHERE sender=NEW.id OR recipient=NEW.id; END;
-    CREATE TRIGGER IF NOT EXISTS pairs_immutable_membership BEFORE UPDATE OF id,a,b ON pairs
-      WHEN OLD.id<>NEW.id OR OLD.a<>NEW.a OR OLD.b<>NEW.b
-      BEGIN SELECT RAISE(ABORT,'Pair membership is immutable'); END;`);
-    if(!db.prepare('SELECT 1 FROM household_pair_at_upgrade WHERE singleton=1').get()){
-      const candidates=db.prepare(`SELECT p.id,p.a,p.b FROM pairs p
-        JOIN public_account_ids x ON x.owner=p.a AND x.retired=0
-        JOIN public_account_ids y ON y.owner=p.b AND y.retired=0
-        JOIN users ua ON ua.id=p.a AND ua.active=1 AND ua.mini_account_only=0
-        JOIN users ub ON ub.id=p.b AND ub.active=1 AND ub.mini_account_only=0
-        WHERE ua.gender IN ('male','female') AND ub.gender IN ('male','female') AND ua.gender<>ub.gender
-        AND x.code IN (520,521) AND y.code IN (520,521) AND x.code<>y.code
-        AND (SELECT count(*) FROM pairs q WHERE q.a IN (p.a,p.b) OR q.b IN (p.a,p.b))=1`).all();
-      const row=candidates.length===1?candidates[0]:null;
-      db.prepare('INSERT INTO household_pair_at_upgrade VALUES(1,?,?,?)').run(row?.id??null,row?.a??null,row?.b??null);
-    }
-  });
+  const {pairAccess,spaceFor}=require('./space-membership')(db,transaction);
   let activity;transaction(()=>{activity=setupActivity(db);});
   const syntheticSlots=new Map();
   initializeMoodStorage(db,transaction);
@@ -181,18 +154,6 @@ module.exports = function createTogether(db, transaction, {clock=Date.now,autoPr
   const consent = (pair,id) => get('SELECT periods,presence,activity FROM pair_consent WHERE pair=? AND owner=?',pair,id) || {};
   const sign = id => get('SELECT sign FROM signs WHERE owner=?',id)?.sign ?? null;
   const periods = owner => all('SELECT id,start,end,note FROM period_log WHERE owner=? ORDER BY start DESC',owner);
-  function pairAccess(me) {
-    const row=get(`SELECT p.id, CASE WHEN h.generation IS NULL THEN 'shared' ELSE 'legacy' END AS kind
-      FROM pairs p JOIN users u ON u.id=? AND u.active=1
-      JOIN users v ON v.id=CASE WHEN p.a=u.id THEN p.b ELSE p.a END AND v.active=1
-      JOIN public_account_ids x ON x.owner=u.id AND x.retired=0
-      JOIN public_account_ids y ON y.owner=v.id AND y.retired=0
-      LEFT JOIN household_pair_at_upgrade h ON h.generation=p.id AND h.first_user=p.a AND h.second_user=p.b
-        AND x.code IN (520,521) AND y.code IN (520,521) AND u.mini_account_only=0 AND v.mini_account_only=0
-      WHERE (p.a=u.id OR p.b=u.id) AND u.gender IN ('male','female') AND v.gender IN ('male','female')
-        AND u.gender<>v.gender AND (SELECT count(*) FROM pairs q WHERE q.a IN (p.a,p.b) OR q.b IN (p.a,p.b))=1`,me);
-    return row?{paired:true,pairId:row.id,kind:row.kind}:{paired:false,pairId:null,kind:'locked'};
-  }
   function inviteScoped(me,body,actor){
     if(!validPublicId(actor.publicId))
       throw pairProblem('pair-profile-required','请先完善个人资料，取得自己的三位 ID。');
@@ -449,10 +410,8 @@ module.exports = function createTogether(db, transaction, {clock=Date.now,autoPr
   const service=(me,body,view,slot)=>{
     const now = clock();
     let received,state;
-    // Generic household snapshots contain owner-scoped history and older tables.
-    // Never serve them to a new generation, including immediately after unlink.
-    const legacy=()=>pairAccess(me).kind==='legacy';
-    if(!legacy()){
+    const paired=()=>pairAccess(me).paired;
+    if(!paired()){
       if(body!==undefined)throw Object.assign(new Error('请从配对入口操作'),{status:403,code:'pair-required'});
       return service.pairingStatus(me);
     }
@@ -463,14 +422,15 @@ module.exports = function createTogether(db, transaction, {clock=Date.now,autoPr
     }
     if(view==='presence')activity.prune(now);
     transaction(()=>{
-      check(legacy(),'配对已变化，请刷新',409);
+      check(paired(),'配对已变化，请刷新',409);
       if(body!==undefined)received=mutate(me,body,now,slot);
-      state=legacy()?snapshot(me,now,view):pairingStatus(me);
+      state=paired()?snapshot(me,now,view):pairingStatus(me);
     });
     if(body?.action==='takePoke') state.receivedPoke=received ?? null;
     return state;
   };
   service.pairAccess=pairAccess;
+  service.spaceFor=spaceFor;
   service.pairingStatus=(me,valid)=>{
     let state;
     transaction(()=>{

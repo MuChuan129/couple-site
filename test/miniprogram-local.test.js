@@ -8,11 +8,11 @@ function fixture(t){
  db.exec("CREATE TABLE users(id TEXT PRIMARY KEY,username TEXT,display_name TEXT,gender TEXT,active INTEGER); CREATE TABLE public_account_ids(owner TEXT,code INTEGER,retired INTEGER);CREATE TABLE anniversaries(id TEXT,title TEXT,date TEXT,note TEXT,sort_order INTEGER);INSERT INTO users VALUES('one','lyz','隔离测试甲','female',1),('two','sqq','隔离测试乙','male',1),('out','out','不合资格','male',1);INSERT INTO public_account_ids VALUES('one',521,0),('two',520,0),('out',802,0);");
  const config=readConfig({COUPLE_MINI_LOCAL_BRIDGE:'enabled'});
  let now=300000,webActive=true;
- const fn=createApi({config,openStore:o=>createStore(db,o),clock:()=>now,exchange:()=>assert.fail('local may never use remote WeChat exchange'),
+ const fn=createApi({config,getPairAccess:()=>({paired:true,kind:'legacy',pairId:'test'}),openStore:o=>createStore(db,o),clock:()=>now,exchange:()=>assert.fail('local may never use remote WeChat exchange'),
    webSession:req=>req.actor?{sid:'fixture-cookie',userId:req.actor}:null,
    webSessionStillValid:slot=>webActive&&slot.sid==='fixture-cookie'});
  const call=(path,{method='GET',data={},token,actor,remote='127.0.0.1',host='localhost:3010',origin='http://localhost:3010',extra={}}={})=>
-  fn({path,method,headers:{host,origin,'content-type':'application/json',...(token?{authorization:'Bearer '+token}:{}),...extra},
+  fn({path,method,headers:{'x-pair-id':'test',host,origin,'content-type':'application/json',...(token?{authorization:'Bearer '+token}:{}),...extra},
    request:{actor,socket:{remoteAddress:remote}},body:async()=>data});
  const issue=actor=>call('web-bind',{method:'POST',actor});
  const redeem=ticket=>call('login',{method:'POST',data:{ticket}});
@@ -41,7 +41,7 @@ test('only authenticated web one-time code can issue read-only local bearer; no 
  assert.equal((await f.call('login',{method:'POST',data:{ticket:issued.ticket,code:'fake-identity'}}))[0],400);
  const [ok,auth]=await f.redeem(issued.ticket);assert.equal(ok,200);
  assert.equal(auth.expiresAt,900000);assert.equal((await f.redeem(issued.ticket))[0],403);
- assert.deepEqual(await f.call('me',{token:auth.token}),[200,{displayName:'隔离测试甲'}]);
+ assert.deepEqual(await f.call('me',{token:auth.token}),[200,{pairAccess:{paired:true,kind:'legacy',pairId:'test'},accountOnly:false,personalSpace:false,ownAvatar:{read:false,write:false,mime:null},legacyAccount:true,allowOwnProfile:true,username:'lyz',displayName:'隔离测试甲'}]);
  assert.equal((await f.call('anniversaries',{token:auth.token}))[1].writable,false);
  assert.equal((await f.call('anniversaries/add',{method:'POST',token:auth.token}))[0],403);
  assert.equal((await f.call('web-unbind',{method:'POST',actor:'one'}))[0],404);

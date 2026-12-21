@@ -100,7 +100,7 @@ export function openDiary(trigger){
   }
   const today=button('回到今天','diary-button diary-today',()=>setDate(meta.today,{jumpFocus:true}));
   const legend=el('p','diary-legend','蓝圈：男生 · 粉圈：女生');
-  const foot=el('p','diary-note',meta.paired?'另一半的日记可读到大前天（含），最近三天只显示是否已写。':'未配对，日记仅自己可见。');
+  const foot=el('p','diary-note',meta.paired?'今天、昨天、前天和大前天只显示是否已写。按北京时间，四天前及更早的日记才可互相查看。':'未配对，日记仅自己可见。');
   calendar.replaceChildren(head,grid,today,legend,foot);
  }
 

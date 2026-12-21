@@ -846,7 +846,7 @@
           <button type="button" data-personal="today">写今天的日记</button><div data-personal="diaries"></div>
           <form data-personal="diaryForm"><label>我的日记 <span data-personal="diaryDate"></span><textarea data-personal="diaryText" maxlength="4000" rows="5" readonly></textarea></label><button data-personal="saveDiary" disabled>保存今天的日记</button></form>
           <button type="button" data-personal="shareDiary" disabled>分享这篇日记</button>
-          <h3>另一半的日记</h3><p>仅显示对方已分享且已解锁的日记。今天及前两天的正文不会显示。</p>
+          <h3>另一半的日记</h3><p>仅显示对方已分享且已解锁的日记。今天及前三天的正文不会显示。</p>
           <div data-personal="partnerDiaries"></div><p data-personal="partnerNote" aria-live="polite"></p>
         </details>
         <details><summary>纪念日</summary>
@@ -1199,7 +1199,7 @@
     <div id="siteGlassToasts"></div>
     <div class="site-toast-fallback" id="toast" hidden><span id="siteToastFallbackText" aria-hidden="true"></span><button type="button" aria-label="&#20851;&#38381;&#36890;&#30693;"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <span id="siteToastFallbackSpeech" class="space-nudge-announcement" role="status" aria-live="polite" aria-atomic="true"></span>
-    <script src="/pair-page.js"></script>
+    <script src="/pair-page.js?v=space-recovery-1"></script>
     <script src="/motion.js?v=motion-b573751e5449"></script>
     <script src="/together.js?v=glass-3"></script>
     <script>
@@ -1208,8 +1208,10 @@
         const fallbackSpeech=$('#siteToastFallbackSpeech');
         let toastTimer=0,toastUntil=0,toastRemaining=0,toastGroup='';
         let toastStartWait=0,pendingSiteToasts=[];
-        if('ResizeObserver' in window)new ResizeObserver(()=>{
-            const header=$('#spaceHeader'),edge=header.getBoundingClientRect().bottom;
+        if('ResizeObserver' in window)new ResizeObserver((entries,observer)=>{
+            const header=$('#spaceHeader');
+            if(!header){observer.disconnect();return;}
+            const edge=header.getBoundingClientRect().bottom;
             if(edge>0)document.documentElement.style.setProperty('--site-toast-mobile-top',Math.ceil(edge+10)+'px');
         }).observe($('#spaceHeader'));
         function hideFallbackToast(){
@@ -3423,6 +3425,7 @@
             try {
                 const [s, me] = await Promise.all([initial || api('/api/state'), identity || api('/api/me')]);
                 $('#adminLink').hidden = me.role !== 'admin';
+                if(me.coupleHome&&!me.legacyAccount)$('#profileEntry').href='/';
                 Profile.session(me);
                 AccountHeader.account(me);
                 $('#heroImageUpload').hidden=me.role!=='admin';
@@ -3803,6 +3806,7 @@
                     const headers=pageContext?{'X-Couple-Personal-Page':pageContext}:undefined;
                     const account=await api('/api/me',{signal,headers});
                     window.CouplePairPage.bind(account);
+                    if(account.coupleHome&&location.search==='?couple=1')account.accountOnly=false;
                     const inviteDraft=await takeRegisteredInviteDraft(account);
                     const state=account.accountOnly===true?null:await api('/api/state',{signal});
                     enteringHome=true;
@@ -3989,7 +3993,7 @@
         $('#logout').onclick = async () => { try { await api('/api/logout', { method:'POST' }); location.reload() } catch (error) { toast(error.message) } };
         // A cold entry loads only its own tool. Failed imports can be retried.
         $('#diaryOpen').onclick=async function(){
-            try{const {openDiary}=await import('/diary.js?v=glass-3');await openDiary(this);}
+            try{const {openDiary}=await import('/diary.js?v=calendar-4');await openDiary(this);}
             catch{toast('日记本暂时打不开，请重试。');}
         };
         $('#travelChecklistOpen').onclick=async function(){
@@ -4453,7 +4457,7 @@
             $('#restrictedProfileLink').hidden=account.legacyAccount!==true;
             $('#restrictedAdminLink').hidden=account.role!=='admin';
             const message=$('#miniAccountSessionStatus');message.hidden=false;message.textContent='正在确认此页的登录状态…';
-            import('/personal-space.js?v=685bf45b04e2').then(m=>m.mountPersonalSpace($('#privatePersonalSpace'),{
+            import('/personal-space.js?v=space-recovery-1').then(m=>m.mountPersonalSpace($('#privatePersonalSpace'),{
                 account,inviteDraft,logout:$('#miniAccountLogout'),message,notify:notifyOtherAccountTabs,onReady(){
                     if(account.legacyAccount===true)Profile.session(account);
                     else api('/api/miniprogram/link-status').then(x=>{
@@ -4481,6 +4485,7 @@
                     }
                 }
                 window.CouplePairPage.bind(account);
+                if(account.coupleHome&&location.search==='?couple=1')account.accountOnly=false;
                 const inviteDraft=await takeRegisteredInviteDraft(account);
                 if(account.accountOnly===true){showMiniAccountOnly(account,inviteDraft);return;}
                 const state=await api('/api/state',{signal});

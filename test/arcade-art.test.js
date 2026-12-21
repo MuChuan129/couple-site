@@ -15,7 +15,7 @@ test('only canonical WebP URLs serve isolated portrait bytes to authenticated us
     fs.rmSync(dir,{recursive:true,force:true});
     if(oldPort===undefined)delete process.env.COUPLE_PORT;else process.env.COUPLE_PORT=oldPort;
   });
-  copyServer(dir);
+  copyServer(dir,['art-test', 'art-other']);
   fs.appendFileSync(path.join(dir,'database.js'),'\nmodule.exports.closeFixture=()=>{module.exports.heroMessages.close();db.close();};\n');
   fs.appendFileSync(path.join(dir,'server.js'),'\nmodule.exports={server,seed:(id,userId)=>sessions.set(id,{userId,expires:Date.now()+60000})};\n');
   const art=path.join(dir,'data','arcade-art'), pub=path.join(dir,'public');
@@ -30,7 +30,6 @@ test('only canonical WebP URLs serve isolated portrait bytes to authenticated us
   for(const name of ['arcade.css','arcade.js','arcade-engine.js','arcade-sprites.js'])fs.writeFileSync(path.join(pub,name),'/* fixture */');
   process.env.COUPLE_PORT='0';
   app=require(path.join(dir,'server.js'));store=require(path.join(dir,'database.js'));
-  store.addUser({id:'art-test',username:'art-test',displayName:'Art fixture',role:'user',active:true,salt:'fixture',hash:'fixture'});
   app.seed('art-session','art-test');
   if(!app.server.listening)await once(app.server,'listening');
   const port=app.server.address().port;

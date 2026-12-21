@@ -3,13 +3,13 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {DatabaseSync}=require('node:sqlite');
 const {randomUUID}=require('node:crypto');
-const createTogether=require('../together');
+const createTogether=require('../tools/test-together.cjs');
 const DAY=86_400_000;
 function fixture(t){
   const db=new DatabaseSync(':memory:');
   t.after(()=>db.close());
   db.exec(`PRAGMA foreign_keys=ON;
-    CREATE TABLE users(id TEXT PRIMARY KEY, username TEXT,display_name TEXT,active INTEGER,gender TEXT);
+    CREATE TABLE users(id TEXT PRIMARY KEY, username TEXT,display_name TEXT,active INTEGER,gender TEXT,mini_account_only INTEGER GENERATED ALWAYS AS (0) VIRTUAL);
     INSERT INTO users VALUES('a','alice','A',1,'female'),('b','bob','B',1,'male'),('c','charlie','C',1,'male');
     CREATE TABLE visits(id INTEGER PRIMARY KEY,pair TEXT NOT NULL,owner TEXT NOT NULL,started INTEGER NOT NULL,seen INTEGER NOT NULL);`);
   let time=Date.parse('2026-12-17T15:59:52Z');
@@ -41,7 +41,7 @@ test('granular consent is new, pair-bound, mutually explicit, and revocation cle
   assert.deepEqual(recent.sections,[summary('home',7_000)]);
   assert.equal(view('b').presence[1].rows[1].activeMs,0);
   assert.equal(recent.activeMs,7_000);assert.equal(recent.active,true);
-  assert.equal(view('c').presence,null);
+  assert.equal(Object.hasOwn(view('c'),'presence'),false);
   consent('b',false);
   assert.equal(view('a').presence[0].rows.length,2);
   assert.ok(view('a').presence[0].rows.every(row=>row.activeMs===0));

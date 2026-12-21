@@ -10,7 +10,7 @@ const {once}=require('node:events');
 const fs=require('node:fs');
 const os=require('node:os');
 const path=require('node:path');
-const createTogether=require('../together');
+const createTogether=require('../tools/test-together.cjs');
 
 const START=Date.UTC(2025,3,5,10,0,0);
 const WAIT=30_000, LIFE=86_400_000;
@@ -28,7 +28,7 @@ const usernames=Object.fromEntries(actorRows.map(([id,name])=>[id,name]));
 function fixture(t) {
   const db=new DatabaseSync(':memory:');
   t.after(()=>db.close());
-  db.exec('PRAGMA foreign_keys=ON; CREATE TABLE users(id TEXT PRIMARY KEY, username TEXT, display_name TEXT, active INTEGER, gender TEXT);');
+  db.exec('PRAGMA foreign_keys=ON; CREATE TABLE users(id TEXT PRIMARY KEY, username TEXT, display_name TEXT, active INTEGER, gender TEXT,mini_account_only INTEGER GENERATED ALWAYS AS (0) VIRTUAL);');
   const insert=db.prepare('INSERT INTO users VALUES (?,?,?,?,?)');
   for(const row of actorRows) insert.run(...row);
   let now=START;
@@ -54,13 +54,13 @@ function fixture(t) {
 
 test('互戳只送给会话所属的另一半；伪造收发人、旧范围和猜测的回执不能读取或改写',t=>{
   const {db,pair,get,send,take}=fixture(t);
-  assert.deepEqual(get('a').poke,EMPTY);
-  assert.throws(()=>send('a'),{status:409});
-  assert.throws(()=>take('a',unrelatedId),{status:409});
+  assert.deepEqual(get('a').poke,undefined);
+  assert.throws(()=>send('a'),{status:403});
+  assert.throws(()=>take('a',unrelatedId),{status:403});
   const ab=pair('a','b'), cd=pair('c','d');
   assert.throws(()=>send('a',{pair:cd}),{status:409});
   assert.throws(()=>send('a',{pair:null}),{status:409});
-  assert.throws(()=>send('e',{pair:ab}),{status:409});
+  assert.throws(()=>send('e',{pair:ab}),{status:403});
 
   const response=send('a',{
     sender:'c',senderId:'c',receiver:'d',recipient:'d',recipientId:'d',username:'carol',
@@ -76,7 +76,8 @@ test('互戳只送给会话所属的另一半；伪造收发人、旧范围和�
     assert.equal(state.receivedPoke??null,null,'ordinary reads must not consume or reveal event content');
     assert.equal(get('a',view).poke.incoming,null);
   }
-  for(const actor of ['c','d','e']) assert.deepEqual(get(actor).poke,EMPTY);
+  for(const actor of ['c','d']) assert.deepEqual(get(actor).poke,EMPTY);
+  assert.equal(get('e').poke,undefined);
   assert.equal(take('a',id,{recipient:'b',recipientId:'b',userId:'b'}).receivedPoke,null);
   assert.equal(take('c',id).receivedPoke,null);
   assert.throws(()=>take('c',id,{pair:ab}),{status:409});
@@ -172,12 +173,13 @@ test('停用、旧关联性别不相容和解除必须清空双向互戳，恢�
     const prevA=get('a').poke.incoming, prevB=get('b').poke.incoming;
     assert.match(prevA,uuid); assert.match(prevB,uuid);
     set(key,off);
-    assert.deepEqual(get('a').poke,EMPTY);
-    assert.deepEqual(get('b').poke,EMPTY);
-    assert.throws(()=>send('a'),{status:409});
-    assert.throws(()=>send('b'),{status:409});
-    assert.throws(()=>take('a',prevA),{status:409});
-    assert.throws(()=>take('b',prevB),{status:409});
+    assert.deepEqual(get('a').poke,undefined);
+    if(key==='active')assert.throws(()=>get('b'),{status:401});
+    else assert.equal(get('b').poke,undefined);
+    assert.throws(()=>send('a'),{status:403});
+    assert.throws(()=>send('b'),{status:key==='active'?401:403});
+    assert.throws(()=>take('a',prevA),{status:403});
+    assert.throws(()=>take('b',prevB),{status:key==='active'?401:403});
     set(key,on);
     assert.equal(get('a').pair,old);
     assert.equal(get('b').poke.incoming,null);
@@ -192,9 +194,9 @@ test('停用、旧关联性别不相容和解除必须清空双向互戳，恢�
   send('b');
   const id=get('b').poke.incoming;
   act('b','unlink');
-  assert.deepEqual(get('a').poke,EMPTY);
-  assert.deepEqual(get('b').poke,EMPTY);
-  assert.throws(()=>take('b',id,{pair:old}),{status:409});
+  assert.deepEqual(get('a').poke,undefined);
+  assert.deepEqual(get('b').poke,undefined);
+  assert.throws(()=>take('b',id,{pair:old}),{status:403});
   const next=pair('a','d');
   assert.notEqual(old,next);
   assert.equal(get('a').poke.incoming,null);
@@ -204,7 +206,7 @@ test('停用、旧关联性别不相容和解除必须清空双向互戳，恢�
   advance(WAIT);
   send('a');
   assert.match(get('d').poke.incoming,uuid);
-  assert.equal(get('b').poke.incoming,null);
+  assert.equal(get('b').poke,undefined);
 });
 
 test('真实 HTTP 并发只产生一次提示和领取；匿名、其他关联和非互戳端点看不到通知',async t=>{
@@ -242,7 +244,7 @@ test('真实 HTTP 并发只产生一次提示和领取；匿名、其他关联�
   async function req(actor,route=ENDPOINT,body,method=body?'POST':'GET') {
     const response=await fetch(origin+route,{
       method,
-      headers:{...(actor?{cookie:'couple_session=synthetic-session-'+actor}:{}),...(body?{'content-type':'application/json'}:{})},
+      headers:{origin,...await copyTestServerSources.headers(origin,actor&&'synthetic-session-'+actor),...(actor?{cookie:'couple_session=synthetic-session-'+actor}:{}),...(body?{'content-type':'application/json'}:{})},
       body:body?JSON.stringify(body):undefined,
     });
     return {status:response.status,json:await response.json(),cache:response.headers.get('cache-control')};
@@ -255,8 +257,9 @@ test('真实 HTTP 并发只产生一次提示和领取；匿名、其他关联�
   }
   const act=(id,pair,action,extra={})=>ok(id,ENDPOINT,{action,pair,...extra});
   async function pair(a,b) {
-    await act(a,null,'invite',{publicId:(await ok(b,ENDPOINT)).me.publicId});
-    return (await act(b,null,'accept',{username:usernames[a]})).pair;
+    const result=await copyTestServerSources.pair(req,a,b);
+    assert.equal(result.status,200);
+    return result.json.pairId;
   }
   for(const [actor,,,,gender] of actorRows) await ok(actor,'/api/profile',{gender},'PATCH');
   const ab=await pair('a','b'), cd=await pair('c','d');
@@ -272,7 +275,8 @@ test('真实 HTTP 并发只产生一次提示和领取；匿名、其他关联�
   const id=recipient.incoming;
   assert.match(id,uuid);
   assert.ok(!(await ok('a')).poke.incoming);
-  for(const otherActor of ['c','d','e']) assert.deepEqual((await ok(otherActor)).poke,EMPTY);
+  assert.equal((await req('e')).status,403);
+  for(const otherActor of ['c','d']) assert.deepEqual((await ok(otherActor)).poke,EMPTY);
   assert.equal((await act('c',cd,'takePoke',{id})).receivedPoke,null);
   assert.equal((await req('c',ENDPOINT,{pair:ab,action:'takePoke',id})).status,409);
   for(const [actor,route] of [
@@ -299,8 +303,8 @@ test('真实 HTTP 并发只产生一次提示和领取；匿名、其他关联�
   const fromB=(await ok('a')).poke.incoming;
   assert.match(fromB,uuid);
   await act('b',ab,'unlink');
-  assert.deepEqual((await ok('a')).poke,EMPTY);
-  assert.equal((await req('a',ENDPOINT,{pair:ab,action:'takePoke',id:fromB})).status,409);
+  assert.equal((await req('a')).status,403);
+  assert.equal((await req('a',ENDPOINT,{pair:ab,action:'takePoke',id:fromB})).status,403);
   store.updateUser('b',{active:false});
   assert.equal((await req('b')).status,401);
 });

@@ -219,11 +219,11 @@ test('actual HTTP handler fences origin, session, optimistic version, token and 
   const source=fs.readFileSync(path.join(__dirname,'../server.js'),'utf8');
   const accounts=new Map([[A,{id:A,active:true,role:'user'}],[B,{id:B,active:true,role:'user'}]]);
   const fakeHttp={createServer(handle){return {handle,listen(){},once(){}};}};
-  const store={travelChecklist:service,getUserById:id=>accounts.get(id),getUserAvatar:()=>null,
+  const store={getPairAccess:()=>({kind:"legacy",pairId:PAIR,paired:true}),travelChecklist:service,getUserById:id=>accounts.get(id),getUserAvatar:()=>null,
     MEDIA_DIR:'memory-fixture',IMAGE_EXTENSIONS:{},matchThreeLeaderboard:{settleExpired(){}}};
   const handled=vm.runInNewContext(source+`
-    sessions.set('fixture-session-a',{userId:'fixture-user-a',expires:Date.now()+60000});
-    sessions.set('fixture-session-b',{userId:'fixture-user-b',expires:Date.now()+60000});
+    sessions.set('fixture-session-a',{userId:'fixture-user-a',personalPageContext:'a'.repeat(43),expires:Date.now()+60000});
+    sessions.set('fixture-session-b',{userId:'fixture-user-b',personalPageContext:'a'.repeat(43),expires:Date.now()+60000});
     server.handle;
   `,{__dirname:path.resolve(__dirname,'..'),Buffer,URL,Date,
     process:{env:{COUPLE_PORT:'0'}},setInterval:()=>({unref(){}}),clearInterval(){},console,
@@ -231,7 +231,7 @@ test('actual HTTP handler fences origin, session, optimistic version, token and 
       if(spec==='node:http')return fakeHttp;
       if(spec==='./database')return store;
       if(spec==='./login-altcha')return {createLoginAltcha:()=>({})};
-      if(['./anniversary-fields','./profile-fields','./miniprogram-auth','./miniprogram-media','./miniprogram-link'].includes(spec))return require('..'+spec.slice(1));
+      if(['./game-routes','./couple-routes','./personal-space','./web-registration-fields','./miniprogram-web-login','./anniversary-fields','./profile-fields','./miniprogram-auth','./miniprogram-media','./miniprogram-link'].includes(spec))return require('..'+spec.slice(1));
       return require(spec);
     }
   },{filename:'server.js'});
@@ -239,7 +239,7 @@ test('actual HTTP handler fences origin, session, optimistic version, token and 
     const req=Readable.from(body===undefined?[]:[Buffer.from(JSON.stringify(body))]);
     req.url='/api/travel-checklist';
     req.method=body===undefined?'GET':'POST';
-    req.headers={host:'localhost:3010',...(cookie?{cookie:'couple_session='+cookie}:{}),
+    req.headers={host:'localhost:3010','x-pair-id':PAIR,'x-couple-personal-page':'a'.repeat(43),...(cookie?{cookie:'couple_session='+cookie}:{}),
       ...(body===undefined?{}:{'content-type':'application/json'}),...headers};
     req.socket={remoteAddress:'127.0.0.2'};
     const result={};

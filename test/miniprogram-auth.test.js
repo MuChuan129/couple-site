@@ -6,14 +6,18 @@ function setup(){
  const d=new DatabaseSync(':memory:');
  d.exec("PRAGMA foreign_keys=ON; CREATE TABLE users(id TEXT PRIMARY KEY,username TEXT,display_name TEXT,active INTEGER); CREATE TABLE anniversaries (id TEXT,title TEXT,date TEXT,note TEXT,sort_order INTEGER); INSERT INTO users VALUES('test-a','lyz','虚构甲',1),('test-b','sqq','虚构乙',1),('test-c','other','虚构外人',1); INSERT INTO anniversaries VALUES('test-event','合成纪念日','2026-11-30','虚构资料',0)");
  d.exec("CREATE TABLE public_account_ids (owner TEXT PRIMARY KEY,code INTEGER NOT NULL UNIQUE,retired INTEGER NOT NULL DEFAULT 0); INSERT INTO public_account_ids(owner,code) VALUES ('test-a',521),('test-b',520),('test-c',522)");
- const c=readConfig(env),s=createStore(d), live=new Map([['web-a','test-a'],['web-b','test-b'],['web-c','test-c']]);
+ const c=readConfig({...env,COUPLE_MINI_BINDING:"enabled"}),s=createStore(d), live=new Map([['web-a','test-a'],['web-b','test-b'],['web-c','test-c']]);
  let now=1_886_000_000_000,calls=0;
  const valid=new Map([['code-abc-first','openid-fake-abc'],['code-abc-next','openid-fake-abc'],['code-xyz-first','openid-fake-xyz'],['code-registered','openid-fake-outside']]);
- const route=createApi({config:c,openStore:()=>s,clock:()=>now,
+ const route=createApi({config:c,getPairAccess:()=>({paired:true,kind:'legacy',pairId:'test'}),openStore:()=>s,clock:()=>now,
   exchange:async(code)=>{calls++;const openid=valid.get(code);valid.delete(code);return openid?{openid}:{invalid:true};},
   webSession:sid=>live.has(sid)?{sid,userId:live.get(sid)}:null,webSessionStillValid:w=>live.get(w.sid)===w.userId});
- const req=(path,{data,token,web,origin='https://family.invalid',method='POST',host='family.invalid',extra={}}={})=>route({path,method,headers:{host,origin,'content-type':'application/json',...(token?{authorization:'Bearer '+token}:{}),...extra},body:async()=>data??{},request:web});
- async function pair(web='web-a',code='code-abc-first'){const [s,b]=await req('web-bind',{web});assert.equal(s,201);return req('login',{data:{code,ticket:b.ticket}});}
+ const req=(path,{data,token,web,origin='https://family.invalid',method='POST',host='family.invalid',extra={}}={})=>route({path,method,headers:{'x-pair-id':'test',host,origin,'content-type':'application/json',...(token?{authorization:'Bearer '+token}:{}),...extra},body:async()=>data??{},request:web});
+ async function pair(web='web-a',code='code-abc-first'){const [s,b]=await req('web-bind',{web});assert.equal(s,201);const candidate=await req('login',{data:{code,ticket:b.ticket}});
+   if(candidate[0]!==202)return candidate;
+   assert.equal((await req('web-confirm-bind',{web,data:{ticket:b.ticket,proof:candidate[1].confirmationCode}}))[0],200);
+   valid.set('fresh-login',code==='code-xyz-first'?'openid-fake-xyz':'openid-fake-abc');
+   return req('login',{data:{code:'fresh-login'}});}
  return {d,s,req,pair,live,valid,calls:()=>calls,advance:t=>now+=t};
 }
 test('feature disabled unless explicitly configured; disabled does not touch SQLite/provider',async()=>{
@@ -53,12 +57,12 @@ test('same SQLite explicit binding, identity verification, native read-only data
  const m=setup();
  const [status,response]=await m.pair();assert.equal(status,200);
  const {token}=response;assert.deepEqual(Object.keys(response).sort(),['expiresAt','token']);
- assert.deepEqual(await m.req('me',{method:'GET',token}),[200,{displayName:'虚构甲'}]);
+ assert.deepEqual(await m.req('me',{method:'GET',token}),[200,{pairAccess:{paired:true,kind:'legacy',pairId:'test'},accountOnly:false,personalSpace:false,ownAvatar:{read:false,write:false,mime:null},legacyAccount:true,allowOwnProfile:false,username:'lyz',displayName:'虚构甲'}]);
  assert.deepEqual(await m.req('anniversaries',{method:'GET',token}),[200,{items:[{id:'test-event',title:'合成纪念日',date:'2026-11-30',note:'虚构资料'}],hasMore:false,writable:false}]);
  assert.equal((await m.req('anniversaries',{token}))[0],404);
  const stored=m.d.prepare('SELECT * FROM mini_identity_bindings').get();
  assert.equal(stored.user_id,'test-a');assert.match(stored.openid_digest,/^[0-9a-f]{64}$/);assert.notEqual(stored.openid_digest,'openid-fake-abc');
- assert.deepEqual(await m.req('link',{method:'GET',web:'web-a'}),[200,{bound:true}]);
+ assert.deepEqual(await m.req('link',{method:'GET',web:'web-a'}),[200,{bound:true,bindingEnabled:true}]);
  m.d.prepare('UPDATE anniversaries SET note=? WHERE id=?').run('网页端合成更新','test-event');
  assert.equal((await m.req('anniversaries',{method:'GET',token}))[1].items[0].note,'网页端合成更新');
  const [s2,r2]=await m.req('login',{data:{code:'code-abc-next'}});assert.equal(s2,200);
@@ -72,10 +76,12 @@ test('five-minute tickets cannot replay, survive logout, or overwrite an existin
  const [__,v]=await m.req('web-bind',{web:'web-a'});
  m.live.delete('web-a');assert.equal((await m.req('login',{data:{code:'code-abc-first',ticket:v.ticket}}))[0],403);
  m.live.set('web-a','test-a');const [___,current]=await m.req('web-bind',{web:'web-a'});
- assert.equal((await m.req('login',{data:{code:'code-abc-first',ticket:current.ticket}}))[0],200);
+ assert.equal((await m.req('login',{data:{code:'code-abc-first',ticket:current.ticket}}))[0],202);
  assert.equal((await m.req('login',{data:{code:'code-xyz-first',ticket:current.ticket}}))[0],403);
- const [st]=await m.pair('web-b','code-abc-next');assert.equal(st,409);
- assert.deepEqual(await m.req('link',{method:'GET',web:'web-b'}),[200,{bound:false}]);
+ const [ok]=await m.pair('web-a','code-abc-next');assert.equal(ok,200);
+ m.valid.set('another-code','openid-fake-abc');
+ const [st]=await m.pair('web-b','another-code');assert.equal(st,409);
+ assert.deepEqual(await m.req('link',{method:'GET',web:'web-b'}),[200,{bound:false,bindingEnabled:true}]);
 });
 test('real-time user permission checks, unlink, and 30-minute bearer expiry',async()=>{
  const m=setup(),a=(await m.pair())[1],b=(await m.pair('web-b','code-xyz-first'))[1];

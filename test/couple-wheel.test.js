@@ -147,7 +147,7 @@ test('real loopback policy: auth-only reads, admin-only edits, missing and non-a
     assert.match(path.relative(parent,fs.realpathSync(target)),/^couple-wheel-test-[\w-]+$/);
     fs.rmSync(target,{recursive:true,force:true});
   });
-  copyTestServerSources(target);
+  copyTestServerSources(target,['wheel-member', 'wheel-admin']);
   fs.appendFileSync(path.join(target,'database.js'),'\nmodule.exports.closeFixture=()=>{module.exports.heroMessages.close();db.close();};\n');
   fs.appendFileSync(path.join(target,'server.js'),'\nmodule.exports={server,seed:(sid,userId)=>sessions.set(sid,{userId,expires:Date.now()+60000})};\n');
   const pub=path.join(target,'public');
@@ -160,16 +160,14 @@ test('real loopback policy: auth-only reads, admin-only edits, missing and non-a
   fs.writeFileSync(path.join(pub,'couple-wheel-art','dream.webp'),'not a WebP');
   process.env.COUPLE_PORT='0';
   store=require(path.join(target,'database.js'));
-  for(const [id,role] of [['wheel-member','user'],['wheel-admin','admin']])store.addUser({id,username:id,
-    displayName:'合成转盘测试',role,active:true,salt:'unused-test-only',hash:'unused-test-only'});
   app=require(path.join(target,'server.js'));
   if(!app.server.listening)await once(app.server,'listening');
   app.seed('fixture-wheel-member','wheel-member');app.seed('fixture-wheel-admin','wheel-admin');
   const origin='http://127.0.0.1:'+app.server.address().port;
   const ordinary='/api/couple-wheel',admin='/api/admin/couple-wheel';
   const get=(route,role)=>fetch(origin+route,{headers:role?{cookie:'couple_session=fixture-wheel-'+role}:{}});
-  const post=(route,role,body,extra={})=>fetch(origin+route,{method:'POST',headers:{'content-type':'application/json',
-    origin,...(role?{cookie:'couple_session=fixture-wheel-'+role}:{}),...extra},body:JSON.stringify(body)});
+  const post=async(route,role,body,extra={})=>fetch(origin+route,{method:'POST',headers:{'content-type':'application/json',
+    origin,...await copyTestServerSources.headers(origin,role&&'fixture-wheel-'+role),...(role?{cookie:'couple_session=fixture-wheel-'+role}:{}),...extra},body:JSON.stringify(body)});
   const rename={action:'renameTheme',themeId:'neon',version:0,name:'当前已发布的合成标题'};
   assert.equal((await get(ordinary)).status,401);
   assert.equal((await get(admin)).status,401);

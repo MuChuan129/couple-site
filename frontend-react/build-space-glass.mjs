@@ -22,6 +22,20 @@ const pristineComponents={
     if(id==='\0disabled-gather')return 'export const canGather=()=>false,GATHER={in:0};export function gatherPage(){throw Error("Page capture is disabled")}';
   },
 };
+// A native dialog paints above the document. Two buttons with overlapping
+// screen coordinates can only share a glass edge on the same personal surface.
+// Keep the vendor source, shader and same-layer cohesion calculation unchanged.
+const personalDialogBoundary={
+  name:'personal-dialog-glass-boundary',
+  enforce:'pre',
+  transform(code,id){
+    if(!id.replaceAll('\\','/').endsWith('/src/vendor/liquid-glass/engine.ts'))return;
+    const join='if (k > 0.05) found.push({ b, gap, k, join:';
+    if(code.split(join).length!==2)throw Error('Glass button neighbour selection changed');
+    return {code:code.replace(join,
+      "if (k > 0.05 && a.host.closest('#privatePersonalSpace dialog') === b.host.closest('#privatePersonalSpace dialog')) found.push({ b, gap, k, join:"),map:null};
+  },
+};
 const restrictNavLens={
   name:'nav-lens-public-track-only',
   enforce:'pre',
@@ -167,7 +181,7 @@ const restrictLoginAction={
 };
 await build({
   root:locate('./'),configFile:false,publicDir:false,envDir:false,
-  plugins:[controlStyles(),pristineComponents,asyncAlbumWebGL,restrictClearMaterial,restrictNavLens,restrictLoginAction,restrictTimelineGlass,markAlbumSelect],
+  plugins:[controlStyles(),pristineComponents,asyncAlbumWebGL,personalDialogBoundary,restrictClearMaterial,restrictNavLens,restrictLoginAction,restrictTimelineGlass,markAlbumSelect],
   define:{'process.env.NODE_ENV':JSON.stringify('production')},
   esbuild:{jsx:'automatic',legalComments:'eof'},
   build:{

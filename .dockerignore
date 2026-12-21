@@ -6,6 +6,11 @@
 !package.json
 !package-lock.json
 !server.js
+!space-content.js
+!couple-routes.js
+!game-routes.js
+!space-membership.js
+!diary-calendar.js
 !web-registration-fields.js
 !database.js
 !account-ids.js

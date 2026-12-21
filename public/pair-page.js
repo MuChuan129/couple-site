@@ -3,7 +3,7 @@
 (() => {
  'use strict';
  const baseFetch=window.fetch.bind(window);
- let context=null,relationship=null,kind=null,role=null,legacy=false,inert=false,pending=null,paused=false;
+ let context=null,relationship=null,kind=null,role=null,fullHomePage=false,inert=false,pending=null,paused=false;
  const ended=()=>new Error('此页的账号或配对已变化，请重新打开。');
  function stop(){
   if(inert)return;inert=true;
@@ -16,10 +16,10 @@
  }
  function bind(me){
   if(inert||!/^[A-Za-z0-9_-]{43}$/.test(me?.pageContext||'')||!me?.pairAccess){stop();throw ended();}
-  const next=me.pairAccess,oldPair=next.kind==='legacy'&&next.paired===true;
+  const next=me.pairAccess,fullHome=(next.kind==='legacy'||(me.coupleHome===true&&location.search==='?couple=1'))&&next.paired===true;
   if(context && (context!==me.pageContext||role!==me.role||kind!==next.kind||relationship!==(next.pairId??null))){stop();throw ended();}
-  context=me.pageContext;kind=next.kind;role=me.role;legacy=oldPair;relationship=next.pairId??null;
-  if((legacy||kind==='shared')&&!(typeof relationship==='string'&&relationship)){stop();throw ended();}
+  context=me.pageContext;kind=next.kind;role=me.role;fullHomePage=fullHome;relationship=next.pairId??null;
+  if((fullHomePage||kind==='shared')&&!(typeof relationship==='string'&&relationship)){stop();throw ended();}
  }
  function pausePage(){if(context&&!inert){paused=true;document.body.style.visibility='hidden';document.body.inert=true;}}
  function confirmPage(mask=false){
@@ -43,7 +43,7 @@
    const headers=new Headers(raw.headers??(input instanceof Request?input.headers:undefined));
    if(headers.has('X-Couple-Personal-Page')&&headers.get('X-Couple-Personal-Page')!==expected){stop();throw ended();}
    headers.set('X-Couple-Personal-Page',expected);
-   if(legacy&&!url.pathname.startsWith('/api/admin/')&&!url.pathname.startsWith('/api/profile')&&!['/api/logout','/api/me'].includes(url.pathname))headers.set('X-Pair-Id',relationship);
+   if(fullHomePage&&!url.pathname.startsWith('/api/admin/')&&!url.pathname.startsWith('/api/profile')&&!['/api/logout','/api/me'].includes(url.pathname))headers.set('X-Pair-Id',relationship);
    init={...raw,headers,cache:'no-store',mode:'same-origin',redirect:'error'};
   }
   const r=await baseFetch(input,init);
@@ -52,9 +52,9 @@
    if(r.status===401){stop();throw ended();}
    if(r.status===403||r.status===409){
     const data=await r.clone().json().catch(()=>null);
-    if(['personal-page-changed','couple-context-changed'].includes(data?.code)||legacy&&['pair-required','pair-changed','pair-scope-changed','couple-pair-required','couple-pair-changed','couple-scope-required'].includes(data?.code)){stop();throw ended();}
+    if(['personal-page-changed','couple-context-changed'].includes(data?.code)||fullHomePage&&['pair-required','pair-changed','pair-scope-changed','couple-pair-required','couple-pair-changed','couple-scope-required'].includes(data?.code)){stop();throw ended();}
    }
-   if(legacy&&r.ok&&url.pathname.startsWith('/api/together')&&(init?.method||'').toUpperCase()==='POST'){
+   if(fullHomePage&&r.ok&&url.pathname.startsWith('/api/together')&&(init?.method||'').toUpperCase()==='POST'){
     const data=await r.clone().json().catch(()=>null);
     if(data?.pairChanged===true){stop();throw ended();}
    }
@@ -63,7 +63,7 @@
  };
  // Only a successful pair-management response from an explicitly clicked action may
  // acknowledge a new scope in place; never adopt a new scope during background checks.
- function acceptedPair(p){if(!inert&&context&&!legacy&&['locked','shared'].includes(p?.kind)){kind=p.kind;relationship=p.pairId??null;}}
+ function acceptedPair(p){if(!inert&&context&&!fullHomePage&&['locked','shared'].includes(p?.kind)){kind=p.kind;relationship=p.pairId??null;}}
  Object.defineProperty(window,'CouplePairPage',{value:Object.freeze({bind,stop,acceptedPair})});
  try{const channel=new BroadcastChannel('couple-account-session');channel.onmessage=()=>confirmPage(true);}catch{}
  document.addEventListener('visibilitychange',()=>{if(document.hidden)pausePage();else confirmPage(true);});window.addEventListener('focus',()=>confirmPage(true));

@@ -2,10 +2,37 @@
 const {validDuration}=require('./match-three');
 
 // Timed scores are separate; match_three_scores (legacy step mode) is never touched.
-module.exports=function createMatchThreeLeaderboard(db) {
+module.exports=function createMatchThreeLeaderboard(db,space=null) {
   let statements;
   function prepare(){
     if(statements)return statements;
+    if(space!==null){
+      db.exec(`CREATE TABLE IF NOT EXISTS space_match_scores(
+        space TEXT NOT NULL,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        duration INTEGER NOT NULL,score INTEGER NOT NULL,achieved_at INTEGER NOT NULL,
+        PRIMARY KEY(space,user_id,duration));
+        CREATE TABLE IF NOT EXISTS space_match_runs(
+        space TEXT NOT NULL,user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        ends_at INTEGER NOT NULL,settled INTEGER NOT NULL,state TEXT NOT NULL,
+        PRIMARY KEY(space,user_id));`);
+      function scoped(sql){
+        const stmt=db.prepare(sql);
+        return {get:(...args)=>stmt.get(space,...args),all:(...args)=>stmt.all(space,...args),run:(...args)=>stmt.run(space,...args)};
+      }
+      return statements={
+        score:scoped(`INSERT INTO space_match_scores VALUES(?,?,?,?,?)
+          ON CONFLICT(space,user_id,duration) DO UPDATE SET score=excluded.score,achieved_at=excluded.achieved_at
+          WHERE excluded.score>space_match_scores.score`),
+        rank:scoped(`SELECT u.display_name AS displayName,s.score,s.duration,s.achieved_at AS time
+          FROM space_match_scores s JOIN users u ON u.id=s.user_id WHERE s.space=? AND s.duration=? AND u.active=1
+          ORDER BY s.score DESC,s.achieved_at,s.user_id LIMIT 30`),
+        load:scoped('SELECT state FROM space_match_runs WHERE space=? AND user_id=?'),
+        save:scoped(`INSERT INTO space_match_runs VALUES(?,?,?,0,?)
+          ON CONFLICT(space,user_id) DO UPDATE SET ends_at=excluded.ends_at,settled=0,state=excluded.state`),
+        finish:db.prepare('UPDATE space_match_runs SET settled=1,state=? WHERE user_id=? AND settled=0 AND space=?'),
+        due:scoped('SELECT user_id,state FROM space_match_runs WHERE space=? AND settled=0 AND ends_at<=? ORDER BY ends_at')
+      };
+    }
     db.exec(`
       CREATE TABLE IF NOT EXISTS match_three_timed_scores (
         user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -44,7 +71,7 @@ module.exports=function createMatchThreeLeaderboard(db) {
     const q=prepare(), finished={...run,status:'finished'};
     db.exec('BEGIN IMMEDIATE');
     try{
-      if(q.finish.run(JSON.stringify(finished),user).changes && run.score>0)q.score.run(user,run.duration,run.score,run.endsAt);
+      if(q.finish.run(JSON.stringify(finished),user,...(space===null?[]:[space])).changes && run.score>0)q.score.run(user,run.duration,run.score,run.endsAt);
       db.exec('COMMIT');
     }catch(error){db.exec('ROLLBACK');throw error;}
     return finished;

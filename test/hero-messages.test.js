@@ -2,14 +2,14 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { DatabaseSync } = require('node:sqlite');
-const createTogether = require('../together');
+const createTogether = require('../tools/test-together.cjs');
 const createHeroMessages = require('../hero-messages');
 
 const LIFE = 2 * 60 * 60 * 1000;
 function fixture(t) {
   const db = new DatabaseSync(':memory:');
   db.exec(`PRAGMA foreign_keys=ON;
-    CREATE TABLE users(id TEXT PRIMARY KEY, username TEXT, display_name TEXT, active INTEGER, gender TEXT);
+    CREATE TABLE users(id TEXT PRIMARY KEY, username TEXT, display_name TEXT, active INTEGER, gender TEXT,mini_account_only INTEGER GENERATED ALWAYS AS (0) VIRTUAL);
     INSERT INTO users VALUES ('a','alice','A',1,'female'),('b','bob','B',1,'male'),('c','carol','C',1,'female'),('d','dylan','D',1,'male');`);
   const transaction = callback => {
     db.exec('BEGIN IMMEDIATE');

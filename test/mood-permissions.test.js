@@ -10,7 +10,7 @@ const path=require('node:path');
 const {once}=require('node:events');
 const {DatabaseSync}=require('node:sqlite');
 const test=require('node:test');
-const createTogether=require('../together');
+const createTogether=require('../tools/test-together.cjs');
 
 const DAY=86_400_000;
 const START=Date.UTC(2025,3,5,10,0,0);
@@ -32,7 +32,7 @@ function fixture(t,{legacy=false}={}) {
   const db=new DatabaseSync(':memory:');
   t.after(()=>db.close());
   db.exec(`PRAGMA foreign_keys=ON;
-    CREATE TABLE users(id TEXT PRIMARY KEY, username TEXT, display_name TEXT, active INTEGER, gender TEXT);
+    CREATE TABLE users(id TEXT PRIMARY KEY, username TEXT, display_name TEXT, active INTEGER, gender TEXT,mini_account_only INTEGER GENERATED ALWAYS AS (0) VIRTUAL);
     INSERT INTO users VALUES ('a','alice','A',1,'female'),('b','bob','B',1,'male'),
       ('c','carol','C',1,'female'),('d','dylan','D',1,'male');`);
   if(legacy) db.exec(`
@@ -53,7 +53,7 @@ function fixture(t,{legacy=false}={}) {
   const share=(actor,on,patch={})=>act(actor,'moodShare',{on,...shareVersion(read(actor).mood),...patch});
   const connect=(a,b)=>{
     act(a,'invite',{publicId:read(b).me.publicId});
-    act(b,'accept',{username:read(a).me.username});
+    act(b,'accept',{publicId:read(a).me.publicId});
     return read(a).pair;
   };
   const count=table=>{
@@ -66,11 +66,14 @@ function fixture(t,{legacy=false}={}) {
 function shareVersion(mood){return {revision:mood.revision};}
 
 test('心情预设与自定义只保存一条；未配对不可分享；没有在线或其他记录副作用',t=>{
-  const {read,act,share,count,advance,clock}=fixture(t);
+  const {read,act,share,count,advance,clock,connect}=fixture(t);
+  assert.equal(read('a').mood,undefined);
+  assert.throws(()=>act('a','moodShare',{on:true}),status(403));
+  connect('a','b');
   assertOwn(read('a'),null,false,null);
   assert.equal(read('a').partnerMood,null);
   assert.equal(read('a').moodNow,START);
-  assert.throws(()=>share('a',true),status(409));
+  assert.throws(()=>act('a','moodShare',{on:true,pair:'stale'}),status(409));
   for(const value of ['unknown',' 开心 ',{},42,'',undefined,'HAPPY']) {
     assert.throws(()=>act('a','mood',{value}),status(400));
   }
@@ -93,8 +96,8 @@ test('心情预设与自定义只保存一条；未配对不可分享；没有�
   assertOwn(read('a'),'custom',false,clock()+DAY,long);
   assert.equal(read('b').partnerMood,null);
   assert.equal(count('current_moods'),1);
-  assert.throws(()=>share('a',true),status(409));
-  for(const table of ['period_log','places','visits','pair_requests','pair_consent','pairs'])assert.equal(count(table),0,table);
+  assert.throws(()=>act('a','moodShare',{on:true,pair:'stale'}),status(409));
+  for(const table of ['period_log','places','visits','pair_requests','pair_consent'])assert.equal(count(table),0,table);
   act('a','mood',{value:null});
   assertOwn(read('a'),null,false,null);
   assert.equal(count('current_moods'),0);
@@ -176,24 +179,24 @@ test('换心情撤回旧同意；换人和伪造身份不能继承或改写授�
   assert.equal(count('current_moods'),2);
 
   act('a','unlink');
-  assert.equal(read('b').partnerMood,null);
-  assertOwn(read('a'),'calm',false,START+DAY+10);
-  assertOwn(read('b'),'down',false,START+DAY);
+  assert.equal(read('b').partnerMood,undefined);
+  assert.equal(read('a').mood,undefined);
+  assert.equal(read('b').mood,undefined);
   const current=connect('a','d');
   assert.notEqual(current,old);
   assert.equal(read('d').partnerMood,null);
   assert.throws(()=>share('a',true,{pair:old}),status(409));
-  assert.throws(()=>act('b','mood',{value:'tired',pair:current,...fakeActor}),status(409));
-  assert.throws(()=>share('b',true,{pair:current,...fakeActor}),status(409));
+  assert.throws(()=>act('b','mood',{value:'tired',pair:current,...fakeActor}),status(403));
+  assert.throws(()=>act('b','moodShare',{on:true,pair:current,...fakeActor}),status(403));
   assertOwn(read('a'),'calm',false,START+DAY+10);
   act('d','mood',{value:'miss',...fakeActor});
   share('d',true,fakeActor);
   assertPeer(read('a'),'miss',START+DAY+10);
   assert.equal(read('d').partnerMood,null);
-  assert.equal(read('b').partnerMood,null);
+  assert.equal(read('b').partnerMood,undefined);
   share('a',true);
   assertPeer(read('d'),'calm',START+DAY+10);
-  assert.equal(read('b').partnerMood,null);
+  assert.equal(read('b').partnerMood,undefined);
 });
 
 test('无时间的旧数据和已过期授权都不能被恢复、重签或曝光',t=>{
@@ -239,7 +242,7 @@ test('真实 HTTP 登录身份、停用/恢复及旧配对自声明保持心情�
     async function req(actor,url,body,method) {
       const key=cookies.get(actor), response=await fetch(origin+url,{
         method:method || (body ? 'POST' : 'GET'),
-        headers:{...(key?{cookie:'couple_session='+key}:{}),...(body?{'content-type':'application/json'}:{})},
+        headers:{origin,...await copyTestServerSources.headers(origin,key),...(key?{cookie:'couple_session='+key}:{}),...(body?{'content-type':'application/json'}:{})},
         body:body ? JSON.stringify(body) : undefined
       });
       return {status:response.status,json:await response.json()};
@@ -254,10 +257,9 @@ test('真实 HTTP 登录身份、停用/恢复及旧配对自声明保持心情�
     assert.equal((await mood()).status,401);
     assert.equal((await declare('alice','female')).status,200);
     assert.equal((await declare('bob','male')).status,200);
-    assert.equal((await act('alice','invite',null,{publicId:(await mood('bob')).json.me.publicId})).status,200);
-    const accept=await act('bob','accept',null,{username:'alice'});
+    const accept=await copyTestServerSources.pair(req,'alice','bob');
     assert.equal(accept.status,200);
-    const pair=accept.json.pair;
+    const pair=accept.json.pairId;
     assert.equal((await act('alice','mood',pair,{value:'down'})).status,200);
     assert.equal((await act('bob','mood',pair,{value:'rest',id:'alice',owner:'alice',userId:'alice'})).status,200);
     assert.deepEqual(await ownSummary('alice'),{value:'down',sharing:false});
@@ -272,11 +274,11 @@ test('真实 HTTP 登录身份、停用/恢复及旧配对自声明保持心情�
       const data=await req(actor,url);
       assert.doesNotMatch(JSON.stringify(data.json),/"(?:mood|partnerMood|shared_pair|down|rest)"/);
     }
-    assert.equal((await mood('adminfixture')).json.partnerMood,null);
+    assert.equal((await mood('adminfixture')).status,403);
 
     store.updateUser('bob',{active:false});
     assert.equal((await mood('bob')).status,401);
-    assert.equal((await mood('alice')).json.partnerMood,null);
+    assert.equal((await mood('alice')).status,403);
     store.updateUser('bob',{active:true});
     app.seedFixtureSession('restored-bob','bob');
     cookies.set('bob','restored-bob');
@@ -288,8 +290,8 @@ test('真实 HTTP 登录身份、停用/恢复及旧配对自声明保持心情�
     assert.equal((await share('alice',true,pair)).status,200);
     assert.equal((await partner('bob')).value,'down');
     store.markLegacyGender('bob',null);
-    assert.equal((await mood('alice')).json.pairEligibility,'needs_gender');
-    assert.equal((await mood('bob')).json.partnerMood,null);
+    assert.equal((await mood('alice')).status,403);
+    assert.equal((await mood('bob')).status,403);
     assert.equal((await declare('bob','male')).status,200);
     assert.equal((await mood('bob')).json.pair,pair);
     assert.equal((await mood('bob')).json.partnerMood,null);

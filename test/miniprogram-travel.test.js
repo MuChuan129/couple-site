@@ -6,7 +6,7 @@ function fixture(t,enabled=true,writes=false){
  const db=new DatabaseSync(':memory:');t.after(()=>db.close());
  db.exec("PRAGMA foreign_keys=ON;CREATE TABLE users(id TEXT PRIMARY KEY,username TEXT,display_name TEXT,gender TEXT,active INTEGER);CREATE TABLE public_account_ids(owner TEXT PRIMARY KEY,code INTEGER,retired INTEGER); CREATE TABLE anniversaries(id TEXT,title TEXT,date TEXT,note TEXT,sort_order INTEGER); CREATE TABLE pairs(id TEXT PRIMARY KEY,a TEXT REFERENCES users(id),b TEXT REFERENCES users(id)); INSERT INTO users VALUES('a','lyz','合成女方','female',1),('b','sqq','合成男方','male',1),('x','out','非家庭身份','male',1); INSERT INTO public_account_ids VALUES('a',521,0),('b',520,0),('x',800,0)");
  const tx=fn=>{db.exec('BEGIN IMMEDIATE');try{fn();db.exec('COMMIT');}catch(e){db.exec('ROLLBACK');throw e;}};
- const service=createTravel(db,tx),config=readConfig({...env,...(enabled?{COUPLE_MINI_TRAVEL:'enabled'}:{}),...(writes?{COUPLE_MINI_TRAVEL_NOTE_WRITES:'enabled'}:{})});
+ const service=createTravel(db,tx),config=readConfig({...env,COUPLE_MINI_BINDING:'enabled',...(enabled?{COUPLE_MINI_TRAVEL:'enabled'}:{}),...(writes?{COUPLE_MINI_TRAVEL_NOTE_WRITES:'enabled'}:{})});
  const pair=(id='current',a='a',b='b')=>db.prepare('INSERT INTO pairs VALUES(?,?,?)').run(id,a,b);
  const write=(id,action,args={})=>service.mutate(id,{pair:service.read(id).pair,expectedUserId:id,action,...args});
  function change(owner,tripId,action,args){
@@ -20,12 +20,19 @@ function fixture(t,enabled=true,writes=false){
   return id;
  }
  let reads=0;
- const fakeApi=createApi({config,openStore:()=>createStore(db),travelChecklist:{...service,readNative(...args){reads++;return service.readNative(...args);}},
+ const fakeApi=createApi({config,getPairAccess:id=>{
+   const row=db.prepare("SELECT id FROM pairs WHERE (a=? OR b=?) AND a IN ('a','b') AND b IN ('a','b')").get(id,id);
+   return row?{kind:'legacy',paired:true,pairId:row.id}:null;
+  },openStore:()=>createStore(db),travelChecklist:{...service,readNative(...args){reads++;return service.readNative(...args);}},
   exchange:async code=>({openid:'synthetic-'+code}),webSession:userId=>userId?{sid:'fixture-browser',userId}:null,webSessionStillValid:()=>true});
- const call=(path,{method='GET',token,web,data={},body}={})=>fakeApi({path,method,headers:{host:config.host,origin:config.origin,'content-type':'application/json',...(token?{authorization:'Bearer '+token}:{})},body:body||(()=>Promise.resolve(data)),request:web});
+ const call=(path,{method='GET',token,web,data={},body}={})=>fakeApi({path,method,headers:{'x-pair-id':db.prepare('SELECT id FROM pairs').get()?.id,host:config.host,origin:config.origin,'content-type':'application/json',...(token?{authorization:'Bearer '+token}:{})},body:body||(()=>Promise.resolve(data)),request:web});
  async function bind(id){
   const [s,y]=await call('web-bind',{method:'POST',web:id});assert.equal(s,201);
-  const [v,r]=await call('login',{method:'POST',data:{code:'synthetic-code-'+id,ticket:y.ticket}});assert.equal(v,200);return r.token;
+  const code='synthetic-code-'+id,ticket=y.ticket;
+  const [pending,candidate]=await call('login',{method:'POST',data:{code,ticket}});
+  assert.equal(pending,202);
+  assert.equal((await call('web-confirm-bind',{method:'POST',web:id,data:{ticket,proof:candidate.confirmationCode}}))[0],200);
+  const [v,r]=await call('login',{method:'POST',data:{code}});assert.equal(v,200);return r.token;
  }
  return {db,service,pair,newTrip,change,call,bind,reads:()=>reads,sheet:token=>call('travel-checklist',{token})};
 }
@@ -71,14 +78,14 @@ test('old pair read revokes immediately, re-pair never restores, and no broader 
  f.change('a',id,'setShared',{shared:true});
  assert.equal((await f.sheet(b))[1].trips[0].name,'旧合成清单');
  f.db.exec("DELETE FROM pairs WHERE id='current'");
- assert.deepEqual(await f.sheet(b),[200,{paired:false,trips:[]}]);
+ assert.equal((await f.sheet(b))[0],403);
  f.pair('next');
  assert.deepEqual(await f.sheet(b),[200,{paired:true,trips:[]}]);
  f.db.exec("DELETE FROM pairs WHERE id='next'");f.pair('outside','a','x');
  const x=f.newTrip('x','网页外部范围','不进入小程序');
  f.change('x',x,'setShared',{shared:true});
  assert.equal(f.service.read('a').trips[0].name,'网页外部范围');
- assert.deepEqual(await f.sheet(a),[200,{paired:false,trips:[]}]);
+ assert.equal((await f.sheet(a))[0],403);
  assert.equal((await f.call('web-bind',{method:'POST',web:'x'}))[0],403);
  assert.equal(f.db.prepare('SELECT count(*) AS n FROM travel_checklist_trips').get().n,2);
 });
@@ -147,7 +154,7 @@ test('pending native save rechecks revoked sharing, current pair, logout, and st
  data=shape(await sheet(f,a,id),0,'等待期间换关系');
  pending=sendNote(f,a,data,delayed);
  f.db.exec("DELETE FROM pairs WHERE id='current'");f.pair('different');
- finish();assert.equal((await pending)[1].code,'mini-travel-missing');
+ finish();assert.equal((await pending)[1].code,'mini-session-required');
  assert.deepEqual(await f.sheet(a),[200,{paired:true,trips:[]}]);
 });
 

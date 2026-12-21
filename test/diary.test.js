@@ -36,7 +36,7 @@ test('UTC+08 cutoff changes precisely at local midnight; locked entry and calend
   const {d,legacy,advance}=fixture(t);
   for(const date of ['2026-12-13','2026-12-14','2026-12-15','2026-12-16','2026-12-17']){
     const {entry}=legacy('a',{date,text:'sole private body '+date,stickers:[{key:'heart',offset:3}]});
-    const current=d.entry('a',date,'own').entry, unlocked=date<='2026-12-14';
+    const current=d.entry('a',date,'own').entry, unlocked=date<='2026-12-13';
     assert.equal(current.editable,date.endsWith('17'));assert.equal(current.shared,true);assert.equal(current.interactionsOpen,unlocked);
     if(unlocked)assert.equal(d.entry('b',date,'partner').entry.text,'sole private body '+date);
     else{
@@ -46,23 +46,23 @@ test('UTC+08 cutoff changes precisely at local midnight; locked entry and calend
     }
   }
   const c=d.calendar('b',null);
-  assert.equal(c.today,'2026-12-17');assert.equal(c.unlocksThrough,'2026-12-14');
+  assert.equal(c.today,'2026-12-17');assert.equal(c.unlocksThrough,'2026-12-13');
   assert.equal(c.ownGender,'male');assert.equal(c.partnerGender,'female');
+  assert.deepEqual(c.days.find(x=>x.date==='2026-12-13'),
+    {date:'2026-12-13',ownWritten:false,partnerWritten:true,partnerUnlocked:true});
   assert.deepEqual(c.days.find(x=>x.date==='2026-12-14'),
-    {date:'2026-12-14',ownWritten:false,partnerWritten:true,partnerUnlocked:true});
-  assert.deepEqual(c.days.find(x=>x.date==='2026-12-15'),
-    {date:'2026-12-15',ownWritten:false,partnerWritten:true,partnerUnlocked:false});
-  const first=d.entry('b','2026-12-14','partner').entry;
+    {date:'2026-12-14',ownWritten:false,partnerWritten:true,partnerUnlocked:false});
+  const first=d.entry('b','2026-12-13','partner').entry;
   const posted=d.addNote('b','comment',{entryId:first.id,text:'exact cutoff'}).entry.comments[0];
   assert.equal(d.react('a',{commentId:posted.id,key:'heart'}).entry.comments[0].myReaction,'heart');
   assert.equal(c.days.length,31);
   assert.equal(d.calendar('b','2024-02').days.length,29);
   assert.doesNotMatch(JSON.stringify(c),/sole private|heart|pair-v1/);
   advance(1);
-  assert.equal(d.calendar('b',null).unlocksThrough,'2026-12-15');
-  const newlyOpen=d.entry('b','2026-12-15','partner').entry;
-  assert.equal(newlyOpen.text,'sole private body 2026-12-15');
-  assert.deepEqual(d.entry('b','2026-12-16','partner'),exactLocked);
+  assert.equal(d.calendar('b',null).unlocksThrough,'2026-12-14');
+  const newlyOpen=d.entry('b','2026-12-14','partner').entry;
+  assert.equal(newlyOpen.text,'sole private body 2026-12-14');
+  assert.deepEqual(d.entry('b','2026-12-15','partner'),exactLocked);
   const newComment=d.addNote('b','comment',{entryId:newlyOpen.id,text:'opens at local midnight'}).entry.comments[0];
   assert.equal(d.react('a',{commentId:newComment.id,key:'laugh'}).entry.comments[0].myReaction,'laugh');
   assert.throws(()=>d.entry('a','2026-02-29','own'),{status:400});
@@ -201,6 +201,10 @@ test('real HTTP handler persists diary in isolated SQLite and enforces auth and 
   if(!app.server.listening)await once(app.server,'listening');
   const origin='http://127.0.0.1:'+app.server.address().port;
   async function req(url,{method='GET',body,user,headers={}}={}){
+    if(user){
+      const me=await (await fetch(origin+'/api/me',{headers:{cookie:'couple_session='+user}})).json();
+      headers={'x-couple-personal-page':me.pageContext,'x-pair-id':me.pairAccess.pairId,...headers};
+    }
     const res=await fetch(origin+'/api/diary/'+url,{method,headers:{
       ...user?{cookie:'couple_session='+user}:{},...body?{'content-type':'application/json'}:{},...headers},
       body:body?JSON.stringify(body):undefined});

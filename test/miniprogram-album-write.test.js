@@ -12,18 +12,21 @@ function fixture(t,writable=true){
     const p=path.join(temp,name);assert.equal(path.dirname(p),temp);fs.unlinkSync(p);
   }fs.rmdirSync(temp);});
  db.exec("PRAGMA foreign_keys=ON;CREATE TABLE users(id TEXT PRIMARY KEY,username TEXT,display_name TEXT,active INTEGER);CREATE TABLE public_account_ids(owner TEXT,code INTEGER,retired INTEGER);CREATE TABLE anniversaries(id TEXT,title TEXT,date TEXT,note TEXT,sort_order INTEGER);CREATE TABLE photos(id TEXT PRIMARY KEY,name TEXT,mime TEXT,created_at TEXT,sort_order INTEGER);INSERT INTO users VALUES('fixture-a','lyz','合成甲',1),('fixture-b','sqq','合成乙',1),('fixture-other','lyz','同名合成账号',1);INSERT INTO public_account_ids VALUES('fixture-a',521,0),('fixture-b',520,0),('fixture-other',311,0)");
- const connect=createStore(db),config=readConfig({...env,...(writable?{COUPLE_MINI_ALBUM_WRITES:'enabled'}:{})});
+ const connect=createStore(db),config=readConfig({...env,COUPLE_MINI_BINDING:'enabled',...(writable?{COUPLE_MINI_ALBUM_WRITES:'enabled'}:{})});
  const mime=buf=>buf.subarray(0,8).equals(PNG.subarray(0,8))?'image/png':null;
  let counter=0,failDb=false;
  const insert=db.prepare('INSERT INTO photos(id,name,mime,created_at,sort_order) VALUES(?,?,?,?,?)');
  const writePhoto=createWriter(temp,mime,({id,name,mime,createdAt})=>{if(failDb)throw Error('synthetic commit failure');insert.run(id,name,mime,createdAt,-(++counter));});
  const rename=db.prepare('UPDATE photos SET name=? WHERE id=? RETURNING id,name,mime,created_at AS createdAt');
- const query=createApi({config,openStore:()=>connect,webSession:id=>id?{sid:'synthetic-browser',userId:id}:null,webSessionStillValid:()=>true,
+ const query=createApi({config,getPairAccess:id=>['fixture-a','fixture-b'].includes(id)?{kind:'legacy',paired:true,pairId:'album-test'}:null,openStore:()=>connect,webSession:id=>id?{sid:'synthetic-browser',userId:id}:null,webSessionStillValid:()=>true,
    exchange:async c=>({openid:'openid-for-'+c}),writePhoto,renamePhoto:(id,name)=>rename.get(name,id)});
- const call=(route,{data,token,method='POST',web,bytes,header={}}={})=>query({path:route,method,headers:{host:config.host,origin:config.origin,'content-type':'application/json',...(token?{authorization:'Bearer '+token}:{}),...header},request:web,body:async()=>data??{},bytes});
+ const call=(route,{data,token,method='POST',web,bytes,header={}}={})=>query({path:route,method,headers:{'x-pair-id':'album-test',host:config.host,origin:config.origin,'content-type':'application/json',...(token?{authorization:'Bearer '+token}:{}),...header},request:web,body:async()=>data??{},bytes});
  async function bind(id,code){
    const [s,x]=await call('web-bind',{web:id});assert.equal(s,201);
-   const [r,v]=await call('login',{data:{code,ticket:x.ticket}});assert.equal(r,200);return v.token;
+   const [pending,candidate]=await call('login',{data:{code,ticket:x.ticket}});
+   assert.equal(pending,202);
+   assert.equal((await call('web-confirm-bind',{web:id,data:{ticket:x.ticket,proof:candidate.confirmationCode}}))[0],200);
+   const [r,v]=await call('login',{data:{code}});assert.equal(r,200);return v.token;
  }
  const upload=(token,{bytes=async()=>PNG,header={},data}={})=>call('album/upload',{token,header:{'content-type':'image/png',...header},bytes,data});
  return {db,temp,call,bind,upload,forceWriteError(){failDb=true;}};

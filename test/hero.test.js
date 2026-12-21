@@ -20,7 +20,7 @@ test('private hero, settings and password boundary through isolated loopback', a
     const oldDb = new DatabaseSync(path.join(work,'data','site.db'));
     oldDb.exec("CREATE TABLE site_settings (id INTEGER PRIMARY KEY, title TEXT NOT NULL, welcome TEXT NOT NULL, subtitle TEXT NOT NULL, logo_ext TEXT, background_ext TEXT, background_type TEXT); INSERT INTO site_settings (id,title,welcome,subtitle) VALUES (1,'fixture-title','fixture-welcome','fixture-subtitle');");
     oldDb.close();
-    copyTestServerSources(work);
+    copyTestServerSources(work,['fixtureadmin', 'fixturemember']);
     // Test-only fixture wiring in the isolated copy. Actual login and CAPTCHA are not used.
     fs.appendFileSync(path.join(work,'database.js'),'\nmodule.exports.closeFixture = () => { module.exports.heroMessages.close(); db.close(); };\n');
     fs.appendFileSync(path.join(work,'server.js'),'\nmodule.exports = {server, seedFixtureSession: (key,userId) => sessions.set(key,{userId,expires:Date.now()+60000})};\n');
@@ -28,13 +28,13 @@ test('private hero, settings and password boundary through isolated loopback', a
     fixture=require(path.join(work,'server.js'));
     store=require(path.join(work,'database.js'));
     for (const [id,role] of [['fixtureadmin','admin'],['fixturemember','user']]) {
-      store.addUser({id,username:id,role,displayName:id,active:true,salt:'synthetic',hash:'unused'});
+      if(!store.getUserById(id))store.addUser({id,username:id,role,displayName:id,active:true,salt:'synthetic',hash:'unused'});
       fixture.seedFixtureSession(id,id);
     }
     if (!fixture.server.listening) await once(fixture.server,'listening');
     const origin='http://127.0.0.1:'+fixture.server.address().port;
-    const request = (url, opts={})=>fetch(origin+url,{
-      method: opts.method, headers: {
+    const request = async (url, opts={})=>fetch(origin+url,{
+      method: opts.method, headers: {...await copyTestServerSources.headers(origin,opts.key),
         ...(opts.key ? {cookie:'couple_session='+opts.key} : {}),
         ...(opts.body ? {'content-type':'application/json'} : {})
       }, body:opts.body ? JSON.stringify(opts.body) : undefined

@@ -18,11 +18,11 @@ async function setup(t,{read=true,write=false}={}){
  initial.close();
  fs.appendFileSync(path.join(root,'database.js'),'\nmodule.exports.fixtureDb=db;module.exports.closeFixture=()=>{module.exports.heroMessages.close();db.close();};\n');
  store=require(path.join(root,'database.js'));
- const env={COUPLE_PUBLIC_ORIGIN:'https://family.invalid',COUPLE_MINI_SCOPE:'existing-two-only',COUPLE_MINI_APP_ID:'wx'+'a'.repeat(16),COUPLE_MINI_APP_SECRET:'b'.repeat(32),COUPLE_MINI_BINDING_KEY_HEX:'c'.repeat(64),
+ const env={COUPLE_MINI_BINDING:'enabled',COUPLE_PUBLIC_ORIGIN:'https://family.invalid',COUPLE_MINI_SCOPE:'existing-two-only',COUPLE_MINI_APP_ID:'wx'+'a'.repeat(16),COUPLE_MINI_APP_SECRET:'b'.repeat(32),COUPLE_MINI_BINDING_KEY_HEX:'c'.repeat(64),
   ...(read?{COUPLE_MINI_PROFILE:'enabled'}:{}),...(write?{COUPLE_MINI_PROFILE_WRITES:'enabled'}:{})};
  let handle,clock=Date.now();
  const here=fs.readFileSync(path.join(root,'server.js'),'utf8');
- vm.runInNewContext(here+"\nfor(const id of ['a','b','z'])sessions.set('fixture-cookie-'+id,{userId:id,expires:Date.now()+60000});",{
+ vm.runInNewContext(here+"\nfor(const id of ['a','b','z'])sessions.set('fixture-cookie-'+id,{userId:id,personalPageContext:id.repeat(43),expires:Date.now()+60000});",{
    require(name){
     if(name==='node:http')return {createServer(fn){handle=fn;return {once(){},listen(){}};}};
     if(name==='./database')return store;
@@ -34,7 +34,7 @@ async function setup(t,{read=true,write=false}={}){
  async function request(route,{method='GET',token,web,data,origin='https://family.invalid'}={}){
   const input=data===undefined?[]:[Buffer.from(JSON.stringify(data))];
   const req=Object.assign(Readable.from(input),{method,url:route,socket:{remoteAddress:'127.0.0.1'},headers:{
-    host:'family.invalid',origin,...(token?{authorization:'Bearer '+token}:{}),...(web?{cookie:'couple_session=fixture-cookie-'+web}:{}),...(data?{'content-type':'application/json'}:{})}});
+    host:'family.invalid',origin,...(token?{authorization:'Bearer '+token}:{}),...(web?{'x-couple-personal-page':web.repeat(43),cookie:'couple_session=fixture-cookie-'+web}:{}),...(data?{'content-type':'application/json'}:{})}});
   const result={headers:{},body:null,status:0,setHeader(k,v){this.headers[k]=v;},writeHead(status,h){this.status=status;Object.assign(this.headers,h);},end(body){this.body=JSON.parse(body);}};
   await handle(req,result);return result;
  }
@@ -42,7 +42,11 @@ async function setup(t,{read=true,write=false}={}){
  const call=(route,o)=>request(API+route,o);
  async function bind(web){
   const started=await call('web-bind',{method:'POST',web,data:{}});assert.equal(started.status,201);
-  const auth=await call('login',{method:'POST',data:{ticket:started.body.ticket,code:'fixture-open-id-'+web}});assert.equal(auth.status,200);
+  const ticket=started.body.ticket,code='fixture-open-id-'+web;
+  const pending=await call('login',{method:'POST',data:{ticket,code}});
+  assert.equal(pending.status,202);
+  assert.equal((await call('web-confirm-bind',{method:'POST',web,data:{ticket,proof:pending.body.confirmationCode}})).status,200);
+  const auth=await call('login',{method:'POST',data:{code}});assert.equal(auth.status,200);
   return auth.body.token;
  }
  return {store,db:store.fixtureDb,request,call,bind,advance:n=>{clock+=n;},save:(token,data)=>call('profile/save',{method:'POST',token,data})};
@@ -52,7 +56,7 @@ test('reads and writes default closed separately; an account token cannot reach 
  const a=await off.bind('a'),b=await locked.bind('b');
  assert.equal((await off.call('profile',{token:a})).body.code,'mini-profile-disabled');
  assert.equal((await off.save(a,{displayName:'尝试更名'})).body.code,'mini-profile-disabled');
- assert.deepEqual((await off.call('me',{token:a})).body,{displayName:'合成甲'});
+ assert.deepEqual((await off.call('me',{token:a})).body,{displayName:'合成甲',username:'lyz',legacyAccount:true,ownAvatar:{read:false,write:false,mime:null},pairAccess:{paired:false,kind:'locked',pairId:null},accountOnly:true,personalSpace:false,allowOwnProfile:false});
  assert.equal((await locked.call('profile',{web:'b'})).status,401);
  assert.equal((await locked.request('/api/profile',{token:b})).status,401);
  assert.equal((await locked.call('profile/a',{token:b})).status,404);

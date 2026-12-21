@@ -19,7 +19,8 @@ function fixture(t,{home=true,hero=true,activity=false,diary=false,homeTools=fal
  fs.appendFileSync(path.join(folder,'database.js'),'\nmodule.exports.fixtureDb=db;module.exports.closeFixture=()=>{module.exports.heroMessages.close();db.close();};\n');
  store=require(path.join(folder,'database.js'));
  const media=store.MEDIA_DIR,db=store.fixtureDb;
- const env=local?{COUPLE_MINI_LOCAL_BRIDGE:'enabled',...(homeWrites?{COUPLE_MINI_LOCAL_HOME_WRITES:'enabled'}:{})}:{COUPLE_PUBLIC_ORIGIN:'https://family.invalid',COUPLE_MINI_SCOPE:'existing-two-only',COUPLE_MINI_APP_ID:'wx'+'a'.repeat(16),COUPLE_MINI_APP_SECRET:'b'.repeat(32),COUPLE_MINI_BINDING_KEY_HEX:'c'.repeat(64),
+ db.exec("INSERT INTO pairs VALUES('valid-pair','a','b')");
+ const env=local?{COUPLE_MINI_LOCAL_BRIDGE:'enabled',...(homeWrites?{COUPLE_MINI_LOCAL_HOME_WRITES:'enabled'}:{})}:{COUPLE_MINI_BINDING:'enabled',COUPLE_PUBLIC_ORIGIN:'https://family.invalid',COUPLE_MINI_SCOPE:'existing-two-only',COUPLE_MINI_APP_ID:'wx'+'a'.repeat(16),COUPLE_MINI_APP_SECRET:'b'.repeat(32),COUPLE_MINI_BINDING_KEY_HEX:'c'.repeat(64),
   ...(home?{COUPLE_MINI_HOME:'enabled'}:{}),...(hero?{COUPLE_MINI_HOME_HERO:'enabled'}:{}),...(activity?{COUPLE_MINI_HOME_ACTIVITY:'enabled',COUPLE_MINI_ALBUM_WRITES:'enabled',COUPLE_MINI_TIMELINE_WRITES:'enabled'}:{}),...(diary?{COUPLE_MINI_DIARY:'enabled'}:{}),...(homeTools?{COUPLE_MINI_HOME_MOOD:'enabled',COUPLE_MINI_HOME_DANMAKU:'enabled'}:{}),...(homeWrites?{COUPLE_MINI_HOME_MOOD_WRITES:'enabled',COUPLE_MINI_HOME_DANMAKU_WRITES:'enabled',COUPLE_MINI_HOME_HERO_WRITES:'enabled'}:{})};
  let dispatch,presentationReads=0,heroReads=0;
  let actionAt=SERVER_TIME-100;
@@ -31,7 +32,7 @@ function fixture(t,{home=true,hero=true,activity=false,diary=false,homeTools=fal
   finally{Date.now=old;if(flag===undefined)delete process.env.COUPLE_MINI_HOME_ACTIVITY;else process.env.COUPLE_MINI_HOME_ACTIVITY=flag;}
  };
  const data={...store,addAnniversary:stamp(store.addAnniversary),addPhoto:stamp(store.addPhoto),getMiniHomePresentation(){presentationReads++;return store.getMiniHomePresentation();},getHeroImage(){heroReads++;return store.getHeroImage();}};
- vm.runInNewContext(fs.readFileSync(path.join(folder,'server.js'),'utf8')+"\nfor(const id of ['a','b','z'])sessions.set('fixture-cookie-'+id,{userId:id,expires:Date.now()+60000});",{
+ vm.runInNewContext(fs.readFileSync(path.join(folder,'server.js'),'utf8')+"\nfor(const id of ['a','b','z'])sessions.set('fixture-cookie-'+id,{userId:id,personalPageContext:id.repeat(43),expires:Date.now()+60000});",{
    require(name){
     if(name==='node:http')return {createServer(fn){dispatch=fn;return {once(){},listen(){}};}};
     if(name==='./database')return data;
@@ -43,7 +44,7 @@ function fixture(t,{home=true,hero=true,activity=false,diary=false,homeTools=fal
  async function request(route,{method='GET',token,web,data,raw,mime,onRead}={}){
   const body=raw?(async function*(){onRead?.();yield raw;})():data===undefined?[]:[Buffer.from(JSON.stringify(data))];
   const req=Object.assign(Readable.from(body),{method,url:route,socket:{remoteAddress:'127.0.0.1'},headers:{
-    host:local?'localhost:3010':'family.invalid',origin:local?'http://localhost:3010':'https://family.invalid',...(token?{authorization:'Bearer '+token}:{}),...(web?{cookie:'couple_session=fixture-cookie-'+web}:{}),
+    host:local?'localhost:3010':'family.invalid',origin:local?'http://localhost:3010':'https://family.invalid',...((token||web)&&store.getPairAccess('a').paired?{'x-pair-id':store.getPairAccess('a').pairId}:{}),...(token?{authorization:'Bearer '+token}:{}),...(web?{'x-couple-personal-page':web.repeat(43),cookie:'couple_session=fixture-cookie-'+web}:{}),
     ...(raw?{'content-type':mime,'content-length':String(raw.length)}:data?{'content-type':'application/json'}:{})}});
   const r={headers:{},data:null,status:0,setHeader(k,v){this.headers[k]=v;},writeHead(status,h){this.status=status;Object.assign(this.headers,h);},end(body){this.data=Buffer.isBuffer(body)?body:JSON.parse(body);}};
   await dispatch(req,r);return r;
@@ -52,7 +53,13 @@ function fixture(t,{home=true,hero=true,activity=false,diary=false,homeTools=fal
  async function bind(who){
   const b=await call('web-bind',{web:who,method:'POST',data:{}});
   assert.equal(b.status,201);
-  const a=await call('login',{method:'POST',data:local?{ticket:b.data.ticket}:{code:'fixture-code-'+who,ticket:b.data.ticket}});
+  const code='fixture-code-'+who,ticket=b.data.ticket;
+  if(!local){
+    const pending=await call('login',{method:'POST',data:{code,ticket}});
+    assert.equal(pending.status,202);
+    assert.equal((await call('web-confirm-bind',{web:who,method:'POST',data:{ticket,proof:pending.data.confirmationCode}})).status,200);
+  }
+  const a=await call('login',{method:'POST',data:local?{ticket}:{code}});
   assert.equal(a.status,200);return a.data.token;
  }
  return {db,store,call,request,bind,media,setActionAt:value=>{actionAt=value;},reads:()=>[presentationReads,heroReads]};
@@ -95,7 +102,7 @@ test('home recent sessions require both existing consents, preserve three-day cu
  assert.equal((await f.call('home/activity',{token:a,method:'POST',data:{}})).status,404);
  const result=async()=>await f.call('home/activity',{token:a});
  assert.deepEqual((await result()).data,{sessions:[],actions:[],serverNow:SERVER_TIME});
- f.db.exec("INSERT INTO pairs VALUES('valid-pair','a','b'); INSERT INTO pair_consent(pair,owner,presence,activity) VALUES('valid-pair','a',1,1),('valid-pair','b',1,0)");
+ f.db.exec("INSERT INTO pair_consent(pair,owner,presence,activity) VALUES('valid-pair','a',1,1),('valid-pair','b',1,0)");
  const put=f.db.prepare("INSERT INTO visits(pair,owner,started,seen,login_run,closed,sections_json) VALUES('valid-pair',?,?,?,?,1,?)");
  const base=SERVER_TIME-30*60_000;
  const buckets=JSON.stringify({[base]:{album:2000,home:4000,period:5000,deviceId:'ignored'}});
@@ -115,7 +122,7 @@ test('home recent sessions require both existing consents, preserve three-day cu
  assert.doesNotMatch(JSON.stringify(r.data),/deviceId|period|login-one|valid-pair|owner/);
  f.db.exec("UPDATE pair_consent SET presence=0 WHERE owner='b'");
  assert.deepEqual((await result()).data.sessions,[]);
- f.db.exec("UPDATE pair_consent SET presence=1 WHERE owner='b'; INSERT INTO pairs VALUES('ambiguous','a','z')");
+ assert.throws(()=>f.db.exec("INSERT INTO pairs VALUES('ambiguous','a','z')"),/membership/);
  assert.deepEqual((await result()).data.sessions,[]);
 });
 test('dedicated activity history keeps 60 real recent sessions and never broadens home-sharing permissions',async t=>{
@@ -128,7 +135,7 @@ test('dedicated activity history keeps 60 real recent sessions and never broaden
  assert.equal((await f.call(path+'?owner=b',{token:a})).status,400);
  assert.equal((await f.call(path,{token:a,method:'POST',data:{}})).status,404);
  assert.deepEqual((await detail(a)).data,empty);
- f.db.exec("INSERT INTO pairs VALUES('valid-pair','a','b'); INSERT INTO pair_consent(pair,owner,presence,activity) VALUES('valid-pair','a',1,1),('valid-pair','b',1,0)");
+ f.db.exec("INSERT INTO pair_consent(pair,owner,presence,activity) VALUES('valid-pair','a',1,1),('valid-pair','b',1,0)");
  const put=f.db.prepare("INSERT INTO visits(pair,owner,started,seen,login_run,closed,sections_json) VALUES('valid-pair',?,?,?,?,1,?)");
  const base=SERVER_TIME-30*60000, section=JSON.stringify({[base]:{home:100,travel:600,deviceId:'private'}});
  for(let i=0;i<63;i++)put.run(i%2?'a':'b',base,base+10000+i,'test-login-'+i,section);
@@ -163,14 +170,14 @@ test('dedicated activity history keeps 60 real recent sessions and never broaden
  f.db.exec("UPDATE pair_consent SET presence=0 WHERE owner='a'");
  assert.deepEqual((await detail(a)).data,empty);
  assert.deepEqual((await f.call(path+'/2',{token:a})).data,empty);
- f.db.exec("UPDATE pair_consent SET presence=1 WHERE owner='a'; INSERT INTO pairs VALUES('ambiguous','b','z')");
+ assert.throws(()=>f.db.exec("INSERT INTO pairs VALUES('ambiguous','b','z')"),/membership/);
  assert.deepEqual((await detail(a)).data,empty);
  assert.equal((await f.call('web-unbind',{web:'a',method:'POST',data:{}})).status,200);
  assert.equal((await detail(a)).status,401);
 });
 test('home actions only expose recorded common-space additions and the requesting user’s existing diary timestamp',async t=>{
  const f=fixture(t,{activity:true,diary:true}),a=await f.bind('a'),b=await f.bind('b');
- f.db.exec("INSERT INTO pairs VALUES('valid-pair','a','b')");
+
  const photo={id:'old-import',name:'旧导入标题，不应该出现在动态',mime:'image/png',createdAt:new Date(SERVER_TIME-10).toISOString()};
  f.store.addPhoto(photo); // The already-present timestamp is not reliable provenance.
  f.store.addAnniversary({id:'old-event',title:'旧纪念日',date:'2026-12-18',note:'绝不暴露'});
@@ -193,7 +200,7 @@ test('home actions only expose recorded common-space additions and the requestin
  assert.deepEqual((await f.call('home/activity',{token:b})).data.actions.map(x=>x.at),[SERVER_TIME-20,SERVER_TIME-100,SERVER_TIME-200]);
  assert.doesNotMatch(JSON.stringify(result),/正文|标题|健康|medical|日期|owner|照片名称|peer-diary|old-import/);
  f.db.exec("DELETE FROM pairs WHERE id='valid-pair'");
- assert.deepEqual((await f.call('home/activity',{token:a})).data.actions,[{kind:'diary-save',at:SERVER_TIME-30}]);
+ assert.equal((await f.call('home/activity',{token:a})).status,403);
  assert.equal((await f.call('logout',{token:a,method:'POST'})).status,200);
  assert.equal((await f.call('home/activity',{token:a})).status,401);
 });
@@ -205,7 +212,7 @@ test('personal home mood is opt-in and only self can read/save; a native save wi
  assert.equal((await seen.call('home/mood/save',{token:read,method:'POST',data:{value:'calm'}})).data.code,'mini-home-mood-readonly');
  const f=fixture(t,{homeTools:true,homeWrites:true}),a=await f.bind('a'),b=await f.bind('b');
  assert.equal((await f.call('home/mood',{web:'a'})).status,401);
- f.db.exec("INSERT INTO pairs VALUES('current-pair','a','b')");
+ f.db.exec("DELETE FROM pairs; INSERT INTO pairs VALUES('current-pair','a','b')");
  const initial=f.store.together('a',{action:'mood',pair:'current-pair',value:'happy'}).mood;
  f.store.together('a',{action:'moodShare',pair:'current-pair',on:true,revision:initial.revision});
  assert.equal(f.store.together('b').partnerMood.value,'happy');
@@ -227,9 +234,10 @@ test('paired temporary danmaku uses existing send/expiry policy and never return
  const get=token=>f.call('home/danmaku',{token});
  const send=(token,data)=>f.call('home/danmaku/send',{method:'POST',token,data});
  assert.equal((await f.call('home/danmaku',{web:'a'})).status,401);
- assert.deepEqual((await get(a)).data.messages,[]);assert.equal((await get(a)).data.writable,false);
- assert.equal((await send(a,{text:'无法发送'})).status,409);
- f.db.exec("INSERT INTO pairs VALUES('current-pair','a','b')");
+ f.db.exec('DELETE FROM pairs');
+ assert.equal((await get(a)).status,403);
+ assert.equal((await send(a,{text:'无法发送'})).status,403);
+ f.db.exec("DELETE FROM pairs; INSERT INTO pairs VALUES('current-pair','a','b')");
  f.store.heroMessages.send('b',{scope:'current-pair',text:'伴侣主动写的文字',permanent:true});
  assert.equal((await send(a,{text:'禁止替换',permanent:true})).status,400);
  assert.equal((await send(a,{text:'<img>'})).status,400);
@@ -243,11 +251,10 @@ test('paired temporary danmaku uses existing send/expiry policy and never return
  assert.doesNotMatch(JSON.stringify(partner),/username|current-pair|lyz|sqq|sender|scope/);
  f.db.prepare("INSERT INTO hero_messages VALUES('forbidden-other','current-pair','z','非配对者文本',?)").run(Date.now()-30);
  assert.doesNotMatch(JSON.stringify((await get(a)).data),/非配对者文本/);
- f.db.exec("INSERT INTO pairs VALUES('ambiguous','a','z')");
- assert.deepEqual((await get(b)).data.messages,[]);
- f.db.exec("DELETE FROM pairs WHERE id IN ('ambiguous','current-pair')");
- assert.deepEqual((await get(a)).data.messages,[]);
- assert.equal((await get(a)).data.permanent,null);
+ assert.throws(()=>f.db.exec("INSERT INTO pairs VALUES('ambiguous','a','z')"),/membership/);
+ f.db.exec("DELETE FROM pairs WHERE id='current-pair'");
+ assert.equal((await get(a)).status,403);
+ assert.equal((await get(b)).status,403);
 });
 test('changing the shared hero is a single authorized admin action; role revoked during raw read cannot replace it',async t=>{
  const f=fixture(t,{homeTools:true,homeWrites:true}),a=await f.bind('a'),b=await f.bind('b'),path='home/hero/upload';
@@ -273,9 +280,11 @@ test('local pilot uses existing browser login grant and enables only the chosen 
  const f=fixture(t,{local:true,homeWrites:true}),a=await f.bind('a');
  assert.equal((await f.call('home/mood',{token:a})).data.writable,true);
  assert.equal((await f.call('home/mood/save',{method:'POST',token:a,data:{value:'happy'}})).data.value,'happy');
- assert.equal((await f.call('home/danmaku/send',{method:'POST',token:a,data:{text:'未配对不可发送'}})).status,409);
+ f.db.exec('DELETE FROM pairs');
+ assert.equal((await f.call('home/danmaku/send',{method:'POST',token:a,data:{text:'未配对不可发送'}})).status,403);
+ f.db.exec("INSERT INTO pairs VALUES('local-current','a','b')");
  assert.deepEqual((await f.call('home/hero/permission',{token:a})).data,{writable:false});
- f.db.exec("UPDATE users SET role='admin' WHERE id='a'; INSERT INTO pairs VALUES('local-current','a','b')");
+ f.db.exec("UPDATE users SET role='admin' WHERE id='a'");
  assert.deepEqual((await f.call('home/hero/permission',{token:a})).data,{writable:true});
  assert.equal((await f.call('home/danmaku/send',{method:'POST',token:a,data:{text:'合成本机配对弹幕'}})).status,200);
  assert.equal((await f.call('home/hero/upload',{method:'POST',token:a,raw:PNG,mime:'image/png'})).status,200);

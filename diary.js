@@ -1,6 +1,7 @@
 'use strict';
 const {randomUUID}=require('node:crypto');
-const DAY=86_400_000, ZONE=8*3_600_000, LOCKED_DAYS=3;
+const DAY=86_400_000;
+const diaryCalendar=require('./diary-calendar');
 const REACTIONS=Object.freeze(['heart','thumbsup','laugh','surprise','cry','fire']);
 const ID=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/;
 const DATE=/^\d{4}-\d{2}-\d{2}$/;
@@ -63,7 +64,7 @@ module.exports=function createDiary(db,transaction,{now=Date.now}={}){
   }
   function context(me,partnerAllowed){
     initialize();
-    const time=now(), local=time+ZONE;
+    const time=now();
     // Reject ambiguous membership as well as an inactive or incompatible pairing.
     const links=all("SELECT p.id,p.a,p.b,u.active AS active,u.gender AS gender,v.active AS otherActive,v.gender AS otherGender "+
       "FROM pairs p JOIN users u ON u.id=? JOIN users v ON v.id=CASE WHEN p.a=u.id THEN p.b ELSE p.a END "+
@@ -76,7 +77,7 @@ module.exports=function createDiary(db,transaction,{now=Date.now}={}){
     const gender=id=>['male','female'].includes(id)?id:'unknown';
     const ownGender=gender(get('SELECT gender FROM users WHERE id=?',me)?.gender);
     const partnerGender=gender(scope?.otherGender);
-    return {me,time,today:dayAt(local),unlocksThrough:dayAt(local-LOCKED_DAYS*DAY),
+    return {me,time,...diaryCalendar(time),
       ownGender,partnerGender,pair:scope?.id??null,other:scope?(scope.a===me?scope.b:scope.a):null,restrictedRead:typeof partnerAllowed==='function'};
   }
   function visibleTo(c,row){

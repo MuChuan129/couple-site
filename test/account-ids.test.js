@@ -9,7 +9,7 @@ function setup(t,rows) {
   const db=new DatabaseSync(':memory:');
   t.after(()=>db.close());
   db.exec(`PRAGMA foreign_keys=ON; CREATE TABLE users (
-    id TEXT PRIMARY KEY,username TEXT UNIQUE COLLATE NOCASE,display_name TEXT,active INTEGER,gender TEXT
+    id TEXT PRIMARY KEY,username TEXT UNIQUE COLLATE NOCASE,display_name TEXT,active INTEGER,gender TEXT,mini_account_only INTEGER GENERATED ALWAYS AS (0) VIRTUAL
   );`);
   function tx(job) {
     db.exec('BEGIN IMMEDIATE');
@@ -70,27 +70,30 @@ test('account ID invitations require exact value and consent; failures are gener
   let now=1_800_000;
   const init=()=>createTogether(db,tx,{clock:()=>now,autoPrune:false});
   let call=init();
-  const send=(user,body)=>call(user,{pair:call(user).pair,...body});
+  const send=(user,body)=>call.pairingAction(user,{pairId:call.pairAccess(user).pairId,...body},()=>true);
   const failure=(user,body)=>{
     try {send(user,body);} catch(e) {return [e.status,e.message];}
     assert.fail('expected rejection');
   };
   const invalid={action:'invite',publicId:'521'};
   const baseline=failure('a',invalid);
-  assert.equal(baseline[0],409);
+  assert.equal(baseline[0],400);
   assert.deepEqual(failure('a',{action:'invite',username:'lyz'}),baseline);
-  assert.deepEqual(failure('a',{action:'invite',publicId:520}),baseline);
-  assert.deepEqual(failure('a',{action:'invite',publicId:call('c').me.publicId}),baseline);
-  assert.deepEqual(failure('c',{action:'accept',publicId:521}),failure('c',{action:'accept',publicId:9999}));
+  assert.equal(failure('a',{action:'invite',publicId:520})[0],409);
+  const unavailable={action:'invite',publicId:call('c').me.publicId};
+  const missing=db.prepare('WITH RECURSIVE codes(n) AS (VALUES(100) UNION ALL SELECT n+1 FROM codes WHERE n<999) SELECT n FROM codes WHERE n NOT IN (SELECT code FROM public_account_ids) LIMIT 1').get().n;
+  const generic=failure('a',unavailable);
+  assert.deepEqual(failure('a',{action:'invite',publicId:missing}),generic);
+  assert.deepEqual(failure('c',{action:'accept',publicId:521}),failure('c',{action:'accept',publicId:missing}));
   const invite=send('a',{action:'invite',publicId:521});
   assert.equal(invite.outgoing.publicId,521);
   assert.equal(call('b').incoming[0].publicId,520);
   const unrelated=call('c'); assert.equal(unrelated.partner,null); assert.deepEqual(unrelated.incoming,[]);
   assert.equal(send('b',{action:'accept',publicId:520}).partner.publicId,520);
   send('a',{action:'unlink'});
-  for(let i=0;i<3;i++) assert.deepEqual(failure('a',invalid),baseline);
+  for(let i=0;i<4;i++) assert.deepEqual(failure('a',unavailable),generic);
   call=init();
-  assert.equal(failure('a',invalid)[0],429);
+  assert.equal(failure('a',unavailable)[0],429);
   now+=1_800_000;
   assert.equal(send('a',{action:'invite',publicId:521}).outgoing.publicId,521);
 });

@@ -31,16 +31,16 @@ test('self profile, confidential avatar, stable active pair and session revocati
     fixture.addSession('alice-second','a');
     store.changeOwnProfile('a',{gender:'female'});
     store.changeOwnProfile('b',{gender:'male'});
-    store.together('a',{pair:null,action:'invite',publicId:store.getUserById('b').publicId});
-    store.together('b',{pair:null,action:'accept',username:'alice'});
+    for(const [id,action,peer] of [['a','invite','b'],['b','accept','a']])
+      store.together.pairingAction(id,{pairId:null,action,publicId:store.getUserById(peer).publicId},()=>true);
     const scope=store.together('a').pair;
     store.together('a',{pair:scope,action:'period',start:'2025-01-01',end:'2025-01-02',note:'fixture only'},'period');
     store.together('a',{pair:scope,action:'share',on:true});
     if(!fixture.server.listening) await once(fixture.server,'listening');
     const origin='http://127.0.0.1:'+fixture.server.address().port;
-    const req=(url,key,method='GET',body)=>fetch(origin+url,{
+    const req=async(url,key,method='GET',body)=>fetch(origin+url,{
       method,
-      headers:{...(key?{cookie:'couple_session='+key}:{}),...(body?{'content-type':'application/json'}:{})},
+      headers:{...await copyTestServerSources.headers(origin,key),...(key?{cookie:'couple_session='+key}:{}),...(body?{'content-type':'application/json'}:{})},
       body:body?JSON.stringify(body):undefined
     });
     const patch=(value,key='alice')=>req('/api/profile',key,'PATCH',value);
@@ -81,7 +81,7 @@ test('self profile, confidential avatar, stable active pair and session revocati
     const {avatarUrl}=await uploaded.json();
     assert.match(avatarUrl,/^\/api\/profile\/avatar\/a\?v=/);
     assert.equal((await req(avatarUrl)).status,401);
-    assert.equal((await req(avatarUrl,'charlie')).status,404);
+    assert.equal((await req(avatarUrl,'charlie')).status,403);
     const pairedAvatar=await req(avatarUrl,'bob');
     assert.equal(pairedAvatar.headers.get('cache-control'),'private, no-store');
     assert.equal(pairedAvatar.headers.get('x-content-type-options'),'nosniff');
@@ -107,10 +107,8 @@ test('self profile, confidential avatar, stable active pair and session revocati
     const getFeed=(key)=>req('/api/danmaku',key);
     const send=(key,body)=>req('/api/danmaku',key,'POST',body);
     assert.equal((await getFeed()).status,401);
-    const {serverNow:emptyNow,...empty}=await (await getFeed('charlie')).json();
-    assert.ok(Number.isSafeInteger(emptyNow));
-    assert.deepEqual(empty,{paired:false,scope:null,messages:[],permanent:null});
-    assert.equal((await send('charlie',{scope,text:'not in pair'})).status,409);
+    assert.equal((await getFeed('charlie')).status,403);
+    assert.equal((await send('charlie',{scope,text:'not in pair'})).status,403);
     assert.equal((await send('alice',{scope:'stale',text:'not in pair'})).status,409);
     assert.equal((await send('alice',{scope,text:'<script>not markup</script>'})).status,400);
     assert.equal((await send('alice',{scope,text:'测'.repeat(4300)})).status,413);
@@ -144,15 +142,13 @@ test('self profile, confidential avatar, stable active pair and session revocati
     assert.equal(fromBob.partner.gender,'female');
     assert.equal((await req('/api/together?view=period','bob','POST',{pair:scope,action:'period',start:'2025-01-01',end:'',note:''})).status,403);
     assert.equal(fromBob.shared[0].note,'fixture only');
-    const fromCharlie=await (await req('/api/together','charlie')).json();
-    assert.equal(fromCharlie.partner,null);
-    assert.equal(Object.hasOwn(fromCharlie.me,'hash'),false);
-    store.together('b',{pair:scope,action:'unlink'});
-    assert.equal((await req(swap.avatarUrl,'bob')).status,404);
-    assert.equal((await send('bob',{scope,text:'old pair'})).status,409);
-    assert.equal((await (await getFeed('alice')).json()).paired,false);
-    store.together('a',{pair:null,action:'invite',publicId:store.getUserById('b').publicId});
-    store.together('b',{pair:null,action:'accept',username:'alice_new'});
+    assert.equal((await req('/api/together','charlie')).status,403);
+    store.together.pairingAction('b',{pairId:scope,action:'unlink'},()=>true);
+    assert.equal((await req(swap.avatarUrl,'bob')).status,403);
+    assert.equal((await send('bob',{scope,text:'old pair'})).status,403);
+    assert.equal((await getFeed('alice')).status,403);
+    for(const [id,action,peer] of [['a','invite','b'],['b','accept','a']])
+      store.together.pairingAction(id,{pairId:null,action,publicId:store.getUserById(peer).publicId},()=>true);
     const afterPair=await (await getFeed('alice')).json();
     assert.notEqual(afterPair.scope,scope);
     assert.deepEqual(afterPair.messages,[]);
@@ -177,16 +173,13 @@ test('self profile, confidential avatar, stable active pair and session revocati
     store.fixtureDb.prepare('INSERT INTO period_log(id,owner,start,end,note) VALUES(?,?,?,?,?)').run('old-date','d','2025-02-01','2025-02-02','saved before eligibility');
     assert.equal((await patch({gender:'female'},'legacyd')).status,200);
     const inspect=async(key)=> (await req('/api/together?view=period',key)).json();
-    const suspended=await inspect('legacye');
-    assert.equal(suspended.pair,legacyScope);
-    assert.equal(suspended.pairEligibility,'needs_gender');
-    assert.equal(suspended.periodAccess,'setup');
-    assert.equal(suspended.partner,null);
-    assert.equal(suspended.shared,null);
-    assert.equal((await (await getFeed('legacye')).json()).paired,false);
-    assert.equal((await inspect('legacyd')).periods[0].id,'old-date');
+    for(const user of ['legacyd','legacye']){
+      assert.equal((await req('/api/together?view=period',user)).status,403);
+      assert.equal((await getFeed(user)).status,403);
+    }
+    assert.equal(store.fixtureDb.prepare("SELECT id FROM period_log WHERE owner='d'").get().id,'old-date');
     assert.equal((await patch({gender:'female'},'legacye')).status,200);
-    assert.equal((await inspect('legacye')).pairEligibility,'incompatible');
+    assert.equal((await req('/api/together','legacye')).status,403);
     assert.equal((await patch({gender:'male'},'legacye')).status,200);
     const restored=await inspect('legacye');
     assert.equal(restored.pairEligibility,'active');

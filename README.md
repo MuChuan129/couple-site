@@ -34,7 +34,14 @@
 
 **私人数据在 `data/`：** `data/site.db`（包括 WAL/SHM）、`data/media/`、旧 JSON 和 `data/preview.sqlite` 均不应提交、发到聊天、打入前端包或从一套环境拷到另一套。SQLite 文件未加密，使用本机权限和单独受保护的备份。已有 `state.json`、`users.json` 和 `config.json` 会在数据库初始化时一次性导入，原文件不会自动删除。
 
-### 只读查看数据库
+### 重新配对与隔离验证
+
+- 网页个人空间配对后，点「进入情侣主页」打开完整主页。原家庭继续走原入口。新空间共用相册和纪念日数据，情侣主页的日记本与个人空间中逐篇授权的日记分开保存。主页日记在北京时间写入日期加四天的零点解锁，例如 12 月 14 日的日记到 12 月 18 日零点才可读。
+- 当前配对编号只用于校验这一轮关系。首次加载时记录在配双方的固定账号 ID，以后双方重新配对可恢复相册、纪念日等已归属内容。原家庭还需通过不可重分配的保留 ID 和历史身份核对。换伴侣不会打开前一对的空间。解锁时间不会覆盖撤销分享，重新配对不沿用旧经期、在线或日记授权。升级前已解除且没有可靠双方身份的孤立记录不做猜测性合并。
+- 入口校验留在 `server.js`，身份和历史空间映射在 `space-membership.js`，空间读写在 `space-content.js`，内容和游戏接口分别在 `couple-routes.js` 和 `game-routes.js`。新增运行模块时同步核对 `.dockerignore` 和 `tools/test-server-sources.cjs`。
+- `node --test test/space-recovery.test.js test/diary.test.js test/miniprogram-diary.test.js` 使用内存库和临时目录。安装本机 Chrome 后，`node tools/check-space-recovery.cjs` 用合成请求检查桌面与手机入口和配对变化时的页面清理。
+
+## 只读查看数据库
 
 仅本人本地排查可运行 `npm run db`，或在 VS Code 的运行任务中选择「查看实时数据库 · site.db」。它使用 Python 3、tkinter 和 sqlite3，通过文件权限读取已提交内容，不用启动网站，不能写入或导出。原值可能含私人记录及验证字段，不要共享窗口、截图或日志。单独维护的 `preview-db.js` 生成实际数据库的过滤快照，仍有私人资料，并不是 3012 的合成数据源。
 

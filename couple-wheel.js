@@ -201,6 +201,8 @@ module.exports=function createCoupleWheel(db,transaction,{id=randomUUID}={}){
   }
   return Object.freeze({
     player:()=>read(),
+    defaults:()=>({themes:SEED.map(([id,name,entries])=>({id,name,enabled:true,
+      slots:entries.map(([fullText],i)=>({id:id+'-'+String(i+1).padStart(2,'0'),fullText}))}))}),
     admin:()=>read(true),
     change(body){
       must(record(body)&&ACTIONS.has(body.action),'无法识别这个转盘操作。');

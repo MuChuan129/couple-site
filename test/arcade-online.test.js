@@ -116,8 +116,8 @@ test('real HTTP paired streams and input are scoped to synthetic cookies; unlink
   store.fixtureDB.prepare('INSERT INTO pairs(id,a,b) VALUES(?,?,?),(?,?,?)').run('pair-ab','a','b','pair-cd','c','d');
   if(!app.server.listening)await once(app.server,'listening');
   const origin='http://127.0.0.1:'+app.server.address().port;
-  const request=(suffix,user,body,headers={})=>fetch(origin+suffix,{method:body?'POST':'GET',
-    headers:{...(user?{cookie:'couple_session='+user}:{}),...(body?{'content-type':'application/json'}:{}),...headers},
+  const request=async(suffix,user,body,headers={})=>fetch(origin+suffix,{method:body?'POST':'GET',
+    headers:{...await copyServer.headers(origin,user),...(user?{cookie:'couple_session='+user}:{}),...(body?{'content-type':'application/json'}:{}),...headers},
     ...(body?{body:JSON.stringify(body)}:{}),signal:AbortSignal.timeout(7000)});
   const url='/api/arcade/';
   async function open(user){
