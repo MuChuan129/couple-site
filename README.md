@@ -1,107 +1,157 @@
+<div align="center">
+
 # 小小的我们
 
-一个私密情侣网站。现用网站由 **Node.js + SQLite** 提供，包含情侣主页、相册、纪念日、小游戏、日常工具和管理后台。React 是隔离的开发预览及部分官方玻璃组件的构建来源，不是另一个登录入口，也没有替换现用站。
+**一个可自托管的情侣空间，用来记录共同生活，也为彼此保留独立的私人空间。**
 
-微信原生小程序的同库绑定与最小只读通路见 [微信接入说明](MINIPROGRAM-SETUP.md)。没有配置时默认关闭，不影响网页。
+[功能概览](#功能概览) · [快速开始](#快速开始) · [隐私与数据](#隐私与数据) · [开发与测试](#开发与测试) · [微信小程序](MINIPROGRAM-SETUP.md)
 
-## 本地运行
+</div>
 
-需要 **Node.js 24.15 或更新版**。后端使用 Node.js 内置的 SQLite，不需要数据库服务。在项目根目录：
+## 功能概览
 
-1. 新环境且还没有管理员时，在私密终端执行 `node init-admin.js`。不要把暗号粘进命令、源码或聊天；已有管理员时脚本不会修改账号。
-2. 运行 `npm start`。它启动 `server.js`，等待 `/health` 就绪后打开浏览器。
-3. 访问 [本机网站](http://localhost:3010/)。管理员在首页登录后进入 [管理后台](http://localhost:3010/admin)。
+每个人都有独立账号。双方确认配对后，可以一起整理照片、记录纪念日、规划旅行。个人日记、心情和健康记录各有独立的分享设置，配对不会自动公开这些内容。
 
-不想自动打开浏览器，可直接运行 `node server.js`。服务器默认只监听本机。设置 `COUPLE_PORT` 只换监听端口，**在同一项目目录启动仍使用同一份数据库，不是数据隔离**。CSS、HTML 和静态脚本保存后可刷新检查；服务端代码或路由变化需要重新加载进程，改文档不用重启。
-
-### 3012：合成预览，不连接现用站
-
-在另一个终端进入 `frontend-react/`，首次执行 `npm ci --ignore-scripts --no-audit --no-fund`，然后 `npm run dev`。监听端口固定 **3012**。建议在干净浏览器会话打开 [React 合成预览](http://glass-preview.localhost:3012/)；该域与现用站的 `localhost` 分开。构建命令是目录内的 `npm run build`。
-
-- 默认页面只提供合成首页和相册。原版布局合成对照包括 [导航](http://glass-preview.localhost:3012/classic-preview/?glass=nav#overview)、[相册](http://glass-preview.localhost:3012/classic-preview/?glass=album-full#memories) 和 [登录过场](http://glass-preview.localhost:3012/classic-preview/?glass=login)。对照不是登录入口。
-- 不转发 3010，不使用现用账号、Cookie、SQLite 或上传媒体；`/classic-preview/api/` 只返回允许的合成数据。不要加代理、真实表单提交或私人文件读取。
-
-## 功能、权限与数据
-
-- 首页保留首页、日常、相册、时间线、一起玩五个原生导航链接。改导航视觉不改锚点、历史或键盘行为。
-- 相册在手机和桌面均按**双页跨页**展示，奇数末张保留空白对页。手机卡片在各自纸页内上下居中，底角不抢改名/删除命中。底栏上一页/下一页、键盘、页角、滑动仍可用；首跨只有主动按「上一页」才合回封面，不会被返回手势或照片长按误触。保留纸张翻卷、可反向取消和粉色封面。
-- 选择「另一半」可邀请已有账号。资料中声明女、男后才能建立当前支持的配对。经期记录默认仅记录者可见；只有记录者主动同意，所配对的另一半才可只读查看已分享的历史及后续记录。旅行记录不采集定位；配对、解除关系、删除和撤回共享时，继续按原权限读取。原星座记录保留；首页入口改为「出行清单」。
-
-- 出行清单按旅程分开，草稿只有创建者可见；主动分享后，仅当前配对的两人可编辑分类与条目，并各自编辑自己的备注。纸面只操作备注，另有管理界面。参考图预设 7 类 54 项，点击「使用这份清单」会复制为私有草稿。选择本列同类连续条目后按住 3 秒打开合并菜单，按住已合并格 3 秒可打开拆分菜单，不会改变另一列。删除时若会清除已有备注，须确认。解除配对后旧共享不扩展至新配对。
-- 在线明细需双方同意，失去同意或解除关系会清除相关明细；在线字样反映最近活动，不代表精确下线时刻。个人心情默认自己可见，分享是单独的授权。
-- 管理后台可管理站点设置、允许的账号资料、照片和纪念日；数据库栏目仅提供允许范围内的只读排查，不返回密码哈希或盐值。经期及在线等私密明细不加入常用后台视图或预览快照。
-- 暗号使用 scrypt 加盐哈希，现用站会话 Cookie 设置 HttpOnly、Secure、SameSite。浏览器外观和登录过场不能跳过服务端验证或权限检查。
-
-**私人数据在 `data/`：** `data/site.db`（包括 WAL/SHM）、`data/media/`、旧 JSON 和 `data/preview.sqlite` 均不应提交、发到聊天、打入前端包或从一套环境拷到另一套。SQLite 文件未加密，使用本机权限和单独受保护的备份。已有 `state.json`、`users.json` 和 `config.json` 会在数据库初始化时一次性导入，原文件不会自动删除。
-
-### 重新配对与隔离验证
-
-- 网页个人空间配对后，点「进入情侣主页」打开完整主页。原家庭继续走原入口。新空间共用相册和纪念日数据，情侣主页的日记本与个人空间中逐篇授权的日记分开保存。主页日记在北京时间写入日期加四天的零点解锁，例如 12 月 14 日的日记到 12 月 18 日零点才可读。
-- 当前配对编号只用于校验这一轮关系。首次加载时记录在配双方的固定账号 ID，以后双方重新配对可恢复相册、纪念日等已归属内容。原家庭还需通过不可重分配的保留 ID 和历史身份核对。换伴侣不会打开前一对的空间。解锁时间不会覆盖撤销分享，重新配对不沿用旧经期、在线或日记授权。升级前已解除且没有可靠双方身份的孤立记录不做猜测性合并。
-- 入口校验留在 `server.js`，身份和历史空间映射在 `space-membership.js`，空间读写在 `space-content.js`，内容和游戏接口分别在 `couple-routes.js` 和 `game-routes.js`。新增运行模块时同步核对 `.dockerignore` 和 `tools/test-server-sources.cjs`。
-- `node --test test/space-recovery.test.js test/diary.test.js test/miniprogram-diary.test.js` 使用内存库和临时目录。安装本机 Chrome 后，`node tools/check-space-recovery.cjs` 用合成请求检查桌面与手机入口和配对变化时的页面清理。
-
-## 只读查看数据库
-
-仅本人本地排查可运行 `npm run db`，或在 VS Code 的运行任务中选择「查看实时数据库 · site.db」。它使用 Python 3、tkinter 和 sqlite3，通过文件权限读取已提交内容，不用启动网站，不能写入或导出。原值可能含私人记录及验证字段，不要共享窗口、截图或日志。单独维护的 `preview-db.js` 生成实际数据库的过滤快照，仍有私人资料，并不是 3012 的合成数据源。
-
-## 代码在哪里
-
-| 路径 | 用途 |
+| 模块 | 主要功能 |
 | --- | --- |
-| `server.js`、`start-local.js` | HTTP 路由、会话、静态文件白名单和本机启动入口 |
-| `database.js`、`together.js`、`hero-messages.js` | SQLite、旧数据迁移、日常权限和弹幕存储 |
-| `public/index.html`、`public/admin.html` | 登录/情侣主页及管理后台：现用的 DOM、事件和服务调用 |
-| `public/space.css`、`public/motion.js`、`public/together.js` | 共用样式、过渡/泡泡、日常工具；相册跨页结构和弯卷逻辑在 `index.html` |
-| `frontend-react/` | 合成预览、锁定官方源码、定向组件接入、共享样式生成与验证 |
-| `test/`、`tools/` | 数据权限测试、合成浏览器回归、独立只读数据库工具 |
-| [`DESIGN.md`](DESIGN.md) | 界面和交互规范 |
+| 情侣主页 | 查看纪念日，在时间线上回顾共同经历，互相发送弹幕 |
+| 双页相册 | 在手机和桌面上翻阅照片，支持触屏滑动、页角翻页和键盘操作 |
+| 日记 | 在个人空间逐篇分享，或在情侣主页写下延时解锁的日记 |
+| 旅行与日常 | 点亮旅行足迹，共同整理出行清单，分别填写个人备注 |
+| 一起玩 | 三消、双人街机对战和可自定义题目的情侣大转盘 |
+| 管理后台 | 管理站点设置、账号资料、照片、纪念日和转盘题目 |
 
-### Liquid Glass：从源维护，不重做整站
+## 快速开始
 
-完整官方组件用于登录 **GlassActionButton**、相册两枚及一起玩三个 **GlassButton**、后台概览三枚数字 **GlassCard**。首页五个导航链接只借官方 **GlassLens** 光学层；登录成功过场用官方圆波几何加 CSS 遮罩直接露出主页。其余按钮、卡片、输入、选择、菜单和对话框以原生语义加共享静态外观为主，不是完整 React 重写。浏览器减动、强制色或没有 WebGL 时要保留操作和键盘。
+需要 **Node.js 24.15.0 或更高版本**、npm 和 Git。应用使用 Node.js 内置的 SQLite，无需单独安装数据库服务。
 
-改一个功能先定位 [组件清单和边界](frontend-react/GLASS-MIGRATION.md)：
-- 原生结构、事件或权限在现用 HTML / 后端改；单点适配优先用该区域自己的样式。
-- 通用玻璃颜色/边缘改 `frontend-react/src/glass-system.css` 和相应 `glass-inventory-*.js`，再用 `node frontend-react/build-glass-system.mjs --stdout` 生成共享段。现用 `public/space.css` 只集成一份，不复制到页面各处。
-- 完整官方组件从 `frontend-react/src/` 维护，运行 `node frontend-react/build-space-glass.mjs` 生成 `frontend-react/dist-space-glass/space-glass.js`。本机验收后再同步已登记的单一静态文件 `public/album-glass.js`、必要 CSS 和相关页面的静态版本标记；不要直接改生成文件。不让官方渲染器读取整页、真实照片、表单、用户资料或私人数据。查看 [预览细节](frontend-react/README.md)。
+### 1. 获取代码并安装依赖
 
-## 验证
+```sh
+git clone https://github.com/MuChuan129/couple-site.git
+cd couple-site
+npm ci
+```
 
-浏览器回归依赖根目录的 Playwright（先 `npm ci --ignore-scripts --no-audit --no-fund`）；脚本使用 Chrome 或已安装的 Playwright 浏览器。只使用合成资料。现用站/预览的浏览器检查分别依赖已运行的 3010/3012，不会要求使用真实账号登录。
+### 2. 初始化管理员
+
+首次运行时，在私人终端执行以下命令，按提示为 `admin` 设置暗号。已有管理员的实例可跳过此步。
+
+```sh
+node init-admin.js
+```
+
+### 3. 启动网站
+
+```sh
+npm start
+```
+
+服务就绪后会自动打开[网站首页](http://localhost:3010/)。也可以运行 `node server.js`，仅启动服务。
+
+- **普通用户**可从[注册页](http://localhost:3010/register)创建账号，登录后在「另一半」中邀请对方。当前配对要求双方均未配对，且资料中的性别分别为男、女。双方确认后，选择「进入情侣主页」。详见[站内使用指南](http://localhost:3010/user-guide)。
+- **管理员**在首页登录后，可进入[管理后台](http://localhost:3010/admin)。
+
+以上链接均指向本机。网页可独立运行，无需配置微信小程序或启动 React 开发预览。部分街机角色素材未随仓库分发，全新安装时相关动画可能无法显示。
+
+## 隐私与数据
+
+### 两个人能看到什么
+
+| 场景 | 可见范围 |
+| --- | --- |
+| 个人日记与心情 | 默认仅本人可见。个人日记逐篇授权，心情另行分享。 |
+| 情侣主页日记 | 按北京时间计算，当天及此前三个自然日保持锁定。例如 6 月 1 日写下的日记，6 月 5 日零点起解锁。 |
+| 出行清单 | 草稿仅创建者可见。分享后，当前双方可共同编辑条目，各自维护自己的备注。 |
+| 经期记录 | 默认仅本人可见。主动分享后，当前伴侣可只读查看历史和后续记录。 |
+| 在线明细 | 需双方同意。撤回同意或解除配对后，系统会清除相关明细。 |
+
+**解除配对后**，新伴侣无法访问上一段关系的共同空间。原双方再次配对时，可恢复已确认归属的相册、纪念日等内容。无法确认归属的历史记录不会自动合并。经期、在线明细和个人日记的旧授权不会自动恢复。
+
+### 自托管须知
+
+> [!IMPORTANT]
+> SQLite 数据库默认未加密。应用内的可见范围由服务端控制，能够直接读取服务器文件的人仍可能看到私人内容。
+
+- **存储与备份**：数据库位于 `data/site.db`，上传文件位于 `data/media/`。备份时请使用 SQLite 一致性备份方式，并一并保存媒体文件。请勿公开 `data/`、WAL/SHM 文件、旧版 JSON、预览快照或备份。
+- **环境隔离**：服务默认仅监听本机。`COUPLE_PORT` 只改变端口，同一目录下的实例仍使用同一份数据。测试请使用独立的临时数据目录或下方的合成预览。
+- **部署与升级**：对外提供服务时请配置 HTTPS。使用 [Docker Compose](compose.yaml) 和 Caddy 时，核对运行依赖与挂载路径，保留数据、证书卷和备份，避免以本地文件覆盖线上数据。
+
+## 开发与测试
+
+网页由 Node.js 直接提供 HTML、CSS 和 JavaScript。React 用于部分界面组件和独立预览。微信小程序为可选接入，支持范围与配置见[微信接入说明](MINIPROGRAM-SETUP.md)。
+
+| 入口 | 职责 |
+| --- | --- |
+| [server.js](server.js) · [database.js](database.js) | HTTP 服务、会话、静态资源访问控制、SQLite 初始化与迁移 |
+| [space-membership.js](space-membership.js) · [space-content.js](space-content.js) | 配对身份、历史空间映射及内容读写 |
+| [couple-routes.js](couple-routes.js) · [game-routes.js](game-routes.js) | 情侣空间与游戏接口 |
+| [public/](public/) · [界面规范](DESIGN.md) | 网站页面、管理后台、样式与交互 |
+| [frontend-react/](frontend-react/README.md) · [Liquid Glass 接入说明](frontend-react/GLASS-MIGRATION.md) | 合成预览、组件适配与静态资源构建 |
+| [test/](test/) · [tools/](tools/) | 自动化测试、浏览器回归与本地维护工具 |
+
+在仓库根目录运行 `npm test` 执行 Node.js 测试。只验证配对恢复和日记权限时，可运行：
+
+```sh
+node --test test/space-recovery.test.js test/diary.test.js test/miniprogram-diary.test.js
+```
+
+<details>
+<summary><strong>前端预览与组件构建</strong></summary>
+
+```sh
+cd frontend-react
+npm ci --ignore-scripts --no-audit --no-fund
+npm run dev
+```
+
+使用独立浏览器会话访问[合成预览](http://glass-preview.localhost:3012/)。预览仅使用合成数据，禁止代理到 3010、传递真实会话或加载私人媒体。
+
+默认页面只提供合成首页和相册。原版布局合成对照包括 [导航](http://glass-preview.localhost:3012/classic-preview/?glass=nav#overview)、[相册](http://glass-preview.localhost:3012/classic-preview/?glass=album-full#memories) 和 [登录过场](http://glass-preview.localhost:3012/classic-preview/?glass=login)。对照不是登录入口。
+
+在 `frontend-react/` 中运行 `npm run build` 构建预览。维护网站的玻璃组件时，在仓库根目录执行以下命令：
+
+- `node frontend-react/build-glass-system.mjs --stdout` 输出共享样式，更新 `public/space.css` 中唯一的生成区间。
+- `node frontend-react/build-space-glass.mjs` 生成组件包，验证后再同步到 `public/album-glass.js` 并更新相关缓存版本。
+
+保留原生控件语义、键盘操作以及减动、强制配色和无 WebGL 环境下的降级行为。渲染器不得采样真实页面、表单或私人媒体。
+
+</details>
+
+<details>
+<summary><strong>浏览器回归测试</strong></summary>
+
+根目录的开发依赖包含 Playwright。按脚本要求准备 Chrome 或 Playwright 浏览器，并启动对应的本机网站（3010）或合成预览（3012）。仅使用合成数据。
 
 | 在项目根执行 | 验证内容 |
 | --- | --- |
 | `npm test` | Node 测试；部分在内存数据库，部分使用隔离的临时服务与测试目录 |
 | `node tools/check-travel-checklist.cjs` | 两账号临时服务：分享、备注合并与拆分、双方同步和手机布局 |
 | `npm run test:login` | 合成登录页和验证界面 |
-| `npm run test:hero`、`npm run test:bubbles`、`npm run test:profile`、`npm run test:together` | 现用站的主页、泡泡、个人资料/弹幕、日常工具 |
-| `node tools/check-album-compact-spread.cjs` | 现用双页相册（可加 `--width=320` 聚焦窄屏）；复验优先用它 |
-| `node frontend-react/check-glass-system.cjs --live` | 现用静态共享皮肤，后台在测试中使用合成页面/API |
+| `npm run test:hero`、`npm run test:bubbles`、`npm run test:profile`、`npm run test:together` | 本机网站的主页、泡泡、个人资料/弹幕、日常工具 |
+| `node tools/check-album-compact-spread.cjs` | 双页相册（可加 `--width=320` 聚焦窄屏）；复验优先用它 |
+| `node frontend-react/check-glass-system.cjs --live` | 静态共享皮肤，后台在测试中使用合成页面/API |
 | `node frontend-react/check-glass-boundaries.cjs --graph --browser` | 官方组件构建边界和 3012 合成浏览器回归；去掉 `--browser` 可只校源码与构建图 |
 | `node frontend-react/check-top-nav.cjs` | 3012 的原始五链接、键盘、历史和玻璃游标 |
-| `node frontend-react/check-play-glass-buttons.cjs --live`、`node frontend-react/check-admin-glass-cards.cjs --live` | 现用官方游戏按钮和后台数字卡 |
+| `node frontend-react/check-play-glass-buttons.cjs --live`、`node frontend-react/check-admin-glass-cards.cjs --live` | 游戏按钮和后台数字卡 |
 | `npm --prefix frontend-react run test:preview` | 3012 React 合成首页与相册 |
+| `node tools/check-space-recovery.cjs` | 桌面与手机端的配对入口、关系变化后的页面清理 |
+| `node tools/check-couple-wheel-integrated.cjs` | 情侣大转盘的临时服务与浏览器集成测试 |
 
-`npm run test:album` 是包含旧单页断言的综合脚本，`npm run test:ui` 也会调用它。不要把这两个旧入口当作当前双页布局已通过的证明。
+`npm run test:album` 和调用它的 `npm run test:ui` 仍包含旧版单页断言。验证双页布局请使用 `check-album-compact-spread.cjs`。
 
-## 部署边界
+</details>
 
-生产由 Docker Compose 和 Caddy/HTTPS 管理，不影响本机 3010/3012。只有明确授权的部署任务才连接服务器；只传应用代码和经验证的静态产物，保留远端的 `data/`、证书卷和备份。部署前核对 `compose.yaml` 的只读挂载与后端依赖，特别是 `database.js` 还会加载 `hero-messages.js`；此依赖需要在容器中可用。不要用本机数据覆盖远程数据。
+<details>
+<summary><strong>维护工具与游戏资源</strong></summary>
 
+- `npm run db` 使用 Python 3、tkinter 和 sqlite3 在本地只读查看数据库。查询结果和 `preview-db.js` 生成的过滤快照仍可能含有私人资料，请勿公开。
+- 新增服务端模块时，同步检查 `.dockerignore`、`compose.yaml` 与 `tools/test-server-sources.cjs`，确保容器及隔离测试均能加载依赖。
+- 街机对战逻辑见 [arcade-engine.js](public/arcade-engine.js) 和 [arcade-online.js](arcade-online.js)。角色素材放在 `data/arcade-art/`，仅供登录用户访问。联机房间和战况不写入数据库。
+- 情侣大转盘由管理员维护题面与顺序，不保存抽取历史。背景来源见[素材记录](COUPLE-WHEEL-ART.md)。
 
-### 情侣大转盘
+</details>
 
-「一起玩」第 03 项是情侣大转盘。桌面端为弹窗，手机端和三消、拳皇一样使用独立的游戏画面，左上角返回。手机端三消计时中或拳皇联机对局中离开会确认。
+## 反馈问题
 
-四套主题各预设 20 格。题面及顺序存入 SQLite；只允许管理员从后台「情侣大转盘」发布修改。每格只有一个题面，盘上和停盘结果均使用同一原文。无人必须完成任务，不记录抽取历史。背景来源见 [素材记录](COUPLE-WHEEL-ART.md)。
-
-真实回环服务和合成浏览器验证：`node tools/check-couple-wheel-integrated.cjs`，不读现用站数据。
-
-### 双人街机对战
-
-在「一起玩」点 02「拳皇 PK」。可单人对电脑，或邀请当前已关联的另一半，对方在站内接受后开始在线对战。60 秒一局、三局两胜。资料性别为男时默认粥粥，为女时默认 QQ，未设置不猜测。跨设备使用时，两人需要打开同一个可访问的站点；本机 3010 只用于本地预览。
-
-W 跳、S 蹲、A/D 转身移动，J 出拳、K 踢腿、L 格挡、Q 绝招、I 飞吻。飞吻只播放特效，不改变血量或能量。手机可用画面上的触屏控制。
-
-回合规则在 public/arcade-engine.js，输入和界面在 public/arcade.js，角色动作在 public/arcade-sprites.js，配对联机在 arcade-online.js。两套 18 帧的透明动作 WebP （qq-poses.webp 和 zhou-poses.webp）及原站姿回退素材放在本机 data/arcade-art/，只供登录用户访问，不提交到 Git 或移到 public。联机房间和战况不写库。更新服务端资源路由需要重启。
+提交 [Issue](https://github.com/MuChuan129/couple-site/issues) 时，请注明运行环境、复现步骤、预期结果和实际表现。请使用虚构数据复现，避免上传真实照片、账号凭据、Cookie、数据库或未经脱敏的日志。
