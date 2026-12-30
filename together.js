@@ -140,6 +140,12 @@ module.exports = function createTogether(db, transaction, {clock=Date.now,autoPr
       DELETE FROM pair_pokes WHERE pair IN (SELECT id FROM pairs WHERE a=NEW.id OR b=NEW.id);
     END;
   `);
+  // Period detail columns (flow/pain/mood/symptoms), added 2026-12-31.
+  {
+    const cols=db.prepare('PRAGMA table_info(period_log)').all().map(c=>c.name);
+    for(const [name,type] of [['flow','TEXT'],['pain','INTEGER'],['mood','TEXT'],['symptoms','TEXT']])
+      if(!cols.includes(name)) db.exec(`ALTER TABLE period_log ADD COLUMN ${name} ${type}`);
+  }
   const {pairAccess,spaceFor}=require('./space-membership')(db,transaction);
   let activity;transaction(()=>{activity=setupActivity(db);});
   const syntheticSlots=new Map();
@@ -153,7 +159,11 @@ module.exports = function createTogether(db, transaction, {clock=Date.now,autoPr
   const identity = id => get('SELECT username, display_name AS name, active, code AS publicId FROM users LEFT JOIN public_account_ids ON owner=users.id AND retired=0 WHERE id=? AND active=1',id);
   const consent = (pair,id) => get('SELECT periods,presence,activity FROM pair_consent WHERE pair=? AND owner=?',pair,id) || {};
   const sign = id => get('SELECT sign FROM signs WHERE owner=?',id)?.sign ?? null;
-  const periods = owner => all('SELECT id,start,end,note FROM period_log WHERE owner=? ORDER BY start DESC',owner);
+  const PERIOD_FLOWS=new Set(['spotting','light','medium','heavy']);
+  const PERIOD_MOODS=new Set(['calm','happy','irritable','low','tired']);
+  const PERIOD_SYMPTOMS=new Set(['cramps','backache','headache','breast','bloating','acne','insomnia','craving']);
+  const periods = owner => all('SELECT id,start,end,note,flow,pain,mood,symptoms FROM period_log WHERE owner=? ORDER BY start DESC',owner)
+    .map(row=>({...row,symptoms:(()=>{try{const v=JSON.parse(row.symptoms||'[]');return Array.isArray(v)?v.filter(x=>PERIOD_SYMPTOMS.has(x)):[]}catch{return[]}})()}));
   function inviteScoped(me,body,actor){
     if(!validPublicId(actor.publicId))
       throw pairProblem('pair-profile-required','请先完善个人资料，取得自己的三位 ID。');
@@ -371,8 +381,17 @@ module.exports = function createTogether(db, transaction, {clock=Date.now,autoPr
         check(!get(`SELECT 1 FROM period_log WHERE owner=? AND id<>? AND start<=? AND (end IS NULL OR end>=?)`,
           me,id,end || '9999-12-31',start),'日期重叠，请先检查上次记录的结束日期');
         const note = field(body.note,200,true);
-        if (id) check(run('UPDATE period_log SET start=?,end=?,note=? WHERE owner=? AND id=?',start,end,note,me,id).changes,'未找到记录',404);
-        else run('INSERT INTO period_log VALUES(?,?,?,?,?)',randomUUID(),me,start,end,note);
+        const flow = body.flow ? field(body.flow,16) : null;
+        check(!flow || PERIOD_FLOWS.has(flow),'请选择有效的流量记录');
+        const pain = body.pain===''||body.pain==null ? null : Number(body.pain);
+        check(pain===null || (Number.isInteger(pain)&&pain>=0&&pain<=3),'请选择有效的痛感程度');
+        const mood = body.mood ? field(body.mood,16) : null;
+        check(!mood || PERIOD_MOODS.has(mood),'请选择有效的心情记录');
+        const symptoms = body.symptoms==null ? [] : Array.isArray(body.symptoms) ? body.symptoms : [body.symptoms];
+        check(symptoms.length<=8 && symptoms.every(x=>PERIOD_SYMPTOMS.has(x)),'请选择有效的症状记录');
+        const symptomJson = JSON.stringify([...new Set(symptoms)]);
+        if (id) check(run('UPDATE period_log SET start=?,end=?,note=?,flow=?,pain=?,mood=?,symptoms=? WHERE owner=? AND id=?',start,end,note,flow,pain,mood,symptomJson,me,id).changes,'未找到记录',404);
+        else run('INSERT INTO period_log(id,owner,start,end,note,flow,pain,mood,symptoms) VALUES(?,?,?,?,?,?,?,?,?)',randomUUID(),me,start,end,note,flow,pain,mood,symptomJson);
         break;
       }
       case 'removePeriod':

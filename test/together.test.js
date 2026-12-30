@@ -64,8 +64,16 @@ test('经期只向当前指定对象只读分享，撤回或停用立即停止�
   db.exec("UPDATE users SET active=1 WHERE id='1'");
   a.send('share',{on:false});
   assert.equal(b.read('period').shared,null);
-  a.send('period',{id,...row,end:'2024-03-04'});
-  assert.equal(a.read('period').periods[0].end,'2024-03-04');
+  a.send('period',{id,...row,end:'2024-03-04',flow:'medium',pain:'2',mood:'tired',symptoms:['cramps','backache','cramps']});
+  const saved=a.read('period').periods[0];
+  assert.equal(saved.end,'2024-03-04');
+  assert.equal(saved.flow,'medium');
+  assert.equal(saved.pain,2);
+  assert.equal(saved.mood,'tired');
+  assert.deepEqual(saved.symptoms,['cramps','backache']);
+  assert.throws(()=>a.send('period',{id,...row,flow:'huge'}));
+  assert.throws(()=>a.send('period',{id,...row,pain:9}));
+  assert.throws(()=>a.send('period',{id,...row,symptoms:['nope']}));
 });
 
 test('在线记录须双方开启，合并连续活动，超时离线，任一方关闭都清空',t=>{

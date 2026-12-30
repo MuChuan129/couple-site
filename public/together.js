@@ -52,23 +52,83 @@ const Together = (() => {
         canPair?'<form class="space-event-form" data-action="invite">'+inviteField+submit('发送邀请','primary')+'</form>':'')+
       pairButton('refresh','刷新邀请');
   }
+  const FLOW_LABELS={spotting:'点滴',light:'少量',medium:'中等',heavy:'量多'};
+  const PAIN_LABELS=['无痛','轻微','明显','很痛'];
+  const MOOD_LABELS={calm:'平静',happy:'开心',irritable:'烦躁',low:'低落',tired:'疲惫'};
+  const SYMPTOM_LABELS={cramps:'腹痛',backache:'腰酸',headache:'头痛',breast:'乳房胀痛',bloating:'腹胀',acne:'长痘',insomnia:'睡不好',craving:'想吃甜的'};
+  const addDays=(iso,n)=>new Date(Date.parse(iso)+n*86400000).toISOString().slice(0,10);
+  const fmtDay=iso=>{const[,m,d]=iso.split('-');return Number(m)+'月'+Number(d)+'日';};
+  function cycleStats(records){
+    const intervals=records.slice(1,7).map((row,i)=>days(records[i].start,row.start)).filter(v=>v>=15&&v<=60);
+    const durations=records.filter(r=>r.end).slice(0,6).map(r=>days(r.end,r.start)+1).filter(v=>v>=1&&v<=14);
+    const avg=list=>list.length?Math.round(list.reduce((a,b)=>a+b,0)/list.length):null;
+    const sorted=[...intervals].sort((a,b)=>a-b);
+    const median=sorted.length?sorted[Math.floor(sorted.length/2)]:null;
+    const spread=intervals.length>1?Math.max(...intervals)-Math.min(...intervals):null;
+    return {intervals,avgCycle:avg(intervals),medianCycle:median,avgDuration:avg(durations),spread};
+  }
+  // Prediction is a window, not a promise: median cycle ± recent spread.
+  function prediction(records){
+    const latest=records[0], stats=cycleStats(records);
+    if(!latest||!latest.end||!stats.medianCycle||records.length<3)return null;
+    const center=addDays(latest.start,stats.medianCycle);
+    const margin=Math.min(4,Math.max(1,Math.round((stats.spread||2)/2)));
+    const from=addDays(center,-margin), to=addDays(center,margin);
+    const duration=stats.avgDuration||5;
+    return {center,from,to,end:addDays(center,duration-1),ovulation:addDays(center,-14),stats};
+  }
+  function phaseOf(records){
+    const today=localDay(), latest=records[0], pred=prediction(records);
+    if(!latest)return {key:'empty',title:'还没有记录',copy:'记下最近一次开始日期，这里会慢慢学会她的节奏。'};
+    if(!latest.end)return {key:'period',title:'经期第 '+(days(today,latest.start)+1)+' 天',copy:'这几天多休息，热水和暖宝宝比“多喝热水”更管用。'};
+    const cycleDay=days(today,latest.start)+1;
+    if(pred&&today>=addDays(pred.from,-3)&&today<pred.from)return {key:'soon',title:'预计 '+fmtDay(pred.center)+' 前后到来',copy:'提前备好卫生用品和止痛药，行程别排太满。'};
+    if(pred&&today>=pred.from&&today<=pred.to)return {key:'due',title:'就在这几天，预计 '+fmtDay(pred.center),copy:'包里放好用品，留意身体信号，来了就点一下记录。'};
+    if(pred&&today>pred.to)return {key:'late',title:'比预计晚了 '+(days(today,pred.center))+' 天',copy:'偶尔推迟很常见；如果持续异常或明显不适，建议就医看看。'};
+    if(pred&&Math.abs(days(today,pred.ovulation))<=2)return {key:'ovulation',title:'周期第 '+cycleDay+' 天 · 预计排卵期附近',copy:'仅为按历史周期推算，不能作为避孕依据。'};
+    return {key:'calm',title:'周期第 '+cycleDay+' 天',copy:pred?'下次预计 '+fmtDay(pred.center)+' 前后（'+fmtDay(pred.from)+'–'+fmtDay(pred.to)+'）。':'再记两次完整经期，就能估算下次日期。'};
+  }
+  function careTips(records){
+    const phase=phaseOf(records);
+    const tips={
+      period:['备好热水、暖宝宝和她爱吃的小零食','主动分担家务，少安排剧烈运动和长途奔波','痛得厉害或量异常大时，陪她就医，别硬扛'],
+      soon:['提前把卫生用品放进她的包里','这几天少惹她生气，耐心多一点','确认家里止痛药和暖宝宝还有存货'],
+      due:['用品随身带，行程留点弹性','留意腰酸、腹胀等先兆信号','来了第一时间点“今天来了”记录'],
+      late:['先别紧张，压力和作息都会影响周期','陪她放松，观察几天','推迟超过一周或伴随明显不适，建议就医'],
+      ovulation:['这是按历史推算的阶段，仅供参考','不能作为避孕依据，重要决定请用可靠方式'],
+      calm:['状态平稳，适合一起运动和出行','保持记录，预测会越来越准'],
+      empty:['记下最近一次开始日期，慢慢建立规律'],
+    }[phase.key]||[];
+    return '<section class="well tool-care"><h3>贴心提醒</h3><ul>'+tips.map(t=>'<li>'+t+'</li>').join('')+'</ul></section>';
+  }
+  function statsCard(records){
+    const stats=cycleStats(records);
+    if(!stats.intervals.length)return '';
+    const bars=stats.intervals.slice().reverse().map(v=>'<span class="tool-stat-bar" title="周期 '+v+' 天"><i style="height:'+Math.max(18,Math.min(100,v*2.2))+'%"></i><small>'+v+'</small></span>').join('');
+    const regularity=stats.spread==null?'':stats.spread<=4?'比较规律':stats.spread<=8?'略有波动':'波动较大，留意观察';
+    return '<section class="well tool-stats"><h3>周期统计</h3><div class="tool-stat-nums">'+
+      '<span><b>'+(stats.avgCycle||'—')+'</b><small>平均周期（天）</small></span>'+
+      '<span><b>'+(stats.avgDuration||'—')+'</b><small>平均经期（天）</small></span>'+
+      '<span><b>'+(regularity||'—')+'</b><small>规律性</small></span></div>'+
+      '<div class="tool-stat-bars" aria-label="最近周期天数">'+bars+'</div></section>';
+  }
+  function detailTags(row){
+    const tags=[];
+    if(row.flow)tags.push('流量 · '+FLOW_LABELS[row.flow]);
+    if(row.pain!=null)tags.push('痛感 · '+PAIN_LABELS[row.pain]);
+    if(row.mood)tags.push('心情 · '+MOOD_LABELS[row.mood]);
+    for(const key of row.symptoms||[])if(SYMPTOM_LABELS[key])tags.push(SYMPTOM_LABELS[key]);
+    return tags.length?'<span class="tool-tags">'+tags.map(t=>'<em>'+t+'</em>').join('')+'</span>':'';
+  }
   function logRows(records,readonly=false) {
     if (!records.length) return '<p>还没有经期记录。</p>';
     return records.map((row,index) => `<div class="line"><b>${row.start} 至 ${row.end || '今天'}</b>
       · ${days(row.end||localDay(),row.start)+1} 天${row.end?'':'（进行中）'}
-      <small>${esc(row.note)}</small>${records[index+1] ? '<small>与上一次开始相隔 '+days(row.start,records[index+1].start)+' 天</small>' : ''}${readonly?'':button('edit',row.end?'编辑':'编辑 / 记录结束',row.id)+' '+button('removePeriod','删除',row.id,'link danger')}</div>`).join('');
+      ${detailTags(row)}<small>${esc(row.note)}</small>${records[index+1] ? '<small>与上一次开始相隔 '+days(row.start,records[index+1].start)+' 天</small>' : ''}${readonly?'':button('edit',row.end?'编辑':'编辑 / 记录结束',row.id)+' '+button('removePeriod','删除',row.id,'link danger')}</div>`).join('');
   }
   let monthDelta = 0;
-  // Estimate the next start from recorded intervals only, not a fertility forecast.
-  function nextStart(records) {
-    if (records.length < 3 || !records[0].end) return '';
-    const intervals = records.slice(1,7).map((row,i) => days(records[i].start,row.start));
-    const interval = Math.round(intervals.reduce((sum,v)=>sum+v,0) / intervals.length);
-    const day = new Date(Date.parse(records[0].start) + interval*86400000).toISOString().slice(0,10);
-    return day > records[0].end && day >= localDay() ? day : '';
-  }
-  function cycleCalendar(records) {
-    const estimate=nextStart(records);
+  function cycleCalendar(records,readonly=false) {
+    const pred=prediction(records);
     const today = localDay(), date = new Date(today+'T12:00:00');
     date.setDate(1); date.setMonth(date.getMonth()+monthDelta);
     const year=date.getFullYear(), month=date.getMonth()+1;
@@ -78,10 +138,13 @@ const Together = (() => {
     const cells=Array.from({length:first+count},(_,i)=>{
       if(i<first) return '<span aria-hidden="true"></span>';
       const day=i-first+1, iso=prefix+String(day).padStart(2,'0'),
-        recorded=records.some(row=>iso>=row.start && iso<=(row.end||today));
-      const label=month+'月'+day+'日'+(recorded?'，经期记录':iso===estimate?'，估算开始日期':'');
-      const tile=iso>today ? day : '<button type="button" aria-pressed="false" data-action="cycleDay" data-value="'+iso+'" aria-label="'+label+'">'+day+'</button>';
-      return '<time datetime="'+iso+'" class="tool-cal-day'+(recorded?' recorded':iso===estimate?' estimated':'')+'"'+(iso===today?' aria-current="date"':'')+' aria-label="'+label+'">'+tile+'</time>';
+        recorded=records.some(row=>iso>=row.start && iso<=(row.end||today)),
+        predicted=!recorded&&pred&&iso>=pred.center&&iso<=pred.end,
+        window=!recorded&&!predicted&&pred&&iso>=pred.from&&iso<=pred.to,
+        ovulation=!recorded&&pred&&iso===pred.ovulation;
+      const label=month+'月'+day+'日'+(recorded?'，经期记录':predicted?'，预计经期':window?'，预计开始窗口':ovulation?'，预计排卵日':'');
+      const tile=readonly||iso>today ? day : '<button type="button" aria-pressed="false" data-action="cycleDay" data-value="'+iso+'" aria-label="'+label+'">'+day+'</button>';
+      return '<time datetime="'+iso+'" class="tool-cal-day'+(recorded?' recorded':predicted?' predicted':window?' estimated':'')+(ovulation?' ovulation':'')+'"'+(iso===today?' aria-current="date"':'')+' aria-label="'+label+'">'+tile+'</time>';
     }).join('');
     return '<section class="well rose tool-calendar"><div class="inline">'+button('cycleMonth','上个月','-1',quiet)+
       '<h3 tabindex="-1" id="cycleMonthTitle" aria-live="polite">'+year+'年'+month+'月</h3>'+
@@ -89,7 +152,7 @@ const Together = (() => {
       headers.map(s=>'<small aria-hidden="true">'+s+'</small>').join('')+cells+'</div>'+
       '<div id="cycleSelection" role="status" hidden></div>'+
       button('cycleToday','回今天','',quiet)+
-      '<small>实色为已记录的经期。'+(estimate ? '虚线为估算开始日：'+estimate+'，按近期平均间隔推算，仅供记录参考，不用于避孕。' : '记录三次完整经期后可估算下次开始日。')+'</small></section>';
+      '<small><span class="tool-legend recorded"></span>已记录 <span class="tool-legend predicted"></span>预计经期 <span class="tool-legend estimated"></span>开始窗口 <span class="tool-legend ovulation"></span>预计排卵日。'+(pred ? '下次预计 '+fmtDay(pred.center)+' 前后，按近期周期中位数推算，仅供参考，不用于避孕。' : '记录三次完整经期后可估算下次日期。')+'</small></section>';
   }
   function readonlyPeriod() {
     const {periodAccess,pairEligibility,shared}=data;
@@ -98,31 +161,46 @@ const Together = (() => {
         button('profile','打开个人资料','',quiet)+'</section>';
     }
     if(pairEligibility==='active' && Array.isArray(shared)){
-      return '<section class="well tool-period-readonly"><h3>对方分享的经期 · 只读</h3><p>这些记录由对方主动分享，只有对方可以修改或撤回。</p>'+
+      const phase=phaseOf(shared);
+      return '<section class="well rose tool-period-hero"><p class="tool-period-kicker">她分享的经期 · 只读</p><h3>'+phase.title+'</h3><p>'+phase.copy+'</p></section>'+
+        cycleCalendar(shared,true)+careTips(shared)+statsCard(shared)+
+        '<section class="well tool-period-readonly"><h3>历史记录</h3><p>这些记录由对方主动分享，只有对方可以修改或撤回。</p>'+
         logRows(shared,true)+'</section>';
     }
     return '<section class="well tool-period-readonly"><h3>经期记录 · 只读</h3><p>只有女方主动分享后，你才能查看她的记录；你无法添加或修改。</p></section>';
+  }
+  function chipGroup(name,labels,selected,multiple=false){
+    return '<div class="tool-chips" role="group" aria-label="'+name+'">'+Object.entries(labels).map(([value,label])=>{
+      const on=multiple?(selected||[]).includes(value):String(selected??'')===value;
+      return '<label class="tool-chip"><input type="'+(multiple?'checkbox':'radio')+'" name="'+name+'" value="'+value+'"'+(on?' checked':'')+'><span>'+label+'</span></label>';
+    }).join('')+'</div>';
   }
   function period() {
     if(data.periodAccess!=='write')return readonlyPeriod();
     const {periods,shared,sharing,partner} = data;
     const latest = periods[0], entry = periods.find(row => row.id===editing);
-    const today = localDay();
-    const cycle = periods.length>1 ? `上次周期 ${days(latest.start,periods[1].start)} 天` : '记录两次开始日期后显示周期间隔';
-    const status = latest ? (latest.end ? `上次经期共 ${days(latest.end,latest.start)+1} 天` : `本次经期第 ${days(today,latest.start)+1} 天`) : '从第一条记录开始';
-    return `${cycleCalendar(periods)}<div class="well rose"><h3>${status}</h3><p>${cycle} · 仅作记录</p>
-      ${latest && !latest.end && !entry ? button('finish','今天结束',latest.id,quiet):''}</div>
+    const today = localDay(), phase=phaseOf(periods);
+    const quick = !entry && (!latest || latest.end)
+      ? '<form data-action="period" class="tool-quick"><input type="hidden" name="start" value="'+today+'"><input type="hidden" name="end" value=""><input type="hidden" name="note" value="">'+submit('今天来了 · 一键记录','primary')+'</form>'
+      : !entry && latest && !latest.end
+        ? button('finish','今天结束 · 一键记录',latest.id,primary)
+        : '';
+    return `<section class="well rose tool-period-hero"><p class="tool-period-kicker">姨妈助手</p><h3>${phase.title}</h3><p>${phase.copy}</p>${quick}</section>`
+      + cycleCalendar(periods) + careTips(periods) + statsCard(periods) + `
       <form class="space-event-form" data-action="period">
-        <h3>${entry?'编辑经期':'记录经期'}</h3>
+        <h3>${entry?'编辑经期':'补记经期'}</h3>
         <input type="hidden" name="id" value="${entry?.id||''}">
         <div class="two"><label>开始日期<input type="date" name="start" required max="${today}" value="${entry?.start||today}"></label>
         <label>结束日期（可留空）<input type="date" name="end" max="${today}" value="${entry?.end||''}"></label></div>
+        <fieldset class="tool-field"><legend>流量</legend>${chipGroup('flow',FLOW_LABELS,entry?.flow||'')}</fieldset>
+        <fieldset class="tool-field"><legend>痛感</legend>${chipGroup('pain',{0:'无痛',1:'轻微',2:'明显',3:'很痛'},entry?.pain??'')}</fieldset>
+        <fieldset class="tool-field"><legend>心情</legend>${chipGroup('mood',MOOD_LABELS,entry?.mood||'')}</fieldset>
+        <fieldset class="tool-field"><legend>症状（可多选）</legend>${chipGroup('symptoms',SYMPTOM_LABELS,entry?.symptoms||[],true)}</fieldset>
         <label>备注（选填）<input name="note" maxlength="200" value="${esc(entry?.note||'')}" placeholder="记下今天的感受"></label>
-        <small>${sharing && partner ? '所有日期和备注已分享给 '+name(partner) : '仅自己可见'}</small>
+        <small>${sharing && partner ? '所有日期、症状和备注已分享给 '+name(partner) : '仅自己可见'}</small>
         ${submit(entry?'保存修改':'保存记录')}${entry?button('edit','取消编辑'):''}
       </form>
       <div class="inline">${partner && (partner.active || sharing) ? button('share',sharing?'撤回全部分享':'分享给 '+name(partner),sharing?'off':'on',quiet) : '<p>有另一半后可选择分享。</p>'}</div>
-      
       <div><h3>经期历史（${periods.length}）</h3>${logRows(periods)}</div>`;
   }
 
@@ -477,7 +555,7 @@ const Together = (() => {
     if(action==='share'&&fields.on){
       const partner=data.partner;
       if(!partner)return;
-      prompt={title:'分享经期记录？',copy:'将过去和之后的经期日期及备注只读分享给 '+partner.name+'（@'+partner.username+'）。你可以随时撤回。',accept:'开启只读分享',variant:'standard'};
+      prompt={title:'分享经期记录？',copy:'将过去和之后的经期日期、症状和备注只读分享给 '+partner.name+'（@'+partner.username+'）。你可以随时撤回。',accept:'开启只读分享',variant:'standard'};
     }
     if(action==='activityConsent')prompt=fields.on
       ? {title:'同意记录板块时长？',copy:'双方同意后，会互相看到近 3 天内六个站内板块的停留时长。不会记录浏览的内容，后台停留不计时。',accept:'同意记录',variant:'standard'}
@@ -522,7 +600,7 @@ const Together = (() => {
   body.addEventListener('change',e=>{if(e.target.id==='visitDay')updateVisits();});
   body.addEventListener('submit',e=>{
     e.preventDefault();
-    const fields=Object.fromEntries(new FormData(e.target));
+    const formData=new FormData(e.target); const fields=Object.fromEntries(formData); if(e.target.dataset.action==='period')fields.symptoms=formData.getAll('symptoms');
     if (e.target.dataset.action==='invite' && 'publicId' in fields) {
       if(!/^[1-9][0-9]{2}$/.test(fields.publicId))return;
       fields.publicId=Number(fields.publicId);

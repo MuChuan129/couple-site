@@ -1349,6 +1349,37 @@ body:has(#adminNav) { --pink:var(--sea);--cream:var(--base);--line:var(--rule) }
 #dailyBody .tool-calendar + .well.rose { background:none; padding:0 4px; gap:4px }
 #dailyBody .tool-calendar + .well.rose h3 { color:var(--journal-rose); font-size:1.125rem }
 #dailyBody .tool-calendar + .well.rose button { justify-self:start }
+/* Period assistant: hero phase card, care tips, stats, chips (2026-12-31). */
+#dailyBody .tool-period-hero { background:linear-gradient(150deg,#fdf0ef,#f9e3e8); color:#582c38; gap:6px }
+#dailyBody .tool-period-kicker { margin:0; font-size:.8rem; letter-spacing:.14em; color:var(--journal-rose); font-weight:600 }
+#dailyBody .tool-period-hero h3 { margin:0; font-size:1.3rem; color:#602d41 }
+#dailyBody .tool-period-hero p { margin:0; line-height:1.65 }
+#dailyBody .tool-quick { margin-top:8px }
+#dailyBody .tool-care ul { margin:0; padding-inline-start:1.2em; line-height:1.8 }
+#dailyBody .tool-stat-nums { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; text-align:center }
+#dailyBody .tool-stat-nums b { display:block; font-size:1.05rem; color:var(--journal-rose) }
+#dailyBody .tool-stat-nums small { color:#714654 }
+#dailyBody .tool-stat-bars { display:flex; align-items:flex-end; gap:10px; height:72px; padding-top:8px }
+#dailyBody .tool-stat-bar { display:grid; grid-template-rows:1fr auto; justify-items:center; gap:2px; height:100%; flex:1 }
+#dailyBody .tool-stat-bar i { align-self:end; width:min(26px,70%); border-radius:6px 6px 2px 2px; background:linear-gradient(180deg,#d77d95,#b44762) }
+#dailyBody .tool-stat-bar small { color:#714654; font-variant-numeric:tabular-nums }
+#dailyBody .tool-tags { display:flex; flex-wrap:wrap; gap:4px; margin-top:4px }
+#dailyBody .tool-tags em { font-style:normal; font-size:.78rem; padding:2px 8px; border-radius:999px; background:#f9e3e8; color:#7c3549 }
+#dailyBody .tool-field { border:0; margin:0; padding:0; display:grid; gap:6px }
+#dailyBody .tool-field legend { padding:0; font-weight:600 }
+#dailyBody .tool-chips { display:flex; flex-wrap:wrap; gap:6px }
+#dailyBody .tool-chip input { position:absolute; opacity:0; pointer-events:none }
+#dailyBody .tool-chip span { display:inline-grid; place-items:center; min-height:40px; padding:6px 14px; border:1px solid #dfb3bf; border-radius:999px; background:#fff9fa; cursor:pointer }
+#dailyBody .tool-chip input:checked + span { background:#b44762; border-color:#b44762; color:#fff; font-weight:600 }
+#dailyBody .tool-chip input:focus-visible + span { outline:2px solid var(--deep); outline-offset:2px }
+#dailyBody .tool-cal-day.predicted:not(.recorded) { background:#f6cfd9; color:#7c3549; font-weight:600 }
+#dailyBody .tool-cal-day.ovulation:not(.recorded) { box-shadow:inset 0 0 0 2px #8c6aa6; color:var(--journal-violet); font-weight:700 }
+#dailyBody .tool-legend { display:inline-block; width:.72em; height:.72em; border-radius:3px; margin-inline:2px; vertical-align:-1px }
+#dailyBody .tool-legend.recorded { background:#b44762 }
+#dailyBody .tool-legend.predicted { background:#f6cfd9 }
+#dailyBody .tool-legend.estimated { background:#f4eef9; border:1px dashed #8c6aa6 }
+#dailyBody .tool-legend.ovulation { box-shadow:inset 0 0 0 2px #8c6aa6 }
+
 
 /* Presence is an explicit first-party timeline, with time strings still selectable. */
 #dailyBody #history .line { padding:16px 0 8px }

@@ -194,7 +194,7 @@ test('home actions only expose recorded common-space additions and the requestin
  insert.run('own-diary','a','2026-12-18','b','valid-pair','我的私密正文',SERVER_TIME-40,SERVER_TIME-30,null);
  insert.run('peer-diary','b','2026-12-18','a','valid-pair','另一半锁定正文',SERVER_TIME-30,SERVER_TIME-20,null);
  insert.run('deleted-diary','a','2026-12-17','b','valid-pair','撤销内容',SERVER_TIME-40,SERVER_TIME-10,SERVER_TIME-1);
- f.db.exec("INSERT INTO period_log VALUES('medical','b','2026-12-17',NULL,'健康字段绝不能返回')");
+ f.db.exec("INSERT INTO period_log(id,owner,start,end,note) VALUES('medical','b','2026-12-17',NULL,'健康字段绝不能返回')");
  const result=(await f.call('home/activity',{token:a})).data;
  assert.deepEqual(result.actions,[{kind:'diary-save',at:SERVER_TIME-30},{kind:'photo-upload',at:SERVER_TIME-100},{kind:'anniversary-create',at:SERVER_TIME-200}]);
  assert.deepEqual((await f.call('home/activity',{token:b})).data.actions.map(x=>x.at),[SERVER_TIME-20,SERVER_TIME-100,SERVER_TIME-200]);
