@@ -4036,3 +4036,22 @@ body#admin-workbench #users .account-actions button[data-official-glass-button] 
   #app :is(dialog.space-dialog,.identity-panel,#dailyBody),#admin-workbench dialog{scrollbar-width:none}
   :is(dialog,.identity-panel,.travel-edit,.travel-scroll,.diary-index,.diary-content,.diary-status,#dailyBody)::-webkit-scrollbar{display:none}
 }
+
+/* Period assistant v2: closer to 恋爱记 (2026-12-31). */
+#dailyBody .tool-care-banner { background:linear-gradient(120deg,#ffe9f2,#fff3e6); border:1px solid #f6c6d8 }
+#dailyBody .tool-period-hero { border-radius:18px }
+#dailyBody .tool-cal-grid { gap:6px 4px }
+#dailyBody .tool-cal-day { min-height:clamp(38px,10vw,48px); border-radius:14px; font-size:1.02rem }
+#dailyBody .tool-cal-day.recorded { background:#ef4444 }
+#dailyBody .tool-cal-day.predicted:not(.recorded) { background:#fecdd3; color:#9f1239 }
+#dailyBody .tool-cal-day.estimated:not(.recorded) { background:#ede9fe; border:1px dashed #a78bfa; color:#6d28d9 }
+#dailyBody .tool-cal-day.ovulation:not(.recorded) { box-shadow:inset 0 0 0 2px #8b5cf6; color:#7c3aed }
+#dailyBody .tool-cal-day[aria-current=date] { outline:2px solid #ec4899; outline-offset:-2px; border-radius:14px }
+#dailyBody .tool-history-row { position:relative; padding-inline-start:22px }
+#dailyBody .tool-history-row::before { content:""; position:absolute; left:6px; top:18px; width:9px; height:9px; border-radius:50% 50% 50% 4px; background:#fda4af; transform:rotate(-45deg) }
+#dailyBody .tool-history-row::after { content:""; position:absolute; left:10px; top:32px; bottom:-6px; border-left:2px dashed #fecdd3 }
+#dailyBody .tool-history-row:last-child::after { display:none }
+#dailyBody .tool-interval { color:#9ca3af }
+#dailyBody .tool-chip span { border-radius:14px; min-height:44px; padding:8px 16px }
+#dailyBody .tool-chip input:checked + span { background:#ec4899; border-color:#ec4899 }
+#dailyBody .tool-period-settings summary { cursor:pointer; font-weight:700; min-height:44px; display:flex; align-items:center }

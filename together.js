@@ -145,6 +145,9 @@ module.exports = function createTogether(db, transaction, {clock=Date.now,autoPr
     const cols=db.prepare('PRAGMA table_info(period_log)').all().map(c=>c.name);
     for(const [name,type] of [['flow','TEXT'],['pain','INTEGER'],['mood','TEXT'],['symptoms','TEXT']])
       if(!cols.includes(name)) db.exec(`ALTER TABLE period_log ADD COLUMN ${name} ${type}`);
+    db.exec(`CREATE TABLE IF NOT EXISTS period_settings (
+      owner TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+      cycle_days INTEGER, duration_days INTEGER)`);
   }
   const {pairAccess,spaceFor}=require('./space-membership')(db,transaction);
   let activity;transaction(()=>{activity=setupActivity(db);});
@@ -159,7 +162,7 @@ module.exports = function createTogether(db, transaction, {clock=Date.now,autoPr
   const identity = id => get('SELECT username, display_name AS name, active, code AS publicId FROM users LEFT JOIN public_account_ids ON owner=users.id AND retired=0 WHERE id=? AND active=1',id);
   const consent = (pair,id) => get('SELECT periods,presence,activity FROM pair_consent WHERE pair=? AND owner=?',pair,id) || {};
   const sign = id => get('SELECT sign FROM signs WHERE owner=?',id)?.sign ?? null;
-  const PERIOD_FLOWS=new Set(['spotting','light','medium','heavy']);
+  const PERIOD_FLOWS=new Set(['spotting','very_light','light','medium','heavy','very_heavy']);
   const PERIOD_MOODS=new Set(['calm','happy','irritable','low','tired']);
   const PERIOD_SYMPTOMS=new Set(['cramps','backache','headache','breast','bloating','acne','insomnia','craving']);
   const periods = owner => all('SELECT id,start,end,note,flow,pain,mood,symptoms FROM period_log WHERE owner=? ORDER BY start DESC',owner)
@@ -261,6 +264,10 @@ module.exports = function createTogether(db, transaction, {clock=Date.now,autoPr
       otherEnabled: eligible && Boolean(theirs.presence),
       activityEnabled:eligible&&!!mine.activity,otherActivityEnabled:eligible&&!!theirs.activity,activityMutual,serverNow:now,
       periods: view === 'period' && gender==='female' ? periods(me) : [],
+      periodSettings: view === 'period' && gender==='female'
+        ? (get('SELECT cycle_days AS cycleDays,duration_days AS durationDays FROM period_settings WHERE owner=?',me) || {cycleDays:null,durationDays:null})
+        : (view === 'period' && eligible && gender==='male' && theirs.periods
+          ? (get('SELECT cycle_days AS cycleDays,duration_days AS durationDays FROM period_settings WHERE owner=?',other) || {cycleDays:null,durationDays:null}) : null),
       shared: view === 'period' && eligible && gender==='male' && theirs.periods ? periods(other) : null,
       sign: sign(me), otherSign: partner?.active ? sign(other) : null,
       cityCount: get('SELECT count(DISTINCT city) AS n FROM places WHERE owner=? OR pair=?',me,partner?.active ? pair : null).n,
@@ -384,7 +391,7 @@ module.exports = function createTogether(db, transaction, {clock=Date.now,autoPr
         const flow = body.flow ? field(body.flow,16) : null;
         check(!flow || PERIOD_FLOWS.has(flow),'请选择有效的流量记录');
         const pain = body.pain===''||body.pain==null ? null : Number(body.pain);
-        check(pain===null || (Number.isInteger(pain)&&pain>=0&&pain<=3),'请选择有效的痛感程度');
+        check(pain===null || (Number.isInteger(pain)&&pain>=0&&pain<=4),'请选择有效的痛感程度');
         const mood = body.mood ? field(body.mood,16) : null;
         check(!mood || PERIOD_MOODS.has(mood),'请选择有效的心情记录');
         const symptoms = body.symptoms==null ? [] : Array.isArray(body.symptoms) ? body.symptoms : [body.symptoms];
@@ -392,6 +399,16 @@ module.exports = function createTogether(db, transaction, {clock=Date.now,autoPr
         const symptomJson = JSON.stringify([...new Set(symptoms)]);
         if (id) check(run('UPDATE period_log SET start=?,end=?,note=?,flow=?,pain=?,mood=?,symptoms=? WHERE owner=? AND id=?',start,end,note,flow,pain,mood,symptomJson,me,id).changes,'未找到记录',404);
         else run('INSERT INTO period_log(id,owner,start,end,note,flow,pain,mood,symptoms) VALUES(?,?,?,?,?,?,?,?,?)',randomUUID(),me,start,end,note,flow,pain,mood,symptomJson);
+        break;
+      }
+      case 'periodSettings': {
+        requirePeriodOwner();
+        const cycleDays = body.cycleDays===''||body.cycleDays==null ? null : Number(body.cycleDays);
+        const durationDays = body.durationDays===''||body.durationDays==null ? null : Number(body.durationDays);
+        check(cycleDays===null || (Number.isInteger(cycleDays)&&cycleDays>=20&&cycleDays<=45),'姨妈周期请填 20–45 天');
+        check(durationDays===null || (Number.isInteger(durationDays)&&durationDays>=2&&durationDays<=10),'姨妈时长请填 2–10 天');
+        run(`INSERT INTO period_settings(owner,cycle_days,duration_days) VALUES(?,?,?)
+             ON CONFLICT(owner) DO UPDATE SET cycle_days=excluded.cycle_days,duration_days=excluded.duration_days`,me,cycleDays,durationDays);
         break;
       }
       case 'removePeriod':

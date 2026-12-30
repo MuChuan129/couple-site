@@ -52,8 +52,8 @@ const Together = (() => {
         canPair?'<form class="space-event-form" data-action="invite">'+inviteField+submit('发送邀请','primary')+'</form>':'')+
       pairButton('refresh','刷新邀请');
   }
-  const FLOW_LABELS={spotting:'点滴',light:'少量',medium:'中等',heavy:'量多'};
-  const PAIN_LABELS=['无痛','轻微','明显','很痛'];
+  const FLOW_LABELS={very_light:'非常少量',light:'少量',medium:'中量',heavy:'大量',very_heavy:'非常大量',spotting:'点滴'};
+  const PAIN_LABELS=['完全不痛','轻微痛','比较痛','非常痛','超级痛'];
   const MOOD_LABELS={calm:'平静',happy:'开心',irritable:'烦躁',low:'低落',tired:'疲惫'};
   const SYMPTOM_LABELS={cramps:'腹痛',backache:'腰酸',headache:'头痛',breast:'乳房胀痛',bloating:'腹胀',acne:'长痘',insomnia:'睡不好',craving:'想吃甜的'};
   const addDays=(iso,n)=>new Date(Date.parse(iso)+n*86400000).toISOString().slice(0,10);
@@ -69,12 +69,13 @@ const Together = (() => {
   }
   // Prediction is a window, not a promise: median cycle ± recent spread.
   function prediction(records){
-    const latest=records[0], stats=cycleStats(records);
-    if(!latest||!latest.end||!stats.medianCycle||records.length<3)return null;
-    const center=addDays(latest.start,stats.medianCycle);
+    const latest=records[0], stats=cycleStats(records), settings=data?.periodSettings||{};
+    const cycle=settings.cycleDays||stats.medianCycle;
+    if(!latest||!latest.end||!cycle||(!settings.cycleDays&&records.length<3))return null;
+    const center=addDays(latest.start,cycle);
     const margin=Math.min(4,Math.max(1,Math.round((stats.spread||2)/2)));
     const from=addDays(center,-margin), to=addDays(center,margin);
-    const duration=stats.avgDuration||5;
+    const duration=settings.durationDays||stats.avgDuration||5;
     return {center,from,to,end:addDays(center,duration-1),ovulation:addDays(center,-14),stats};
   }
   function phaseOf(records){
@@ -122,9 +123,9 @@ const Together = (() => {
   }
   function logRows(records,readonly=false) {
     if (!records.length) return '<p>还没有经期记录。</p>';
-    return records.map((row,index) => `<div class="line"><b>${row.start} 至 ${row.end || '今天'}</b>
+    return records.map((row,index) => `<div class="line tool-history-row"><b>${row.start} 至 ${row.end || '今天'}</b>
       · ${days(row.end||localDay(),row.start)+1} 天${row.end?'':'（进行中）'}
-      ${detailTags(row)}<small>${esc(row.note)}</small>${records[index+1] ? '<small>与上一次开始相隔 '+days(row.start,records[index+1].start)+' 天</small>' : ''}${readonly?'':button('edit',row.end?'编辑':'编辑 / 记录结束',row.id)+' '+button('removePeriod','删除',row.id,'link danger')}</div>`).join('');
+      ${detailTags(row)}<small>${esc(row.note)}</small>${records[index+1] ? '<small class="tool-interval">间隔'+days(row.start,records[index+1].start)+'天</small>' : ''}${readonly?'':button('edit',row.end?'编辑':'编辑 / 记录结束',row.id)+' '+button('removePeriod','删除',row.id,'link danger')}</div>`).join('');
   }
   let monthDelta = 0;
   function cycleCalendar(records,readonly=false) {
@@ -162,7 +163,8 @@ const Together = (() => {
     }
     if(pairEligibility==='active' && Array.isArray(shared)){
       const phase=phaseOf(shared);
-      return '<section class="well rose tool-period-hero"><p class="tool-period-kicker">她分享的经期 · 只读</p><h3>'+phase.title+'</h3><p>'+phase.copy+'</p></section>'+
+      const pred=prediction(shared), left=pred?days(pred.center,localDay()):null;
+      return '<section class="well rose tool-period-hero tool-care-banner"><p class="tool-period-kicker">男友关爱</p><h3>'+(left!=null&&left>0?'女友姨妈还有 '+left+' 天到达，去做准备':phase.title)+'</h3><p>'+phase.copy+'</p></section>'+
         cycleCalendar(shared,true)+careTips(shared)+statsCard(shared)+
         '<section class="well tool-period-readonly"><h3>历史记录</h3><p>这些记录由对方主动分享，只有对方可以修改或撤回。</p>'+
         logRows(shared,true)+'</section>';
@@ -181,9 +183,9 @@ const Together = (() => {
     const latest = periods[0], entry = periods.find(row => row.id===editing);
     const today = localDay(), phase=phaseOf(periods);
     const quick = !entry && (!latest || latest.end)
-      ? '<form data-action="period" class="tool-quick"><input type="hidden" name="start" value="'+today+'"><input type="hidden" name="end" value=""><input type="hidden" name="note" value="">'+submit('今天来了 · 一键记录','primary')+'</form>'
+      ? '<form data-action="period" class="tool-quick"><input type="hidden" name="start" value="'+today+'"><input type="hidden" name="end" value=""><input type="hidden" name="note" value="">'+submit('月经 · 来了','primary')+'</form>'
       : !entry && latest && !latest.end
-        ? button('finish','今天结束 · 一键记录',latest.id,primary)
+        ? button('finish','月经 · 结束了',latest.id,primary)
         : '';
     return `<section class="well rose tool-period-hero"><p class="tool-period-kicker">姨妈助手</p><h3>${phase.title}</h3><p>${phase.copy}</p>${quick}</section>`
       + cycleCalendar(periods) + careTips(periods) + statsCard(periods) + `
@@ -192,8 +194,8 @@ const Together = (() => {
         <input type="hidden" name="id" value="${entry?.id||''}">
         <div class="two"><label>开始日期<input type="date" name="start" required max="${today}" value="${entry?.start||today}"></label>
         <label>结束日期（可留空）<input type="date" name="end" max="${today}" value="${entry?.end||''}"></label></div>
-        <fieldset class="tool-field"><legend>流量</legend>${chipGroup('flow',FLOW_LABELS,entry?.flow||'')}</fieldset>
-        <fieldset class="tool-field"><legend>痛感</legend>${chipGroup('pain',{0:'无痛',1:'轻微',2:'明显',3:'很痛'},entry?.pain??'')}</fieldset>
+        <fieldset class="tool-field"><legend>流量等级</legend>${chipGroup('flow',FLOW_LABELS,entry?.flow||'')}</fieldset>
+        <fieldset class="tool-field"><legend>痛经等级</legend>${chipGroup('pain',{0:'完全不痛',1:'轻微痛',2:'比较痛',3:'非常痛',4:'超级痛'},entry?.pain??'')}</fieldset>
         <fieldset class="tool-field"><legend>心情</legend>${chipGroup('mood',MOOD_LABELS,entry?.mood||'')}</fieldset>
         <fieldset class="tool-field"><legend>症状（可多选）</legend>${chipGroup('symptoms',SYMPTOM_LABELS,entry?.symptoms||[],true)}</fieldset>
         <label>备注（选填）<input name="note" maxlength="200" value="${esc(entry?.note||'')}" placeholder="记下今天的感受"></label>
@@ -201,6 +203,13 @@ const Together = (() => {
         ${submit(entry?'保存修改':'保存记录')}${entry?button('edit','取消编辑'):''}
       </form>
       <div class="inline">${partner && (partner.active || sharing) ? button('share',sharing?'撤回全部分享':'分享给 '+name(partner),sharing?'off':'on',quiet) : '<p>有另一半后可选择分享。</p>'}</div>
+      <details class="well tool-period-settings"><summary>姨妈助手设置</summary>
+        <p><small>注：姨妈预测由你设置的姨妈周期和姨妈时长决定，留空则按历史记录自动推算。</small></p>
+        <form class="space-event-form" data-action="periodSettings">
+          <label>姨妈周期（天）<input type="number" name="cycleDays" min="20" max="45" placeholder="自动" value="${data.periodSettings?.cycleDays||''}"></label>
+          <label>姨妈时长（天）<input type="number" name="durationDays" min="2" max="10" placeholder="自动" value="${data.periodSettings?.durationDays||''}"></label>
+          ${submit('保存设置')}
+        </form></details>
       <div><h3>经期历史（${periods.length}）</h3>${logRows(periods)}</div>`;
   }
 
