@@ -4055,3 +4055,41 @@ body#admin-workbench #users .account-actions button[data-official-glass-button] 
 #dailyBody .tool-chip span { border-radius:14px; min-height:44px; padding:8px 16px }
 #dailyBody .tool-chip input:checked + span { background:#ec4899; border-color:#ec4899 }
 #dailyBody .tool-period-settings summary { cursor:pointer; font-weight:700; min-height:44px; display:flex; align-items:center }
+
+/* Period assistant v3: clean single-accent redesign (2026-12-31). */
+#dailyBody .tool-period-hero, #dailyBody .tool-care-banner { background:#fff; border:1px solid #f3e2e8; box-shadow:0 6px 24px rgba(236,72,153,.08); padding:18px }
+#dailyBody .tool-period-kicker { color:#ec4899; font-weight:700; letter-spacing:.06em; margin:0 0 6px }
+#dailyBody .tool-period-hero h3 { font-size:1.45rem; margin:0 0 6px; color:#1f2937 }
+#dailyBody .tool-period-hero p:last-child { color:#6b7280; margin:0; line-height:1.6 }
+#dailyBody .tool-calendar { background:#fff; border:1px solid #f3e2e8; border-radius:18px; padding:14px }
+#dailyBody .tool-cal-head { display:flex; align-items:center; justify-content:space-between; gap:8px }
+#dailyBody .tool-cal-head strong { font-size:1.1rem; color:#1f2937 }
+#dailyBody .tool-cal-head button { width:40px; height:40px; min-height:40px; border-radius:50%; padding:0; font-size:1rem }
+#dailyBody .tool-cal-grid { gap:4px; margin-top:10px }
+#dailyBody .tool-cal-dow { color:#9ca3af; font-size:.8rem; text-align:center; padding:2px 0 }
+#dailyBody .tool-cal-day { min-height:42px; border-radius:12px; display:grid; place-items:center; color:#374151; font-weight:600 }
+#dailyBody .tool-cal-day.recorded { background:#f43f5e; color:#fff }
+#dailyBody .tool-cal-day.predicted:not(.recorded) { background:#ffe4e6; color:#be123c }
+#dailyBody .tool-cal-day.estimated:not(.recorded) { background:#f5f3ff; border:1px dashed #c4b5fd; color:#7c3aed }
+#dailyBody .tool-cal-day.ovulation:not(.recorded) { box-shadow:inset 0 0 0 2px #a78bfa; color:#7c3aed }
+#dailyBody .tool-cal-day[aria-current=date] { outline:2px solid #ec4899; outline-offset:-2px }
+#dailyBody .tool-cal-day[aria-current=date].recorded { outline-color:#9f1239 }
+#dailyBody .tool-calendar > button { width:auto; min-height:36px; padding:6px 18px; margin-top:10px; border-radius:999px }
+#dailyBody .tool-legend { color:#6b7280; font-size:.85rem; line-height:1.9; margin:10px 0 0 }
+#dailyBody .tool-dot { display:inline-block; width:10px; height:10px; border-radius:3px; margin:0 4px 0 10px; vertical-align:-1px }
+#dailyBody .tool-dot:first-child { margin-left:0 }
+#dailyBody .tool-dot.recorded { background:#f43f5e }
+#dailyBody .tool-dot.predicted { background:#ffe4e6; border:1px solid #fda4af }
+#dailyBody .tool-dot.estimated { background:#f5f3ff; border:1px dashed #c4b5fd }
+#dailyBody .tool-dot.ovulation { background:#fff; border:2px solid #a78bfa }
+#dailyBody .tool-care-tips { background:#fff7fa; border:1px solid #f3e2e8; border-radius:18px; padding:16px 18px }
+#dailyBody .tool-care-tips h3 { margin:0 0 8px; color:#1f2937 }
+#dailyBody .tool-care-tips ul { margin:0; padding-inline-start:1.1em; color:#4b5563; line-height:1.7 }
+#dailyBody .tool-stats { gap:10px }
+#dailyBody .tool-stat { background:#fff; border:1px solid #f3e2e8; border-radius:16px; padding:14px }
+#dailyBody .tool-stat strong { color:#ec4899; font-size:1.3rem }
+#dailyBody .tool-stat small { color:#6b7280 }
+#dailyBody .tool-chip span { background:#fff; border:1.5px solid #f3c6d8; color:#374151 }
+#dailyBody .tool-chip input:checked + span { background:#ec4899; border-color:#ec4899; color:#fff }
+#dailyBody .tool-history-row { padding-block:10px; border-bottom:1px solid #f9e8ef }
+#dailyBody .tool-history-row:last-child { border-bottom:0 }
