@@ -4,7 +4,7 @@ const path=require('node:path'),fs=require('node:fs'),os=require('node:os'),vm=r
 const copy=require('../tools/test-server-sources.cjs'),actual=require('../miniprogram-auth');
 const PNG=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aZz8AAAAASUVORK5CYII=','base64');
 const HERO='hero-12345678-0000-4000-8000-012345678901.png', SERVER_TIME=Date.parse('2026-12-18T15:00:00Z');
-function fixture(t,{home=true,hero=true,activity=false,diary=false,homeTools=false,homeWrites=false,local=false}={}){
+function fixture(t,{extras=false,daily=false,home=true,hero=true,activity=false,diary=false,homeTools=false,homeWrites=false,local=false}={}){
  const folder=fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(),'couple-mini-home-it-'))),parent=fs.realpathSync(os.tmpdir());
  let store;
  t.after(()=>{
@@ -21,7 +21,7 @@ function fixture(t,{home=true,hero=true,activity=false,diary=false,homeTools=fal
  const media=store.MEDIA_DIR,db=store.fixtureDb;
  db.exec("INSERT INTO pairs VALUES('valid-pair','a','b')");
  const env=local?{COUPLE_MINI_LOCAL_BRIDGE:'enabled',...(homeWrites?{COUPLE_MINI_LOCAL_HOME_WRITES:'enabled'}:{})}:{COUPLE_MINI_BINDING:'enabled',COUPLE_PUBLIC_ORIGIN:'https://family.invalid',COUPLE_MINI_SCOPE:'existing-two-only',COUPLE_MINI_APP_ID:'wx'+'a'.repeat(16),COUPLE_MINI_APP_SECRET:'b'.repeat(32),COUPLE_MINI_BINDING_KEY_HEX:'c'.repeat(64),
-  ...(home?{COUPLE_MINI_HOME:'enabled'}:{}),...(hero?{COUPLE_MINI_HOME_HERO:'enabled'}:{}),...(activity?{COUPLE_MINI_HOME_ACTIVITY:'enabled',COUPLE_MINI_ALBUM_WRITES:'enabled',COUPLE_MINI_TIMELINE_WRITES:'enabled'}:{}),...(diary?{COUPLE_MINI_DIARY:'enabled'}:{}),...(homeTools?{COUPLE_MINI_HOME_MOOD:'enabled',COUPLE_MINI_HOME_DANMAKU:'enabled'}:{}),...(homeWrites?{COUPLE_MINI_HOME_MOOD_WRITES:'enabled',COUPLE_MINI_HOME_DANMAKU_WRITES:'enabled',COUPLE_MINI_HOME_HERO_WRITES:'enabled'}:{})};
+  ...(extras?{COUPLE_MINI_PROFILE:'enabled',COUPLE_MINI_TRAVEL:'enabled',COUPLE_MINI_TRAVEL_MANAGE:'enabled'}:{}),...(daily?{COUPLE_MINI_DAILY:'enabled',COUPLE_MINI_DAILY_WRITES:'enabled'}:{}),...(home?{COUPLE_MINI_HOME:'enabled'}:{}),...(hero?{COUPLE_MINI_HOME_HERO:'enabled'}:{}),...(activity?{COUPLE_MINI_HOME_ACTIVITY:'enabled',COUPLE_MINI_ALBUM_WRITES:'enabled',COUPLE_MINI_TIMELINE_WRITES:'enabled'}:{}),...(diary?{COUPLE_MINI_DIARY:'enabled'}:{}),...(homeTools?{COUPLE_MINI_HOME_MOOD:'enabled',COUPLE_MINI_HOME_DANMAKU:'enabled'}:{}),...(homeWrites?{COUPLE_MINI_HOME_MOOD_WRITES:'enabled',COUPLE_MINI_HOME_DANMAKU_WRITES:'enabled',COUPLE_MINI_HOME_HERO_WRITES:'enabled'}:{})};
  let dispatch,presentationReads=0,heroReads=0;
  let actionAt=SERVER_TIME-100;
  const stamp=fn=>(...args)=>{
@@ -316,3 +316,77 @@ test('homepage image reads exactly current canonical file, no path/query/album f
  assert.equal((await fail('home')).status,401);
 });
 
+
+test('native daily uses current pair and consent without exposing other tools',async t=>{
+ const off=fixture(t),token=await off.bind('a');
+ assert.equal((await off.call('daily/period',{token})).status,403);
+ const f=fixture(t,{daily:true,activity:true}),a=await f.bind('a'),b=await f.bind('b');
+ const call=(view,token,data)=>f.call('daily/'+view,{token,...(data?{method:'POST',data}:{})});
+ assert.equal((await call('period')).status,401);
+ const peer=await call('people',a);
+ assert.equal(peer.status,200);
+ assert.equal(peer.data.partner,'合成乙');
+ assert.deepEqual(Object.keys(peer.data).sort(),['canPoke','detail','incoming','mood','partner','serverNow','track']);
+ assert.equal((await call('signal',a,{action:'poke'})).status,200);
+ const incoming=(await call('people',b)).data.incoming;
+ assert.ok(incoming);
+ assert.equal((await call('signal',b,{action:'takePoke',id:incoming})).data.received,true);
+ assert.equal((await call('signal',b,{action:'takePoke',id:incoming})).data.received,false);
+ const row={action:'period',start:'2026-10-01',end:'2026-10-04',note:'合成记录'};
+ assert.equal((await call('period',a,row)).status,403);
+ const mine=await call('period',b,row);
+ assert.equal(mine.status,200);
+ const id=mine.data.records[0].id;
+ assert.equal((await call('period',a)).data.records,null);
+ assert.equal((await call('period',b,{action:'share',on:true})).status,200);
+ assert.equal((await call('period',a)).data.records[0].note,row.note);
+ assert.equal((await call('period',a,{action:'removePeriod',id})).status,403);
+ assert.equal((await call('period',b,{action:'unlink'})).status,400);
+ await call('period',b,{action:'share',on:false});
+ assert.equal((await call('period',a)).data.records,null);
+ assert.equal((await call('period',b,{action:'removePeriod',id})).data.records.length,0);
+ const pulse=()=>call('signal',a,{action:'pulse',visible:true,section:'daily'});
+ assert.equal((await pulse()).data.mutual,false);
+ assert.equal(f.db.prepare('SELECT COUNT(*) n FROM visits').get().n,0);
+ assert.equal((await call('presence',a,{action:'presence',on:true})).data.mutual,false);
+ const both=await call('presence',b,{action:'presence',on:true});
+ assert.equal(both.data.mutual,true);
+ assert.equal('records' in both.data,false);
+ assert.equal((await pulse()).data.detail,false);
+ assert.equal(f.db.prepare('SELECT COUNT(*) n FROM visits').get().n,1);
+ await call('presence',a,{action:'activityConsent',on:true});
+ assert.equal((await pulse()).data.detail,false);
+ await call('presence',b,{action:'activityConsent',on:true});
+ assert.equal((await pulse()).data.detail,true);
+ assert.equal((await call('presence',b,{action:'presence',on:false})).data.mutual,false);
+ assert.equal(f.db.prepare('SELECT COUNT(*) n FROM visits').get().n,0);
+});
+
+test('native paired avatar and travel structure stay scoped to authorized accounts',async t=>{
+ const f=fixture(t,{extras:true}),a=await f.bind('a'),b=await f.bind('b');
+ const avatar='avatar-12345678-0000-4000-8000-012345678901.png';
+ fs.mkdirSync(f.media,{recursive:true});fs.writeFileSync(path.join(f.media,avatar),PNG);
+ f.store.setUserAvatar('b',avatar);
+ assert.equal((await f.call('daily/people',{token:a})).data.peerMime,'image/png');
+ assert.deepEqual((await f.call('daily/avatar',{token:a})).data,PNG);
+ assert.equal((await f.call('daily/avatar',{token:b})).status,404);
+ const change=(token,data)=>f.call('travel-checklist/manage',{method:'POST',token,data});
+ const sheet=async token=>(await f.call('travel-checklist',{token})).data;
+ const created=await change(a,{action:'createTrip',name:'测试清单'});
+ assert.equal(created.status,200);
+ const tripId=created.data.selectedTripId;
+ assert.equal((await sheet(b)).trips.length,0);
+ const version=async()=>(await sheet(a)).trips[0].structureVersion;
+ const fields={tripId,structureVersion:await version(),action:'createCategory',name:'测试分类'};
+ assert.equal((await change(a,fields)).status,200);
+ assert.equal((await change(a,fields)).status,409);
+ const categoryId=(await sheet(a)).trips[0].categories[0].id;
+ assert.equal((await change(a,{tripId,categoryId,structureVersion:await version(),action:'createItem',name:'测试条目'})).status,200);
+ assert.equal((await change(a,{tripId,structureVersion:await version(),action:'setShared',shared:true})).status,200);
+ assert.equal((await sheet(b)).trips[0].categories[0].items[0].name,'测试条目');
+ assert.equal((await change(b,{...fields,structureVersion:await version()})).status,200);
+ assert.equal((await change(b,{action:'setShared',tripId,shared:false,structureVersion:await version()})).status,403);
+ assert.equal((await change(a,{tripId,action:'deleteTrip'})).status,400);
+ f.db.exec('DELETE FROM pairs');
+ assert.notEqual((await f.call('daily/avatar',{token:a})).status,200);
+});

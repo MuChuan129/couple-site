@@ -362,7 +362,7 @@ th,td{padding:12px}
 }
 
 </style>
-<link rel="stylesheet" href="/space.css?v=31f3b85e0b22">
+<link rel="stylesheet" href="/space.css?v=08660813b2c2">
 <style id="admin-workbench-style">
 /* 后台独立外观：沿用原站的青墨色，减少装饰，不改变控制器或前台。 */
 body#admin-workbench {
@@ -740,6 +740,7 @@ html { scrollbar-gutter:stable }
                     <div class="muted">可上传图片或短视频，支持 JPG、PNG、WebP、GIF、MP4、WebM，最大 30 MB。</div>
                     <p class="muted" id="backgroundStatus" role="status"></p>
                     <div id="backgroundPreview"></div>
+                    <div id="backgroundUploadStatus" class="muted" role="status"></div>
                     <div class="row"><input id="backgroundFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm"><button class="btn" id="uploadBackground">上传并应用</button></div>
                 </div>
                 <div class="notice">保存后刷新前端即可看到新的名称和欢迎语。其他版块内容在“相册与纪念日”中管理。</div>
@@ -868,7 +869,7 @@ html { scrollbar-gutter:stable }
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
     <div id="siteGlassToasts"></div>
     <script src="/pair-page.js"></script>
-    <script src="/motion.js?v=motion-b573751e5449"></script>
+    <script src="/motion.js?v=motion-be8e73446201"></script>
     <script>
         const $ = s => document.querySelector(s); let timer; function toast(s) { if(window.CoupleGlassToast){clearTimeout(timer);$('#toast').style.display='none';return window.CoupleGlassToast.show(s);} $('#toast').textContent = s; $('#toast').style.display = 'block'; clearTimeout(timer); timer = setTimeout(() => $('#toast').style.display = 'none', 2500) } function esc(s) { return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])) }
         async function api(url, opts = {}) { const r = await fetch(url, { credentials: 'same-origin', ...opts, headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) } }); let d = {}; try { d = await r.json() } catch { } if (!r.ok) throw Object.assign(Error(d.error || '请求失败'), { status: r.status }); return d }
@@ -1094,7 +1095,42 @@ html { scrollbar-gutter:stable }
         addEventListener('hashchange', () => showSection(true));
         $('#saveSite').onclick = async () => { try { await api('/api/admin/settings', { method: 'PATCH', body: JSON.stringify({ title: $('#sTitle').value, welcome: $('#sWelcome').value, subtitle: $('#sSubtitle').value }) }); toast('首页信息已保存 💕');return true; } catch (e) { toast(e.message) } };
         $('#uploadLogo').onclick = async () => { const file = $('#logoFile').files[0]; if (!file) return toast('请先选择一张图片'); if (file.size > 6 * 1024 * 1024) return toast('图片不能超过 6 MB'); const data = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsDataURL(file) }); try { await api('/api/admin/logo', { method: 'POST', body: JSON.stringify({ data }) }); $('#logoPreview').src = '/api/site-logo?v=' + Date.now(); $('#logoPreview').hidden = false; $('#logoFile').value = ''; toast('登录页图片已更新 💕') } catch (e) { toast(e.message) } };
-        $('#uploadBackground').onclick = async () => { const file = $('#backgroundFile').files[0]; if (!file) return toast('请先选择背景文件'); if (file.size > 30 * 1024 * 1024) return toast('背景文件不能超过 30 MB'); const data = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsDataURL(file) }); try { await api('/api/admin/login-background', { method: 'POST', body: JSON.stringify({ data }) }); $('#backgroundFile').value = ''; await load(true); toast('登录背景已更新 💕') } catch (e) { toast(e.message) } };
+        async function sendBackgroundPart(file,id,offset){
+            const part=file.slice(offset,offset+256*1024);
+            const result=await api('/api/admin/login-background',{
+                method:'POST',body:part,signal:AbortSignal.timeout(240000),
+                headers:{'Content-Type':file.type,'X-Background-Id':id,
+                    'X-Background-Offset':String(offset),'X-Background-Size':String(file.size)}
+            });
+            const next=offset+part.size;
+            if(next===file.size?result.ok!==true:result.received!==next)throw Error('上传未获确认，请刷新后检查背景');
+            return next;
+        }
+        $('#uploadBackground').onclick=async()=>{
+            const input=$('#backgroundFile'),file=input.files[0],status=$('#backgroundUploadStatus');
+            if(!file?.size)return toast('请选择非空背景文件');
+            if(file.size>30*1024*1024)return toast('背景文件不能超过 30 MB');
+            const id=Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
+            let offset=0;
+            input.disabled=true;
+            const progress=sent=>{
+                status.textContent='上传中 '+Math.min(99,Math.floor(sent/file.size*100))+'% · 服务器已接收 '+(offset/1048576).toFixed(1)+' / '+(file.size/1048576).toFixed(1)+' MB，请勿关闭页面';
+            };
+            try{
+                while(offset<file.size){
+                    progress(offset);
+                    offset=await sendBackgroundPart(file,id,offset);
+                }
+                input.value='';
+                status.textContent='上传完成 100% · 登录背景已更新';
+                try{await load(true)}catch{toast('背景已保存，请刷新查看预览')}
+            }catch(e){
+                status.textContent=e.name==='TimeoutError'?'上传超时，请切换网络或压缩视频后重试':
+                    e instanceof TypeError?'网络中断，请检查连接后重新上传':e.message;
+                toast(status.textContent);
+            }
+            finally{input.disabled=false}
+        };
         $('#createUser').onclick = async () => { const password=$('#newPass').value; if(password.length<6){$('#newPass').focus();return toast('暗号至少需要 6 位。');} try { await api('/api/admin/users', { method: 'POST', body: JSON.stringify({ username: $('#newUser').value, displayName: $('#newName').value, password: $('#newPass').value }) }); $('#newUser').value = ''; $('#newName').value = ''; $('#newPass').value = ''; await load(); toast('账号已创建') } catch (e) { toast(e.message) } };
         const issueDialog=$('#adminResetDialog'),issueCheck=$('#adminResetConfirm'),issueGenerate=$('#adminResetGenerate');
         const issueCode=$('#adminResetCode'),issueReceipt=$('#adminResetReceipt'),issueStatus=$('#adminResetStatus');

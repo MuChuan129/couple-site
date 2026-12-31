@@ -3,14 +3,14 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),{Database
 const createDiary=require('../diary'),{createApi,createStore,readConfig}=require('../miniprogram-auth');
 const env={COUPLE_MINI_BINDING:'enabled',COUPLE_MINI_SCOPE:'existing-two-only',COUPLE_MINI_APP_ID:'wx'+'c'.repeat(16),COUPLE_MINI_APP_SECRET:'d'.repeat(32),COUPLE_MINI_BINDING_KEY_HEX:'e'.repeat(64),COUPLE_PUBLIC_ORIGIN:'https://family.invalid'};
 const versionClock=Date.parse('2026-12-17T15:59:59.999Z');
-function fixture(t,{enabled=true,writable=false}={}){
+function fixture(t,{notes=false,enabled=true,writable=false}={}){
  const db=new DatabaseSync(':memory:');t.after(()=>db.close());
  db.exec("PRAGMA foreign_keys=ON;CREATE TABLE users(id TEXT PRIMARY KEY, username TEXT, display_name TEXT, active INTEGER, gender TEXT); CREATE TABLE public_account_ids(owner TEXT,code INTEGER,retired INTEGER); CREATE TABLE anniversaries(id TEXT,title TEXT,date TEXT,note TEXT,sort_order INTEGER); CREATE TABLE pairs(id TEXT PRIMARY KEY,a TEXT REFERENCES users(id),b TEXT REFERENCES users(id)); INSERT INTO users VALUES('a','lyz','合成甲',1,'female'),('b','sqq','合成乙',1,'male'),('out','lyz','另一合成账号',1,'male'); INSERT INTO public_account_ids VALUES('a',521,0),('b',520,0),('out',300,0)");
  let time=versionClock;
  const transaction=fn=>{db.exec('BEGIN IMMEDIATE');try{fn();db.exec('COMMIT');}catch(e){db.exec('ROLLBACK');throw e;}};
  const asWeb=createDiary(db,transaction,{now:()=>time});
  const webSession=userId=>userId?{sid:'fixture-browser-'+userId,userId}:null;
- const config=readConfig({...env,...(enabled?{COUPLE_MINI_DIARY:'enabled'}:{}),...(writable?{COUPLE_MINI_DIARY_WRITES:'enabled'}:{})});
+ const config=readConfig({...env,...(notes?{COUPLE_MINI_DIARY_NOTES:'enabled'}:{}),...(enabled?{COUPLE_MINI_DIARY:'enabled'}:{}),...(writable?{COUPLE_MINI_DIARY_WRITES:'enabled'}:{})});
  const handler=createApi({config,getPairAccess:id=>{
    const pair=db.prepare("SELECT id FROM pairs WHERE (a=? OR b=?) AND a IN ('a','b') AND b IN ('a','b')").get(id,id);
    return pair?{kind:'legacy',paired:true,pairId:pair.id}:null;
@@ -97,3 +97,21 @@ test('only today and own by bearer; date and text limits, revoked token, and und
  assert.equal(f.asWeb.entry('a','2026-12-16','own').entry.text,'不可覆盖');
 });
 
+
+test('native comments, annotations and reactions require a shared unlocked entry',async t=>{
+ const f=fixture(t,{notes:true});f.pair();
+ const old=f.put('a','2026-12-13','两个人的合成日记');
+ const locked=f.put('a','2026-12-14','锁定合成记录');
+ const token=await f.bind('b','stub-second');
+ const write=(kind,data)=>f.call('diary/'+kind,{token,method:'POST',data});
+ const read=async()=> (await f.call('diary/entry/partner/2026-12-13',{token}))[1];
+ assert.equal((await read()).allowNotes,true);
+ assert.equal((await write('comment',{entryId:locked.id,text:'未解锁'}))[0],423);
+ assert.equal((await write('comment',{entryId:old.id,text:'合成留言'}))[0],200);
+ assert.equal((await write('annotation',{entryId:old.id,revision:old.revision,start:0,end:3,text:'合成批注'}))[0],200);
+ const e=(await read()).entry;
+ assert.equal(e.annotations[0].quote,'两个人');
+ assert.equal((await write('reaction',{commentId:e.comments[0].id,key:'heart'}))[0],200);
+ assert.equal((await read()).entry.comments[0].reactions[0].count,1);
+ assert.equal((await write('save',{date:'2026-12-17',text:'没有写正文的权限'}))[0],403);
+});

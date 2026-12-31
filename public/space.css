@@ -559,7 +559,7 @@ body:has(#app) .toast.visible { opacity:1;translate:0 }
   #app #spaceHeader .space-peer #accountPeerMood:has(#accountPeerMoodArt:not([hidden])) { gap:2px }
 }
 /* On paired tablets, two cards need their own row before the mobile breakpoint. */
-@media(min-width:741px) and (max-width:1000px) {
+@media(min-width:741px) and (max-width:1100px) {
   #app #spaceHeader .space-bar:has(> .space-people > .space-peer:not([hidden])) {
     grid-template-columns:minmax(0,1fr) auto; gap:4px 8px; padding-block:8px;
   }
@@ -1910,10 +1910,11 @@ dialog.site-confirm#siteConfirmDialog::-webkit-scrollbar { display:none }
 #app #homePlay {
   display:flex;gap:16px;align-items:center;width:100%;margin-top:18px;padding:18px 22px;
   border:1px solid #a66c4d40;border-radius:12px;text-align:left;
-  color:var(--deep);background:linear-gradient(115deg,#f9eee1a8,#efdcc2b8 60%,#fcf6ec);
+  color:#63394a;background:linear-gradient(110deg,#fff3f6,#fce4eb);border-color:#efcad6;
+  --control-rose-hover:#ffe5ed;
   box-shadow:inset 0 1px #fff9;transition:box-shadow .2s,transform .2s;
 }
-#homePlay > svg { flex:none;width:45px;height:45px;color:#905036 }
+#homePlay > svg { flex:none;width:45px;height:45px;color:#a44b69 }
 #homePlay b { display:block;font-size:1.13rem;line-height:1.55 }
 #homePlay small { color:inherit;font-size:.85rem;line-height:1.4 }
 #homePlay .home-enter { display:flex;align-items:center;flex:none;gap:8px;margin-left:auto;font-size:.92rem;font-weight:650 }
@@ -1927,9 +1928,9 @@ dialog.site-confirm#siteConfirmDialog::-webkit-scrollbar { display:none }
 }
 body:has(#homeRoom[open]) { overflow:hidden }
 #homeRoom::backdrop { background:#201810ab }
-#homeRoom .home-stage,#homeRoom canvas { display:block;width:100%;height:100%;touch-action:none;outline:0 }
-#homeRoom canvas { cursor:grab }
-#homeRoom canvas:active { cursor:grabbing }
+#homeRoom .home-stage,#homeRoom .home-stage > canvas { display:block;width:100%;height:100%;touch-action:none;outline:0 }
+#homeRoom .home-stage > canvas { cursor:grab }
+#homeRoom .home-stage > canvas:active { cursor:grabbing }
 #homeRoom .home-status { position:absolute;inset:50% 10% auto;transform:translateY(-50%);text-align:center;color:#fbf5e8 }
 #homeRoom .home-hud { position:absolute;display:flex;align-items:center;gap:10px;inset:max(env(safe-area-inset-top),16px) max(env(safe-area-inset-right),16px) auto max(env(safe-area-inset-left),16px);pointer-events:none }
 #homeRoom .home-hud output,#homeRoom button,#homeKeys,#homeRoom [data-stick] {
@@ -1965,10 +1966,6 @@ body:has(#homeRoom[open]) { overflow:hidden }
   #homePlay .home-enter { font-size:0;gap:0 }
 }
 @media (prefers-reduced-motion:reduce) { #app #homePlay,#app #homePlay:hover { transition:none;transform:none } }
-@media (prefers-color-scheme:dark) {
-  #app #homePlay { color:#f9ebdb;background:#4d382f;border-color:#946853 }
-  #homePlay > svg { color:#ffceac }
-}
 
 
 
@@ -4037,6 +4034,73 @@ body#admin-workbench #users .account-actions button[data-official-glass-button] 
   :is(dialog,.identity-panel,.travel-edit,.travel-scroll,.diary-index,.diary-content,.diary-status,#dailyBody)::-webkit-scrollbar{display:none}
 }
 
+/* Keep the scroll target below the actual two-row paired header. */
+@media (max-width:1100px) {
+  #app:has(> #spaceHeader .space-peer:not([hidden])) :is(.space-content section[id],#profile) { scroll-margin-top:136px; }
+}
+
+/* A compact landscape header keeps the three original controls in normal flow. */
+@media (orientation:landscape) and (min-width:741px) and (max-width:1100px) {
+  #app #spaceHeader .space-bar:has(> .space-people > .space-peer:not([hidden])) {
+    inline-size:min(1180px,calc(100% - 28px));
+    grid-template-columns:minmax(0,max-content) 44px;
+    justify-content:center; gap:4px 8px;
+  }
+  #app #spaceHeader:has(.space-peer:not([hidden])) .space-people {
+    grid-area:1 / 1 / 2 / -1; justify-self:center; max-inline-size:min(100%,32rem); inline-size:100%;
+  }
+  #app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) {
+    justify-content:center;
+  }
+  #app #spaceHeader:has(.space-peer:not([hidden])) .space-session {
+    grid-area:2 / 2; align-self:center; justify-self:center; inline-size:44px;
+  }
+  #app #spaceHeader .space-bar:has(> .space-people > .space-peer:not([hidden])) nav.space-nav[data-space-nav-glass] {
+    grid-area:2 / 1; justify-self:center;
+  }
+}
+@media (orientation:landscape) and (min-width:760px) and (max-width:1100px) {
+  #app #spaceHeader .space-bar:has(> .space-people > .space-peer:not([hidden])) {
+    grid-template-columns:minmax(min-content,1fr) max-content minmax(44px,1fr);
+    justify-content:normal; gap:0 8px; padding-block:4px;
+  }
+  #app #spaceHeader:has(.space-peer:not([hidden])) .space-people {
+    grid-area:1 / 1; justify-self:stretch; min-inline-size:312px; max-inline-size:100%; inline-size:auto;
+  }
+  #app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) {
+    justify-content:flex-start;
+  }
+  #app #spaceHeader:has(.space-peer:not([hidden])) .space-session {
+    grid-area:1 / 3; align-self:center; justify-self:end;
+  }
+  #app #spaceHeader .space-bar:has(> .space-people > .space-peer:not([hidden])) nav.space-nav[data-space-nav-glass] {
+    grid-area:1 / 2;
+  }
+  #app:has(> #spaceHeader .space-peer:not([hidden])) :is(.space-content section[id],#profile) { scroll-margin-top:88px; }
+}
+
+/* The narrowest portrait reached by rotation keeps all five full-size hit targets. */
+@media (max-width:319px) {
+  #app #spaceHeader .space-bar:has(> .space-people > .space-peer:not([hidden])) {
+    inline-size:calc(100% - 4px); column-gap:0;
+  }
+  #app #spaceHeader .space-bar:has(> .space-people > .space-peer:not([hidden])) > .space-people {
+    inline-size:calc(100% - 24px); justify-self:center;
+  }
+  #app #spaceHeader .space-bar:has(> .space-people > .space-peer:not([hidden])) nav.space-nav[data-space-nav-glass] {
+    gap:0; padding-inline:0;
+  }
+  #app #spaceHeader .space-bar:has(> .space-people > .space-peer:not([hidden])) nav.space-nav[data-space-nav-glass] > a {
+    min-inline-size:44px; padding-inline:1px; gap:1px;
+  }
+}
+
+/* Preserve full labels and touch height; spend less horizontal gutter in the compact row. */
+@media (orientation:landscape) and (min-width:760px) and (max-width:920px) {
+  #app #spaceHeader .space-bar:has(> .space-people > .space-peer:not([hidden])) nav.space-nav[data-space-nav-glass] > a {
+    padding-inline:6px; min-inline-size:44px;
+  }
+}
 /* Period assistant v2: closer to 恋爱记 (2026-12-31). */
 #dailyBody .tool-care-banner { background:linear-gradient(120deg,#ffe9f2,#fff3e6); border:1px solid #f6c6d8 }
 #dailyBody .tool-period-hero { border-radius:18px }
@@ -4055,7 +4119,6 @@ body#admin-workbench #users .account-actions button[data-official-glass-button] 
 #dailyBody .tool-chip span { border-radius:14px; min-height:44px; padding:8px 16px }
 #dailyBody .tool-chip input:checked + span { background:#ec4899; border-color:#ec4899 }
 #dailyBody .tool-period-settings summary { cursor:pointer; font-weight:700; min-height:44px; display:flex; align-items:center }
-
 /* Period assistant v3: clean single-accent redesign (2026-12-31). */
 #dailyBody .tool-period-hero, #dailyBody .tool-care-banner { background:#fff; border:1px solid #f3e2e8; box-shadow:0 6px 24px rgba(236,72,153,.08); padding:18px }
 #dailyBody .tool-period-kicker { color:#ec4899; font-weight:700; letter-spacing:.06em; margin:0 0 6px }
@@ -4093,7 +4156,6 @@ body#admin-workbench #users .account-actions button[data-official-glass-button] 
 #dailyBody .tool-chip input:checked + span { background:#ec4899; border-color:#ec4899; color:#fff }
 #dailyBody .tool-history-row { padding-block:10px; border-bottom:1px solid #f9e8ef }
 #dailyBody .tool-history-row:last-child { border-bottom:0 }
-
 /* Period assistant v4: primary/secondary pages like 恋爱记 (2026-12-31). */
 #dailyBody .tool-period-topbar { display:grid; grid-template-columns:44px 1fr 44px; align-items:center; margin:0 0 12px }
 #dailyBody .tool-period-topbar strong { text-align:center; font-size:1.15rem; color:#1f2937 }
@@ -4110,7 +4172,6 @@ body#admin-workbench #users .account-actions button[data-official-glass-button] 
 #dailyBody .tool-settings-note { background:#fffbeb; color:#92400e; border-radius:12px; padding:10px 14px; font-size:.9rem }
 #dailyBody .tool-period-form fieldset { border:0; padding:0; margin:16px 0 }
 #dailyBody .tool-period-form legend { font-weight:700; color:#1f2937; margin-bottom:8px }
-
 /* Period assistant v5: custom date selects (2026-12-31). */
 #dailyBody .tool-date-field > span { display:block; margin-bottom:6px; color:#374151; font-weight:600 }
 #dailyBody .tool-date-selects { display:grid; grid-template-columns:1.3fr 1fr 1fr; gap:8px }

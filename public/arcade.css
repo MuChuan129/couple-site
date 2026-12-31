@@ -129,3 +129,28 @@
 @keyframes arcade-hit{0%{transform:translate(-50%,-50%) scale(.34) rotate(-6deg);opacity:.88}37%{transform:translate(-50%,-50%) scale(.8) rotate(8deg);opacity:1}100%{transform:translate(-50%,-50%) scale(1.06) rotate(14deg);opacity:0}}
 @keyframes arcade-kiss{from{transform:translate(-50%,-50%) scale(.36);opacity:.78}45%{opacity:1}to{transform:translate(calc(-50% + var(--kiss-d)*75%),-95%) scale(.85);opacity:0}}
 @keyframes arcade-dust{from{transform:translate(-50%,-52%) scale(.48);opacity:.84}to{transform:translate(-50%,-65%) scale(1.15);opacity:0}}
+
+/* Keep active arcade surfaces on stable, opaque paint boundaries. The real game
+   canvas and controls must not share the rounded, scrolling top-layer backing. */
+[data-glass-page=space] #app #playDialog.arcade-dialog{
+ overflow:visible;background:#fff0ed;background-image:none;box-shadow:0 19px 70px #51314962;
+}
+#app #playDialog.arcade-dialog #playStage{
+ max-height:calc(100dvh - 18px - clamp(18px,4vw,38px));
+ overflow:auto;overscroll-behavior:contain;scrollbar-width:none;
+}
+#app #playDialog.arcade-dialog #playStage::-webkit-scrollbar{display:none}
+#app #playDialog.arcade-dialog .arcade-screen:focus-visible{outline-offset:-3px}
+.arcade-dialog .arcade-screen{contain:paint}
+.arcade-dialog .arcade-backdrop{z-index:0}
+.arcade-dialog .arcade-inputs{position:relative;isolation:isolate}
+/* Whole-body sprite rendering already paints the characters. Keep their
+   contact shadow without requiring a filtered, composited actor subtree. */
+.arcade-dialog .arcade-screen.sprite-ready .arcade-fighter{filter:none}
+.arcade-dialog .arcade-screen.sprite-ready .arcade-shadow{
+ filter:none;background:radial-gradient(ellipse,#29233362 0%,#29233359 43%,transparent 73%);
+}
+.arcade-dialog .arcade-start>div{backdrop-filter:none;-webkit-backdrop-filter:none}
+#app #coupleMobileGame[data-game-kind=arcade] .mobile-game-bar{
+ background:#fff1f4;backdrop-filter:none;-webkit-backdrop-filter:none;
+}

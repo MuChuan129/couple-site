@@ -30,7 +30,7 @@
 
 - 不把所有静态控件宣称是完整官方组件。现用完整官方为登录 ActionButton、相册二钮、一起玩三钮、后台三张统计 Card；首页五个原生链接只加 Lens。认证成功过场靠数字波形及 CSS 遮罩，不许用页面截图。其它映射是保语义的静态 CSS。锁版本和哈希见 `frontend-react/src/vendor/liquid-glass/registry-lock.json`。不使用整页截图或 DOM 采样，不让副本/窗口绘制私密表单、用户/媒体，不引入上游默认快照或整页 Sweep/Gather。
 - 定向视觉优先从现有组件源与精准选择器改一次。共享 CSS 在 `frontend-react/src/glass-system.css` 与三个清单维护，`node frontend-react/build-glass-system.mjs --stdout` 生成单一区间；现用官方合包由 `node frontend-react/build-space-glass.mjs` 生成。先验后同步 `public/album-glass.js`、共享区间及有需要的缓存版本。不要删原生降级、添远程加载或重复挂载 WebGL。兼容减动、强制色、无 GPU。
-- 后端用 `npm test`（隔离数据）；现用双页优先 `node tools/check-album-compact-spread.cjs`，旧 `npm run test:album` / `test:ui` 含旧单页断言，不作为当前双页通过依据。按触及范围跑 README 的登录/主页/头像/日常用例、`node frontend-react/check-glass-system.cjs --live` 和 `node frontend-react/check-glass-boundaries.cjs --graph`，需要隔离浏览器才加 `--browser`。正确区分需要已运行的 3010/3012 与纯离线命令。
+- 后端用 `npm test`（隔离数据）；现用双页优先 `npm run test:album`（直接运行 `node tools/check-album-compact-spread.cjs` 亦可），`npm run test:ui` 的相册部分使用同一双页脚本。原相册脚本保留为 `npm run test:album:legacy`，含旧单页断言，仅作独立诊断，不作为当前双页通过依据；旧操作及动画用例仍须按当前双页需求单独核验。按触及范围跑 README 的登录/主页/头像/日常用例、`node frontend-react/check-glass-system.cjs --live` 和 `node frontend-react/check-glass-boundaries.cjs --graph`，需要隔离浏览器才加 `--browser`。正确区分需要已运行的 3010/3012 与纯离线命令。旧浏览器脚本（例如 `test:profile`、`test:album:legacy`）仍会读取本机服务静态资源，应在仅含合成数据的独立服务内运行，不接正在使用的真实 3010/3012；`test:ui` 只有全部入口的隔离及依赖明确后才能整体运行，不作为默认的真实站点验收。
 - 用手机和桌面、鼠标/触屏/键盘、浅深主题及减动校对；检查首帧、过场中、收尾、有无焦点丢失和串触。结果只报告实际跑过、确认过的范围，不静默把旧断言或未启动的服务写成全绿。
 
 

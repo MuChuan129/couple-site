@@ -49,10 +49,31 @@ npm start
 
 服务就绪后会自动打开[网站首页](http://localhost:3010/)。也可以运行 `node server.js`，仅启动服务。
 
-- **普通用户**可从[注册页](http://localhost:3010/register)创建账号，登录后在「另一半」中邀请对方。当前配对要求双方均未配对，且资料中的性别分别为男、女。双方确认后，选择「进入情侣主页」。详见[站内使用指南](http://localhost:3010/user-guide)。
 - **管理员**在首页登录后，可进入[管理后台](http://localhost:3010/admin)。
+- **已有普通账号**可在本机直接登录，不需要开启自助注册。
 
-以上链接均指向本机。网页可独立运行，无需配置微信小程序或启动 React 开发预览。部分街机角色素材未随仓库分发，全新安装时相关动画可能无法显示。
+### 4. （可选）在本机启用自助注册
+
+网页自助注册默认关闭。需要在本机测试新账号时，先停止自己先前启动的本机实例，另开终端，在项目根目录按系统选择以下命令启动：
+
+Windows PowerShell：
+
+```powershell
+$env:COUPLE_WEB_REGISTRATION = 'local'
+npm start
+```
+
+macOS / Linux（POSIX shell）：
+
+```sh
+COUPLE_WEB_REGISTRATION=local npm start
+```
+
+仅在未登录、非生产环境、未设置 `COUPLE_PUBLIC_ORIGIN` 且直接访问本机回环地址时，才开放[注册页](http://localhost:3010/register)。不要为公网注册改动这项开发配置；未满足条件时，注册页会返回首页。Windows 测试结束后关闭该终端，避免沿用临时环境变量。
+
+注册后在「另一半」中邀请对方。当前配对要求双方均未配对，且资料中的性别分别为男、女。双方确认后，选择「进入情侣主页」。详见[站内使用指南](http://localhost:3010/user-guide)。
+
+以上链接均指向本机。网页可独立运行，无需配置微信小程序或启动 React 开发预览。部分街机角色素材及「跟着小猫逛家」的专用 3D 模型未随仓库分发；全新安装时相应动画或场景可能无法加载，见下方「维护工具与游戏资源」。
 
 ## 隐私与数据
 
@@ -75,7 +96,7 @@ npm start
 
 - **存储与备份**：数据库位于 `data/site.db`，上传文件位于 `data/media/`。备份时请使用 SQLite 一致性备份方式，并一并保存媒体文件。请勿公开 `data/`、WAL/SHM 文件、旧版 JSON、预览快照或备份。
 - **环境隔离**：服务默认仅监听本机。`COUPLE_PORT` 只改变端口，同一目录下的实例仍使用同一份数据。测试请使用独立的临时数据目录或下方的合成预览。
-- **部署与升级**：对外提供服务时请配置 HTTPS。使用 [Docker Compose](compose.yaml) 和 Caddy 时，核对运行依赖与挂载路径，保留数据、证书卷和备份，避免以本地文件覆盖线上数据。
+- **部署与升级**：对外提供服务时请配置 HTTPS。[Docker Compose](compose.yaml) 和 [Caddyfile](Caddyfile) 为原站配置示例；自托管时需要把 `COUPLE_PUBLIC_ORIGIN` 和 Caddy 站点地址改成自己实际使用的 HTTPS 来源和对应域名。先建好容器内应用用户 `node` 有权读写的私有 `./data` 目录（Compose 将其挂载为 `/app/data`，不会自动创建宿主目录）。核对运行依赖与挂载路径，保留数据、证书卷和备份，避免以本地文件覆盖线上数据。
 
 ## 开发与测试
 
@@ -121,7 +142,7 @@ npm run dev
 <details>
 <summary><strong>浏览器回归测试</strong></summary>
 
-根目录的开发依赖包含 Playwright。按脚本要求准备 Chrome 或 Playwright 浏览器，并启动对应的本机网站（3010）或合成预览（3012）。仅使用合成数据。
+根目录的开发依赖包含 Playwright。按脚本要求准备 Chrome 或 Playwright 浏览器。只运行合成数据用例；需要真实 HTTP 服务的脚本应另建隔离实例，不连接正在使用的 3010/3012。部分旧脚本（例如 `test:profile`、`test:album:legacy`）仍需一个隔离服务；确认所有入口均已隔离后，才运行聚合命令 `test:ui`。
 
 | 在项目根执行 | 验证内容 |
 | --- | --- |
@@ -129,16 +150,17 @@ npm run dev
 | `node tools/check-travel-checklist.cjs` | 两账号临时服务：分享、备注合并与拆分、双方同步和手机布局 |
 | `npm run test:login` | 合成登录页和验证界面 |
 | `npm run test:hero`、`npm run test:bubbles`、`npm run test:profile`、`npm run test:together` | 本机网站的主页、泡泡、个人资料/弹幕、日常工具 |
-| `node tools/check-album-compact-spread.cjs` | 双页相册（可加 `--width=320` 聚焦窄屏）；复验优先用它 |
+| `npm run test:album` | 当前双页相册；直接运行 `node tools/check-album-compact-spread.cjs --width=320` 可聚焦窄屏 |
 | `node frontend-react/check-glass-system.cjs --live` | 静态共享皮肤，后台在测试中使用合成页面/API |
 | `node frontend-react/check-glass-boundaries.cjs --graph --browser` | 官方组件构建边界和 3012 合成浏览器回归；去掉 `--browser` 可只校源码与构建图 |
 | `node frontend-react/check-top-nav.cjs` | 3012 的原始五链接、键盘、历史和玻璃游标 |
 | `node frontend-react/check-play-glass-buttons.cjs --live`、`node frontend-react/check-admin-glass-cards.cjs --live` | 游戏按钮和后台数字卡 |
 | `npm --prefix frontend-react run test:preview` | 3012 React 合成首页与相册 |
 | `node tools/check-space-recovery.cjs` | 桌面与手机端的配对入口、关系变化后的页面清理 |
+| `node tools/check-header-status-mood.cjs` | 合成身份的另一半在线/心情、权限撤回与过期、换配对及移动／桌面头部布局（无需启动网站） |
 | `node tools/check-couple-wheel-integrated.cjs` | 情侣大转盘的临时服务与浏览器集成测试 |
 
-`npm run test:album` 和调用它的 `npm run test:ui` 仍包含旧版单页断言。验证双页布局请使用 `check-album-compact-spread.cjs`。
+`npm run test:ui` 的相册部分使用当前双页测试。`npm run test:album:legacy` 保留包含旧版单页断言的历史测试，仅用于定向诊断，不作为双页验收；尚未迁移的旧相册操作和动画断言不能算作当前测试覆盖。
 
 </details>
 
@@ -148,6 +170,7 @@ npm run dev
 - `npm run db` 使用 Python 3、tkinter 和 sqlite3 在本地只读查看数据库。查询结果和 `preview-db.js` 生成的过滤快照仍可能含有私人资料，请勿公开。
 - 新增服务端模块时，同步检查 `.dockerignore`、`compose.yaml` 与 `tools/test-server-sources.cjs`，确保容器及隔离测试均能加载依赖。
 - 街机对战逻辑见 [arcade-engine.js](public/arcade-engine.js) 和 [arcade-online.js](arcade-online.js)。角色素材放在 `data/arcade-art/`，仅供登录用户访问。联机房间和战况不写入数据库。
+- 「跟着小猫逛家」的源码随仓库提供，专用场景与角色模型单独保存在 `data/home-game/`（`WalkHomeSun.glb`、`WalkHome.glb`、`HomeQiuqiu.glb`、`Cat.glb`）。缺少模型可能导致游戏无法加载，或退回旧素材。街机与逛家素材目录均排除在 Git 和 Docker 构建之外，自托管时请单独准备具有合法使用权的对应素材并妥善备份。不要向公开仓库上传私人照片、原始影片或未经授权的素材。
 - 情侣大转盘由管理员维护题面与顺序，不保存抽取历史。背景来源见[素材记录](COUPLE-WHEEL-ART.md)。
 
 </details>

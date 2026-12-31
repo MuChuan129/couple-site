@@ -293,6 +293,7 @@ async function handleAdminPasswordReset(req,res,url,targetId,adminId,adminSid,ad
   }finally{resetIssueBudget.ongoing--;}
 }
 
+const assetVersions=new Map();
 const assets = new Map([
   ['/space.css', 'text/css'], ['/together.js', 'text/javascript'],
   ['/motion.js', 'text/javascript'], ['/lake.svg', 'image/svg+xml'],
@@ -338,6 +339,49 @@ const playFiles = new Map([
 ]);
 // Base64 adds about one third to an upload. Keep this above the 30 MB media limit.
 const MAX_BODY = 42 * 1024 * 1024;
+// One bounded, short-lived staging slot for the site's single login background.
+let backgroundUpload;
+const backgroundPartSize = 256 * 1024;
+async function receiveBackgroundPart(req,res,owner,stillValid) {
+  const id=req.headers['x-background-id'], mime=req.headers['content-type'];
+  const rawOffset=req.headers['x-background-offset'],rawTotal=req.headers['x-background-size'];
+  const offset=Number(rawOffset),total=Number(rawTotal);
+  if(!/^[a-f0-9]{32}$/.test(id||'') || !Object.hasOwn(BACKGROUND_EXT,mime) ||
+     !/^(?:0|[1-9]\d*)$/.test(rawOffset||'')||!/^[1-9]\d*$/.test(rawTotal||'')||
+     !Number.isSafeInteger(total)||total<1||total>30*1024*1024||
+     !Number.isSafeInteger(offset)||offset<0||offset>=total||offset%backgroundPartSize){
+    json(res,400,{error:'背景文件分片参数错误'}); return;
+  }
+  const expected=Math.min(backgroundPartSize,total-offset);
+  let part;
+  try{part=await miniMedia.readUpload(req,expected);}
+  catch(error){
+    if(error?.status===413){json(res,413,{error:'背景分片超出允许大小'});return;}
+    if(error?.status===400){json(res,400,{error:'背景分片不完整'});return;}
+    throw error;
+  }
+  if(!stillValid()){json(res,401,{error:'管理员会话已失效，请重新登录'});return;}
+  if(part.length!==expected){json(res,400,{error:'背景分片不完整'});return;}
+  if(offset===0){
+    clearTimeout(backgroundUpload?.timer);
+    backgroundUpload={id,owner,mime,total,received:0,parts:[]};
+  }
+  const upload=backgroundUpload;
+  if(!upload||upload.id!==id||upload.owner!==owner||upload.mime!==mime||
+     upload.total!==total||upload.received!==offset){
+    json(res,409,{error:'上传已过期或被另一项上传替换，请重新选择文件'});return;
+  }
+  clearTimeout(upload.timer);
+  upload.parts.push(part);
+  upload.received+=part.length;
+  if(upload.received===total){
+    backgroundUpload=undefined;
+    return {mime,bytes:Buffer.concat(upload.parts,total)};
+  }
+  upload.timer=setTimeout(()=>{if(backgroundUpload===upload)backgroundUpload=undefined;},6*60_000);
+  upload.timer.unref();
+  json(res,200,{received:upload.received});
+}
 const MIME_EXT = store.IMAGE_EXTENSIONS;
 const BACKGROUND_EXT = { 'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'image/gif': '.gif', 'video/mp4': '.mp4', 'video/webm': '.webm' };
 
@@ -461,12 +505,27 @@ function replaceAvatar(id,bytes,mime) {
   }
   if(previous) { try { fs.unlinkSync(path.join(MEDIA,previous)); } catch {} }
 }
-function pipePrivateMedia(stream,res,stillAllowed) {
+function acceptsModelGzip(value){
+  let gzip,wildcard;
+  for(const token of String(value||'').split(',')){
+    const [raw,...parameters]=token.split(';'),coding=raw.trim().toLowerCase();
+    if(coding!=='gzip'&&coding!=='*')continue;
+    const quality=parameters.length===0?1:parameters.length===1?
+      Number(/^\s*q\s*=\s*(0(?:\.\d{0,3})?|1(?:\.0{0,3})?)\s*$/i.exec(parameters[0])?.[1]||0):0;
+    if(coding==='gzip')gzip=Math.min(gzip??1,quality);
+    else wildcard=Math.min(wildcard??1,quality);
+  }
+  return (gzip??wildcard??0)>0;
+}
+function pipePrivateMedia(stream,res,stillAllowed,gzip=false) {
   // File IO can outlive a browser session or relationship. Recheck before delivering chunks.
-  const gate=new (require('node:stream').Transform)({transform(chunk,encoding,done){
+  const gate=()=>new (require('node:stream').Transform)({transform(chunk,encoding,done){
     try{if(!stillAllowed())return done(new Error('access changed'));done(null,chunk);}catch(e){done(e);}
   }});
-  require('node:stream').pipeline(stream,gate,res,()=>{});
+  const stages=[stream,gate()];
+  // Compression is asynchronous: repeat the same access check on compressed output.
+  if(gzip)stages.push(require('node:zlib').createGzip({level:2}),gate());
+  require('node:stream').pipeline(...stages,res,()=>{});
 }
 function serveAvatar(res,id,stillAllowed) {
   const file = store.getUserAvatar(id);
@@ -709,6 +768,8 @@ const miniHandler = mini.createApi({
   diary: store.diary,
   travelChecklist: store.travelChecklist,
   wheelPlayer: () => store.coupleWheel.player(),
+  nativePartner: actor => store.getPairIdentity(actor),
+  nativeDaily: (actor,change,view,slot) => store.together(actor,change,view,slot),
   readHome: () => store.getMiniHomePresentation(),
   readHomeActivity: (actor,scope,now,page) => store.together.recentNativeActivity(actor,scope,now,page),
   readHomeSharedActions: (from,to) => store.getMiniHomeSharedActions(from,to),
@@ -771,7 +832,7 @@ const server = http.createServer(async (req, res) => {
     }
     if (url.pathname.startsWith(mini.API)) {
       if (url.search) return json(res, 400, { error:'小程序接口不接收查询参数' });
-      const browserMiniRoute=['link','link-status','web-bind','web-unbind','web-confirm-bind'].some(x=>url.pathname===mini.API+x);
+      const browserMiniRoute=['link','link-status','web-bind','web-unbind','web-confirm-bind','web-qr-issue','web-qr-status','web-qr-confirm','web-qr-cancel'].some(x=>url.pathname===mini.API+x);
       const linkSid=browserMiniRoute?session(req):null;
       if(browserMiniRoute&&(!loginSource(req)||((req.method==='POST'||req.headers[PERSONAL_PAGE_HEADER]!==undefined)&&!matchesPersonalPage(req,linkSid))))return personalPageChanged(res);
       const personalRequest=url.pathname.startsWith(mini.API+'personal/');
@@ -786,12 +847,19 @@ const server = http.createServer(async (req, res) => {
       if (status===200 && req.method==='GET' && url.pathname===mini.API+'link') {
         if(!linkSid||session(req)!==linkSid)return personalPageChanged(res);
         const nonce=crypto.randomBytes(16).toString('base64');
+        const qrMode=result.qrBinding===true&&['official','internal'].includes(result.qrMode)?result.qrMode:'off';
         res.writeHead(200,{
           'Content-Type':'text/html; charset=utf-8','Cache-Control':'private, no-store',
           'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',
-          'Content-Security-Policy':"default-src 'none'; script-src 'nonce-"+nonce+"'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
+          'Content-Security-Policy':"default-src 'none'; script-src 'nonce-"+nonce+"'; style-src 'unsafe-inline'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"+(qrMode==='off'?'':'; img-src blob:'),
         });
-        return res.end(require('./miniprogram-link').page(nonce,result.bound,miniConfig?.localBridge===true,result.bindingEnabled===true,personalPageContext(sessions.get(linkSid))));
+        return res.end(require('./miniprogram-link').page(nonce,result.bound,miniConfig?.localBridge===true,result.bindingEnabled===true,personalPageContext(sessions.get(linkSid)),qrMode));
+      }
+      if (kind==='qr-image') {
+        res.writeHead(status,{'Content-Type':result.mime,'Content-Length':result.body.length,'Cache-Control':'private, no-store, max-age=0',
+          'Pragma':'no-cache','Vary':'Cookie','X-Content-Type-Options':'nosniff','Cross-Origin-Resource-Policy':'same-origin','Referrer-Policy':'no-referrer',
+          'X-Couple-QR-Attempt':result.attemptId,'X-Couple-QR-Expires':String(result.expiresAt),'X-Couple-QR-Mode':result.mode});
+        return res.end(result.body);
       }
       if (kind==='photo') {
         res.writeHead(status,{
@@ -829,9 +897,39 @@ const server = http.createServer(async (req, res) => {
         throw error;
       }
     }
+    if (url.pathname === '/26b74c0544eb029106e78cdea7a84d8c.txt' && ['GET','HEAD'].includes(req.method)) {
+      let body;
+      try{body=await fs.promises.readFile(path.join(ROOT,'public','26b74c0544eb029106e78cdea7a84d8c.txt'));}
+      catch(error){
+        if(['ENOENT','ENOTDIR','EISDIR'].includes(error.code))return json(res,404,{error:'没有找到这个页面'});
+        throw error;
+      }
+      res.writeHead(200,{'Content-Type':'text/plain; charset=utf-8','Content-Length':body.length,
+        'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});
+      return res.end(req.method==='HEAD'?undefined:body);
+    }
     if (req.method === 'GET' && assets.has(url.pathname)) {
-      res.writeHead(200, { 'Content-Type': assets.get(url.pathname) + '; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' });
-      return fs.createReadStream(path.join(ROOT, 'public', url.pathname.slice(1))).pipe(res);
+      const file=path.join(ROOT,'public',url.pathname.slice(1));
+      const info=await fs.promises.stat(file);
+      const etag='W/"'+info.size+'-'+info.mtimeMs+'"';
+      const headers={'Cache-Control':'no-cache',ETag:etag,'X-Content-Type-Options':'nosniff'};
+      // Only public files whose version matches the actual content can skip revalidation.
+      const version=/^(?:motion-)?([a-f0-9]{12})$/.exec(url.searchParams.get('v')||'');
+      if(version){
+        let known=assetVersions.get(file);
+        if(known?.etag!==etag){
+          const hash=crypto.createHash('sha256').update(await fs.promises.readFile(file)).digest('hex');
+          known={etag,digest:hash.slice(0,12)};
+          assetVersions.set(file,known);
+        }
+        if(known.digest===version[1])headers['Cache-Control']='public, max-age=86400, immutable';
+      }
+      if(req.headers['if-none-match']===etag){
+        res.writeHead(304,headers);
+        return res.end();
+      }
+      res.writeHead(200,{...headers,'Content-Type':assets.get(url.pathname)+'; charset=utf-8'});
+      return fs.createReadStream(file).on('error',()=>res.destroy()).pipe(res);
     }
 
     if (['GET','HEAD'].includes(req.method) && url.pathname === '/__layout-preview') {
@@ -865,8 +963,28 @@ const server = http.createServer(async (req, res) => {
       if (!settings.backgroundExt || !settings.backgroundType) return json(res, 404, { error: '尚未设置登录背景' });
       const filePath = path.join(MEDIA, `login-background${settings.backgroundExt}`);
       if (!fs.existsSync(filePath)) return json(res, 404, { error: '登录背景文件不存在' });
-      res.writeHead(200, { 'Content-Type': settings.backgroundType, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
-      return fs.createReadStream(filePath).pipe(res);
+      const headers={'Content-Type':settings.backgroundType,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
+      const size=fs.statSync(filePath).size;
+      let start=0,end=size-1;
+      const video=settings.backgroundType.startsWith('video/');
+      if(video)headers['Accept-Ranges']='bytes';
+      if(video&&req.headers.range){
+        const match=/^bytes=(\d*)-(\d*)$/.exec(req.headers.range);
+        if(match){
+          start=match[1]?Number(match[1]):Math.max(0,size-Number(match[2]));
+          if(match[1]&&match[2])end=Math.min(end,Number(match[2]));
+        }
+        if(!match||start>end){
+          res.writeHead(416,{'Content-Range':'bytes */'+size});return res.end();
+        }
+        headers['Content-Range']=`bytes ${start}-${end}/${size}`;
+      }
+      headers['Content-Length']=end-start+1;
+      res.writeHead(headers['Content-Range']?206:200,headers);
+      if(!size)return res.end();
+      const stream=fs.createReadStream(filePath,{start,end});
+      res.once('close',()=>stream.destroy());
+      return stream.on('error',()=>res.destroy()).pipe(res);
     }
     if (url.pathname === '/user-guide' || url.pathname === '/register') {
       const registration=url.pathname==='/register';
@@ -1179,12 +1297,20 @@ const server = http.createServer(async (req, res) => {
         throw error;
       }
       if(!sameCurrentPair()){await handle.close();return json(res,403,{error:'配对或登录状态已变化'});}
+      const modelHeaders={};
+      if(file.endsWith('.glb')){
+        modelHeaders['X-Model-Bytes']=(await handle.stat()).size;
+        if(!sameCurrentPair()){await handle.close();return json(res,403,{error:'配对或登录状态已变化'});}
+        if(acceptsModelGzip(req.headers['accept-encoding'])){
+          modelHeaders['Content-Encoding']='gzip';
+        }
+      }
       const stream = handle.createReadStream();
       stream.on('error', () => res.destroy());
       res.on('close', () => stream.destroy());
-      res.writeHead(200, { 'Content-Type':type, 'Cache-Control':'private, no-store',
-        'X-Content-Type-Options':'nosniff', 'Cross-Origin-Resource-Policy':'same-origin', Vary:'Cookie' });
-      return pipePrivateMedia(stream,res,sameCurrentPair);
+      res.writeHead(200, { ...modelHeaders,'Content-Type':type, 'Cache-Control':'private, no-store',
+        'X-Content-Type-Options':'nosniff', 'Cross-Origin-Resource-Policy':'same-origin', Vary:'Cookie, Accept-Encoding' });
+      return pipePrivateMedia(stream,res,sameCurrentPair,modelHeaders['Content-Encoding']==='gzip');
     }
     if (url.pathname === '/api/danmaku' && ['GET','POST'].includes(req.method)) {
       if (req.method==='GET') return json(res,200,store.heroMessages.list(currentUser(req).id));
@@ -1370,17 +1496,28 @@ const server = http.createServer(async (req, res) => {
         return json(res, 200, { ok: true });
       }
       if (req.method === 'POST' && url.pathname === '/api/admin/login-background') {
-        const body = await readBody(req);
-        if(!adminStillValid())return json(res,401,{error:'管理员会话已失效，请重新登录'}); const match = /^data:(image\/(?:jpeg|png|webp|gif)|video\/(?:mp4|webm));base64,([A-Za-z0-9+/=]+)$/.exec(String(body.data || ''));
-        if (!match) return json(res, 400, { error: '请选择 JPG、PNG、WebP、GIF、MP4 或 WebM 文件' });
-        const bytes = Buffer.from(match[2], 'base64'); if (bytes.length > 30 * 1024 * 1024) return json(res, 413, { error: '背景文件不能超过 30 MB' });
-        const mime = match[1];
+        let bytes,mime;
+        const chunked=req.headers['x-background-id']!==undefined;
+        if(chunked){
+          const completed=await receiveBackgroundPart(req,res,adminSid,adminStillValid);
+          if(!completed)return;
+          ({bytes,mime}=completed);
+        }else{
+          const body = await readBody(req);
+          if(!adminStillValid())return json(res,401,{error:'管理员会话已失效，请重新登录'});
+          const match = /^data:(image\/(?:jpeg|png|webp|gif)|video\/(?:mp4|webm));base64,([A-Za-z0-9+/=]+)$/.exec(String(body.data || ''));
+          if (!match) return json(res, 400, { error: '请选择 JPG、PNG、WebP、GIF、MP4 或 WebM 文件' });
+          bytes = Buffer.from(match[2], 'base64'); mime = match[1];
+        }
+        if (bytes.length > 30 * 1024 * 1024) return json(res, 413, { error: '背景文件不能超过 30 MB' });
         if (mime.startsWith('image/') && (!mimeFromBytes(bytes) || mimeFromBytes(bytes) !== mime)) return json(res, 400, { error: '图片格式校验失败' });
         if (mime === 'video/mp4' && bytes.subarray(4, 8).toString() !== 'ftyp') return json(res, 400, { error: 'MP4 文件格式校验失败' });
         const ext = BACKGROUND_EXT[mime]; const oldExt = store.getSettings().backgroundExt;
         fs.writeFileSync(path.join(MEDIA, `login-background${ext}`), bytes);
         if (oldExt && oldExt !== ext) { try { fs.unlinkSync(path.join(MEDIA, `login-background${oldExt}`)); } catch {} }
         store.updateSettings({ backgroundExt: ext, backgroundType: mime });
+        // A successful legacy upload supersedes an unfinished staged upload.
+        if(!chunked){clearTimeout(backgroundUpload?.timer);backgroundUpload=undefined;}
         return json(res, 200, { ok: true, type: mime });
       }
       if (req.method === 'POST' && url.pathname === '/api/admin/users') {

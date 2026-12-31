@@ -544,7 +544,32 @@
         #app .space-games button b { font-size:1.1rem }
         #app .space-games button small { color:var(--soft); line-height:1.45 }
         #app .space-games button i { position:absolute; top:15px; right:14px; font-style:normal }
-        #app .space-footer { color:var(--soft); display:flex; justify-content:space-between; gap:10px; padding:10px 0; font-size:.85rem }
+        #app .space-footer { color:var(--soft); display:flex; justify-content:flex-end; padding:10px 0; font-size:.85rem }
+        .site-legal {
+            background:#f5f7fa;
+            color:#445b7c;
+            padding:0 max(20px, 3.3vw) max(34px, env(safe-area-inset-bottom));
+            font:14px/1.95 Arial,"Microsoft YaHei",sans-serif;
+            text-align:left;
+        }
+        .site-legal .legal-links {
+            display:flex; align-items:center; flex-wrap:wrap; gap:4px 28px;
+            border-top:1px solid #d2d9e3; padding-top:32px;
+        }
+        .site-legal strong { font:bold italic 21px/1.6 "Microsoft YaHei",sans-serif; color:#0755ce }
+        .site-legal a { display:inline-block; color:inherit; text-decoration:none }
+        .site-legal a:hover,.site-legal a:focus-visible { color:#0052d9; text-decoration:underline }
+        .site-legal .legal-icp { margin-top:16px }
+        @media (max-width:600px) {
+            .site-legal { font-size:13px }
+            .site-legal .legal-links { padding-top:20px; column-gap:18px }
+            .site-legal .legal-icp { margin-top:8px }
+        }
+        @media (prefers-color-scheme:dark) {
+            .site-legal { background:#192332; color:#c2d2ea }
+            .site-legal .legal-links { border-color:#40516a }
+            .site-legal strong,.site-legal a:is(:hover,:focus-visible) { color:#91bfff }
+        }
         #app .space-dialog { width:min(480px,calc(100% - 24px)); max-height:calc(100dvh - 24px); padding:20px; border:1px solid var(--edge); border-radius:20px; color:var(--coal); background:var(--paper); box-shadow:0 20px 75px #24143564 }
         #app .space-dialog::backdrop { background:#281a39b8 }
         #app .space-dialog-head { display:flex; justify-content:space-between; gap:10px; align-items:center; margin-bottom:12px }
@@ -607,6 +632,45 @@
         #app .album-corner { position:absolute; bottom:3px; inset-inline-end:3px; display:grid; place-items:end; width:45px; height:45px; padding:4px 7px; background:linear-gradient(135deg,transparent 48%,#fff9ed 50%,#ddc6b8 100%); color:#543a58; font-size:1.1rem; border-radius:3px; }
         #app .album-corner[data-album-turn="-1"] { inset-inline:3px auto; place-items:end start; background:linear-gradient(225deg,transparent 48%,#fff9ed 50%,#ddc6b8 100%); }
         #app .album-corner:hover { color:#7c4071; filter:brightness(.94); }
+        /* The page curl canvas paints warm paper pixels. Keep the DOM leaves on the same palette. */
+        #app #albumVolume { color-scheme:only light; }
+        /* Guarantee room for a short nickname and its gender icon beside full presence.
+           The generated heartbeat rule still caps long names and lets the link yield space. */
+        #app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) #accountIdentityToggle:has(#accountOnline:not([hidden])) .identity-name {
+            contain:inline-size;
+            contain-intrinsic-inline-size:3em;
+        }
+        #app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) #accountIdentityToggle:has(#accountOnline:not([hidden])) .identity-name:has(#accountGender:not([hidden])) {
+            contain-intrinsic-inline-size:calc(3em + 1.1rem + 5px);
+        }
+        /* Retain the same bounded self label after partner presence consent is withdrawn. */
+        #app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]):has(> #partnerIdentity #accountPeerOnline[hidden]) > .space-account:has(#accountOnline:not([hidden])),
+        #app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]):has(> #partnerIdentity #accountPeerOnline[hidden]) #accountIdentityToggle:has(#accountOnline:not([hidden])) {
+            min-inline-size:min-content;
+        }
+        #app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]):has(> #partnerIdentity #accountPeerOnline[hidden]) #accountIdentityToggle:has(#accountOnline:not([hidden])) .identity-label {
+            min-inline-size:min-content;
+            grid-template-columns:minmax(min-content,max-content);
+        }
+        #app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) #partnerIdentity:has(#accountPeerOnline:not([hidden])) .peer-name {
+            contain-intrinsic-inline-size:3em;
+        }
+        #app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) #partnerIdentity:has(#accountPeerOnline:not([hidden])) .peer-name:has(#accountPeerGender:not([hidden])) {
+            contain-intrinsic-inline-size:calc(3em + 16px + 3px);
+        }
+        @media (min-width: 1101px) {
+            #app #spaceHeader .space-people:has(> #partnerIdentity:not([hidden])) #accountIdentityToggle #accountOnline {
+                column-gap:2px;
+                font-size:.6875rem;
+            }
+        }
+        @media (max-width: 740px) {
+            /* Let the heartbeat line yield space before clipping a short name. */
+            #app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) > #partnerIdentity:not([hidden]),
+            #app #spaceHeader .space-people:has(> #spacePairBond:not([hidden]) > svg[data-pair-heartbeat]) > .space-account:has(#accountIdentityToggle) {
+                min-inline-size:min(44%, 112px);
+            }
+        }
         #app .album-volume { --album-flip-time:860ms; --album-leaf-height:clamp(312px,42vw,445px); }
         #app .album-turning { position:absolute; z-index:3; top:0; bottom:0; width:50%; transform-style:preserve-3d; pointer-events:none; }
         #app .album-turning.next { left:50%; transform-origin:left center; animation:album-turn-next var(--album-flip-time) cubic-bezier(.43,.04,.36,.98) both; }
@@ -702,6 +766,28 @@
         /* A timeline trash icon has no button face; keep the shared danger ink and keyboard outline. */
         #app #timeline #events .timeline-event-actions > button[data-space-delete="event"] {
             background:none !important; border:0 !important; box-shadow:none !important;
+        }
+        /* The WeChat binding route is a native link: the whole row is actionable. */
+        #app #profile #profileWechatBinding { margin:0 0 14px; }
+        #app #profile #profileWechatBinding[hidden] { display:none; }
+        #app #profile #profileWechatBinding > a {
+            box-sizing:border-box; display:flex; align-items:center; gap:10px;
+            inline-size:100%; min-block-size:48px; padding:10px 12px;
+            border:1px solid var(--control-rose-edge,var(--couple-edge,var(--rule))); border-radius:10px;
+            background:var(--control-rose-tint,var(--couple-tint,var(--sheet))); color:var(--control-rose-ink,var(--deep));
+            font-size:.9rem; line-height:1.35; text-decoration:none; cursor:pointer; touch-action:manipulation;
+        }
+        #app #profile #profileWechatLabel { flex:1; min-inline-size:0; overflow-wrap:anywhere; font-weight:700; }
+        #app #profile #profileWechatState { flex:none; font-size:.875rem; font-weight:500; white-space:nowrap; }
+        #app #profile #profileWechatBinding > a > svg { flex:none; }
+        @media (hover:hover) {
+            #app #profile #profileWechatBinding > a:hover { background:var(--control-rose-hover,var(--couple-tint,var(--sheet))); }
+        }
+        #app #profile #profileWechatBinding > a:active { background:var(--control-rose-hover,var(--couple-tint,var(--sheet))); }
+        #app #profile #profileWechatBinding > a:focus-visible { outline:2px solid var(--control-rose-focus,var(--couple-focus,var(--deep))); outline-offset:2px; }
+        @media (forced-colors:active) {
+            #app #profile #profileWechatBinding > a { color:LinkText; background:Canvas; border-color:LinkText; }
+            #app #profile #profileWechatBinding > a:focus-visible { outline-color:Highlight; }
         }
     </style>
     <link rel="stylesheet" href="/space.css?v=period-v5">
@@ -1059,7 +1145,7 @@
                     <button type="button" data-play="talk"><span aria-hidden="true">03</span><b id="coupleWheelEntry">情侣大转盘</b><small>四款主题，转出今天的小任务</small><svg class="site-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><use href="#site-upper"></use></svg></button>
                 </div>
             </section>
-            <footer class="space-footer"><span><svg class="site-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><use href="#site-spark"></use></svg> 小小的我们</span><a href="#overview">回到顶部 <svg class="site-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><use href="#site-up"></use></svg></a></footer>
+            <div class="space-footer"><a href="#overview">回到顶部 <svg class="site-icon" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" focusable="false"><use href="#site-up"></use></svg></a></div>
         </div>
         <section class="space-frame profile-page" id="profile" aria-labelledby="profileTitle" hidden>
             <header class="profile-heading">
@@ -1079,7 +1165,7 @@
                     <div><dt>性别</dt><dd id="profileSummaryGender"></dd></div>
                     <div id="profilePublicIdRow" hidden><dt>我的 ID</dt><dd><code id="profilePublicId"></code><button id="profileCopyPublicId" data-ui-button="secondary" class="space-button quiet" type="button" aria-label="复制我的 ID">复制</button></dd></div>
                 </dl>
-                <p id="profileWechatBinding" hidden><a href="/api/miniprogram/link">微信号绑定</a> <span id="profileWechatState"></span></p>
+                <p id="profileWechatBinding" hidden><a href="/api/miniprogram/link"><span id="profileWechatLabel">微信号绑定</span><span id="profileWechatState"></span><svg class="site-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><use href="#site-right"></use></svg></a></p>
                 <button type="button" class="space-button primary" id="profileEdit" data-ui-button="primary" aria-haspopup="dialog">编辑资料</button>
             </div>
             <dialog class="space-dialog hero-glass-dialog-basic profile-edit-dialog" id="profileEditDialog" aria-labelledby="profileEditTitle">
@@ -1195,12 +1281,20 @@
             <div id="playStage"></div>
         </dialog>
     </main>
+    <footer class="site-legal">
+        <div class="legal-links">
+            <strong>小小的我们</strong>
+            <a href="/user-guide" target="_blank" rel="noopener noreferrer">使用手册</a>
+        </div>
+        <div>Copyright © 2026 小小的我们. All Rights Reserved.</div>
+        <div class="legal-icp">ICP备案号：<a href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">豫ICP备2023021789号-2</a></div>
+    </footer>
     <div id="loginSweep" aria-hidden="true" hidden></div>
     <div id="siteGlassToasts"></div>
     <div class="site-toast-fallback" id="toast" hidden><span id="siteToastFallbackText" aria-hidden="true"></span><button type="button" aria-label="&#20851;&#38381;&#36890;&#30693;"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <span id="siteToastFallbackSpeech" class="space-nudge-announcement" role="status" aria-live="polite" aria-atomic="true"></span>
     <script src="/pair-page.js?v=space-recovery-1"></script>
-    <script src="/motion.js?v=motion-b573751e5449"></script>
+    <script src="/motion.js?v=motion-be8e73446201"></script>
     <script src="/together.js?v=period-v5"></script>
     <script>
         const $ = s => document.querySelector(s);
@@ -1748,6 +1842,9 @@
                 if(partner){
                     peer.setAttribute('aria-label',[visibleName,genderName,presence,otherText&&'心情：'+otherText,'轻触 @'+partner.username].filter(Boolean).join('，'));
                     peer.title='轻触 @'+partner.username;
+                }else{
+                    peer.setAttribute('aria-label','轻触另一半');
+                    peer.removeAttribute('title');
                 }
                 showConnection();
                 placeMoodBadge();
@@ -1976,7 +2073,7 @@
                 wxBinding.hidden=true;
                 api('/api/miniprogram/link-status').then(state=>{
                     if(typeof state.bound==='boolean'&&(state.bindingEnabled===true||state.bound===true)){
-                        wxBinding.querySelector('a').textContent=state.bindingEnabled?'微信号绑定':'管理已绑定微信';
+                        $('#profileWechatLabel').textContent=state.bindingEnabled?'微信号绑定':'管理已绑定微信';
                         $('#profileWechatState').textContent=state.bound?'已绑定':'未绑定';
                         wxBinding.hidden=false;
                     }
@@ -3437,7 +3534,7 @@
                 space.photos = Array.isArray(s.photos) ? [...s.photos].sort((a,b) => (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0)) : [];
                 renderEvents(); renderPhotoPeriods(); renderPhotos(); spaceNotice('');
                 Together.start();
-                void import('/mobile-games.js?v=ui14-20261218').then(({installMobileGames})=>installMobileGames()).catch(()=>{});
+                void import('/mobile-games.js?v=5f5cf0ad8936').then(({installMobileGames})=>installMobileGames()).catch(()=>{});
                 void prepareWheel().catch(()=>{});
                 void import('/arcade.js').then(({installArcadeLobby})=>installArcadeLobby({profile:me,open:openArcade})).catch(()=>{});
                 // Fragment navigation can happen while the authenticated page is still hidden.
@@ -3512,6 +3609,21 @@
         const loginName=$('#username');
         let verifier=null;
 
+        // Some mobile browsers support timeout() but not AbortSignal.any().
+        function verificationSignal(parent,ms){
+            const deadline=AbortSignal.timeout(ms);
+            if(typeof AbortSignal.any==='function')return AbortSignal.any([parent,deadline]);
+            if(parent.aborted)return parent;
+            const controller=new AbortController();
+            function cancel(event){
+                parent.removeEventListener('abort',cancel);
+                deadline.removeEventListener('abort',cancel);
+                controller.abort(event.target.reason);
+            }
+            parent.addEventListener('abort',cancel,{once:true});
+            deadline.addEventListener('abort',cancel,{once:true});
+            return controller.signal;
+        }
         function awaitLoginLoad(work,signal){
             signal.throwIfAborted();
             return new Promise((resolve,reject)=>{
@@ -3521,7 +3633,7 @@
             });
         }
         async function verifyLogin(attempt){
-            const signal=AbortSignal.any([attempt.controller.signal,AbortSignal.timeout(22000)]);
+            const signal=verificationSignal(attempt.controller.signal,22000);
             try{
                 if(!verifier){
                     const mod=await awaitLoginLoad(import('/login-altcha.js?v=register-1'),signal);
@@ -3731,7 +3843,7 @@
             resetAttempt=attempt;resetFieldFeedback.clear();resetStatus.textContent='';setResetPhase(attempt.phase);
             const live=()=>resetAttempt===attempt&&resetDialog.open;
             try{
-                const signal=AbortSignal.any([attempt.controller.signal,AbortSignal.timeout(22000)]);
+                const signal=verificationSignal(attempt.controller.signal,22000);
                 if(!resetVerifier){
                     const mod=await awaitLoginLoad(import('/login-altcha.js?v=reset-1'),signal);
                     if(!live())return;
@@ -3742,7 +3854,7 @@
                 for(const field of [resetCodeInput,resetPassword,resetConfirm])field.value='';
                 const response=await fetch('/api/password-reset',{method:'POST',credentials:'same-origin',mode:'same-origin',cache:'no-store',
                     redirect:'error',headers:{'Content-Type':'application/json','Accept':'application/json'},
-                    signal:AbortSignal.any([attempt.controller.signal,AbortSignal.timeout(12000)]),
+                    signal:verificationSignal(attempt.controller.signal,12000),
                     body:JSON.stringify({resetCode,password,confirmPassword,altcha})});
                 const data=await response.json().catch(()=>null);if(!live())return;
                 if(!response.ok||data?.ok!==true)throw Object.assign(new Error('reset-rejected'),{status:response.status,code:data?.code});
@@ -4032,17 +4144,34 @@
                 const run = new AbortController();
                 active=run;
                 dialog.dataset.phase = 'loading';
-                notice.textContent = '小猫正在伸懒腰…';
+                let timer;
+                const report=text=>{
+                    if(run.signal.aborted)return;
+                    if(notice.textContent!==text)notice.textContent=text;
+                    clearTimeout(timer);
+                    timer=setTimeout(()=>{
+                        run.abort();
+                        dialog.dataset.phase='error';
+                        notice.textContent='加载已停滞，请检查网络后关闭重试。';
+                    },45000);
+                };
+                run.signal.addEventListener('abort',()=>clearTimeout(timer),{once:true});
+                report('正在启动 3D 画面…');
                 Motion.open(dialog);
                 dialog.querySelector('.home-stage').focus({preventScroll:true});
                 try {
                     const { play } = await import('/api/home-game/home-play.mjs');
-                    if (!run.signal.aborted) await play(dialog,run.signal);
+                    if (!run.signal.aborted) {
+                        report('正在加载房间和小猫…');
+                        await play(dialog,run.signal,report);
+                    }
                 } catch (error) {
                     if (run.signal.aborted) return;
                     run.abort();
                     dialog.dataset.phase = 'error';
                     notice.textContent = error.userMessage || '暂时无法进入，检查登录状态和本地场景资源后再试。';
+                } finally {
+                    clearTimeout(timer);
                 }
             });
             dialog.addEventListener('close', () => {
@@ -4074,7 +4203,18 @@
                 if(!run.signal.aborted) notice.textContent='三消还没加载，请稍后重试。分数不会在本地补记。';
             }
         }
-        async function openArcade() {
+        async function openArcade(event) {
+            const touchInput=event?.isTrusted===true&&(event.pointerType==='touch'||event.sourceCapabilities?.firesTouchEvents===true);
+            const touchArcade=touchInput||matchMedia('(pointer: coarse)').matches||(navigator.maxTouchPoints>0&&matchMedia('(hover: none)').matches);
+            if(touchArcade){
+                const failure=()=>toast('拳皇独立页暂时无法打开，请刷新页面后重试。');
+                try{
+                    const {installMobileGames}=await import('/mobile-games.js?v=5f5cf0ad8936');
+                    installMobileGames();
+                    if(window.CoupleMobileGames?.open('arcade',{touchInput,onTouchFailure:failure}))return;
+                }catch{}
+                failure();return;
+            }
             if(window.CoupleMobileGames?.open('arcade'))return;
             const dialog=$('#playDialog'),stage=$('#playStage');
             if(dialog.open)return;
@@ -4099,8 +4239,8 @@
             return wheel??=import('/couple-wheel.js?v=park-5').then(({installCoupleWheel})=>
                 installCoupleWheel(()=>$('#coupleWheelEntry').closest('button'))).catch(error=>{wheel=null;throw error;});
         }
-        function openPlay(kind){
-            if(kind==='arcade')return void openArcade();
+        function openPlay(kind,event){
+            if(kind==='arcade')return void openArcade(event);
             if(kind==='match')return void openMatchThree();
             if(kind==='talk')void prepareWheel().then(game=>game.open()).catch(()=>toast('转盘暂时打不开，请重试。'));
         }
@@ -4407,7 +4547,7 @@
             if (button.hasAttribute('data-view-photo')) { showPhoto(Number(button.dataset.viewPhoto),true); return }
             if (button.dataset.spaceRename==='photo') { PhotoRename.open(button); return }
             if (button.hasAttribute('data-event-edit')) { openEventEdit(button); return }
-            if (button.dataset.play) { openPlay(button.dataset.play); return }
+            if (button.dataset.play) { openPlay(button.dataset.play,e); return }
             const item = button.dataset.spaceDelete;
             if (!item) return;
             if(item!=='photo'&&item!=='event')return;
@@ -4495,7 +4635,7 @@
             } catch (error) {
                 if (error.status === 401) {
                     registeredAutoExpectation=null;
-                    await loadLoginAppearance();
+                    await Promise.race([loadLoginAppearance(),new Promise(resolve=>setTimeout(resolve,450))]);
                     status.hidden = true;
                     $('#login').hidden = false;
                     return;
@@ -4504,30 +4644,43 @@
                 retry.hidden = false;
             }
         }
-        // Prepare both assets off-screen: the first visible frame is the real login,
-        // never the old landscape + placeholder, even on a cold reload.
+        // Give small images a head start without blocking sign-in on slow media.
         async function loadLoginAppearance() {
             const signal = AbortSignal.timeout(8000);
             async function prepare(url, target) {
-                const response = await fetch(url, { signal });
+                const background=target==='#loginBackground';
+                const response = await fetch(url, { signal, headers:background?{Range:'bytes=0-0'}:{} });
                 if (!response.ok) return;
+                if(background&&response.headers.get('Content-Type')?.startsWith('video/')){
+                    await response.body?.cancel();
+                    if(matchMedia('(prefers-reduced-motion: reduce)').matches||navigator.connection?.saveData)return;
+                    const video=document.createElement('video');
+                    video.loop=video.muted=video.playsInline=video.autoplay=true;
+                    video.onloadeddata=()=>{if(!establishedSession)$(target).replaceChildren(video)};
+                    video.src=url;
+                    const stop=()=>{
+                        if(!loginRoot.hidden)return;
+                        observer.disconnect();
+                        video.removeAttribute('src');
+                        video.load();
+                        video.remove();
+                    };
+                    const observer=new MutationObserver(stop);
+                    observer.observe(loginRoot,{attributes:true,attributeFilter:['hidden']});
+                    if(establishedSession)stop();
+                    return;
+                }
                 const blob = await response.blob();
-                const video = target === '#loginBackground' && blob.type.startsWith('video/');
-                const media = document.createElement(video ? 'video' : 'img');
+                const media = document.createElement('img');
                 const src = URL.createObjectURL(blob);
                 try {
-                    if (video) {
-                        media.preload = 'auto';
-                        media.loop = media.muted = media.playsInline = true;
-                        media.autoplay = !matchMedia('(prefers-reduced-motion: reduce)').matches;
-                    } else media.alt = '';
+                    media.alt = '';
                     await new Promise((resolve, reject) => {
                         signal.throwIfAborted();
                         signal.addEventListener('abort', reject, { once:true });
                         media.onerror = reject;
-                        if (video) media.onloadeddata = resolve;
                         media.src = src;
-                        if (!video) media.decode().then(resolve, reject);
+                        media.decode().then(resolve, reject);
                     });
                     $(target).replaceChildren(media);
                 } finally {

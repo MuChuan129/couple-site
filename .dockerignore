@@ -26,6 +26,10 @@
 !anniversary-fields.js
 !profile-fields.js
 !miniprogram-auth.js
+!miniprogram-qr-binding.js
+!miniprogram-qr-provider.js
+!miniprogram-qr-encoder-vendor.js
+!miniprogram-qr-encoder-LICENSE.txt
 !miniprogram-web-login.js
 !personal-space.js
 !miniprogram-media.js

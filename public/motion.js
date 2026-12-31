@@ -83,6 +83,7 @@ const Motion = (() => {
   });
   const links=document.querySelectorAll('.space-nav a');
   function active() {
+    if (!links[0]?.isConnected) return;
     if (location.hash === '#profile') { for (const link of links) link.removeAttribute('aria-current'); return; }
     const top=document.querySelector('.space-top').getBoundingClientRect().bottom+65;
     let current=links[0];

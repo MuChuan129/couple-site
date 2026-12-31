@@ -6,11 +6,26 @@ const clamp = THREE.MathUtils.clamp;
 const problem = userMessage => Object.assign(new Error(userMessage),{userMessage});
 const privateURL = name => new URL(name, import.meta.url);
 
-async function readModel(name,signal) {
+async function readModel(name,signal,progress) {
   const response = await fetch(privateURL(name),{ signal, cache:'no-store' });
   if (response.status === 401) throw problem('登录已过期，重新登录后再来找小猫吧。');
   if (!response.ok) throw Object.assign(problem('本地模型未准备好，稍后再试。'),{httpStatus:response.status});
-  const bytes = await response.arrayBuffer();
+  const size=Number(response.headers.get('X-Model-Bytes'));
+  let bytes;
+  if(response.body?.getReader && Number.isSafeInteger(size) && size>0 && size<=64*1024*1024){
+    const reader=response.body.getReader(), buffer=new Uint8Array(size);
+    let offset=0;
+    for(;;){
+      const {done,value}=await reader.read();
+      if(done)break;
+      buffer.set(value,offset);
+      offset+=value.length;
+      progress(offset/size);
+    }
+    if(offset!==size)throw problem('场景下载中断，请关闭后重试。');
+    bytes=buffer.buffer;
+  }else bytes=await response.arrayBuffer();
+  progress(1);
   signal.throwIfAborted();
   const manager = new THREE.LoadingManager();
   // The build only accepts self-contained GLBs. Do not follow remote texture references.
@@ -316,7 +331,10 @@ function controls(dialog,canvas,p,signal,tools) {
 }
 
 
-export async function play(dialog,signal) {
+export async function play(dialog,signal,report=()=>{}) {
+  const connection=navigator.connection;
+  const light=matchMedia('(max-width: 760px)').matches || connection?.saveData ||
+    (connection?.downlink>0 && connection.downlink<3);
   const stage=dialog.querySelector('.home-stage'), label=dialog.querySelector('[data-room]');
   const scene=new THREE.Scene(), cam=new THREE.PerspectiveCamera(59,1,.025,24);
   const p=createPaws(), canvas=document.createElement('canvas');
@@ -347,8 +365,14 @@ export async function play(dialog,signal) {
     dialog.dataset.phase='error';
     dialog.querySelector('.home-status').textContent='3D 画面暂时中断，退出后重新进入即可。';
   },{signal});
+  const fractions=[0,0];
   const load=async name=>{
-    const asset=await readModel(name,signal);
+    const asset=await readModel(name,signal,value=>{
+      if(disposed||signal.aborted)return;
+      fractions[name.startsWith('WalkHome')?0:1]=value;
+      const pct=Math.floor((fractions[0]+fractions[1])*50);
+      report(pct===100?'正在布置房间…':(light?'轻量场景':'正在加载场景')+' · '+pct+'%');
+    });
     if(disposed) release(asset.scene);
     else scene.add(asset.scene);
     return asset;
@@ -363,7 +387,7 @@ export async function play(dialog,signal) {
     }
   };
   const [interior,player,lights]=await Promise.all([
-    preferred('WalkHomeSun.glb','WalkHome.glb'),
+    light?preferred('WalkHome.glb','WalkHomeSun.glb'):preferred('WalkHomeSun.glb','WalkHome.glb'),
     preferred('HomeQiuqiu.glb','Cat.glb'),
     import('./home-daylight.mjs').catch(()=>null),
   ]);
@@ -428,7 +452,7 @@ export async function play(dialog,signal) {
   const resize=()=>{
     const w=stage.clientWidth,h=stage.clientHeight;
     if(w<1 || h<1) return;
-    const ratio=Math.min(devicePixelRatio,1.6,Math.sqrt(1800000/(w*h)));
+    const ratio=Math.min(devicePixelRatio,light?1.25:1.6,Math.sqrt((light?950000:1800000)/(w*h)));
     renderer.setPixelRatio(ratio);
     renderer.setSize(w,h,false);
     cam.aspect=w/h;

@@ -312,11 +312,12 @@ module.exports=function createTravelChecklist(db,transaction,{id=randomUUID,conf
     if(own.length!==1||peer.length!==1||peer[0].pair!==ctx.pair||peer[0].id!==actor)return null;
     return ctx;
   }
-  function nativeSheet(ctx,tag){
+  function nativeSheet(ctx,tag,manage=false){
     const {trips,me,partner}=snapshot(ctx,undefined,true);
     const member=row=>({name:row.name,gender:row.gender});
     const groups=value=>({groups:value.groups.map(({itemIds,text})=>({itemIds,text}))});
-    return {paired:true,trips:trips.map(trip=>({
+    return {paired:true,...(manage?{manage:true}:{}),trips:trips.map(trip=>({
+      ...(manage?{structureVersion:trip.structureVersion}:{}),
       id:trip.id,name:trip.name,shared:trip.shared,owned:trip.owned,
       categories:trip.categories.map(({id,name,items})=>({id,name,items:items.map(({id,name})=>({id,name}))})),
       members:{mine:member(me),partner:trip.shared?member(partner):null},
@@ -324,13 +325,13 @@ module.exports=function createTravelChecklist(db,transaction,{id=randomUUID,conf
       ...(tag?{noteEditTag:tag(trip.id,trip.structureVersion,trip.notes.mine.version)}:{}),
     }))};
   }
-  function readNative(actor,scope,tag){
+  function readNative(actor,scope,tag,manage=false){
     return transact(()=>{
       const ctx=nativeContext(actor,scope);
-      return ctx?nativeSheet(ctx,tag):{paired:false,trips:[]};
+      return ctx?nativeSheet(ctx,tag,manage):{paired:false,trips:[]};
     });
   }
-  function writeNativeOwnNote(actor,scope,fields,tag){
+  function writeNativeOwnNote(actor,scope,fields,tag,manage=false){
     return transact(()=>{
       const ctx=nativeContext(actor,scope);
       check(ctx,'配对状态已变化，请刷新清单。',409,'travel-conflict');
@@ -344,7 +345,7 @@ module.exports=function createTravelChecklist(db,transaction,{id=randomUUID,conf
       const group=previous.groups.find(g=>g.itemIds.includes(fields.itemId));
       check(!group||group.itemIds[0]===fields.itemId,'只能从本人合并备注的首行编辑。');
       applyNote(ctx,trip,structure,{action:'setNote',itemId:fields.itemId,text:fields.text,noteVersion:previous.version},previous);
-      return nativeSheet(ctx,tag);
+      return nativeSheet(ctx,tag,manage);
     });
   }
   return Object.freeze({read:actor=>transact(()=>snapshot(getContext(actor))),readNative,writeNativeOwnNote,mutate});

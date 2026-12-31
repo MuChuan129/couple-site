@@ -4,6 +4,14 @@ const catalog=Object.freeze({
  arcade:{title:'拳皇 PK',hash:'#game-arcade',load:()=>import('/arcade.js').then(m=>m.mountArcade)},
 });
 const isMobile=matchMedia('(max-width: 600px), (max-height: 550px) and (orientation: landscape) and (hover: none) and (pointer: coarse)');
+// Arcade touch entry uses the same full-screen game shell at wider viewports.
+// Existing games and actual mouse entry on hybrid devices keep their old rule.
+const coarsePointer=matchMedia('(pointer: coarse)'),noHover=matchMedia('(hover: none)');
+function arcadeTouchShell(kind,{touchInput=false,fromRoute=false}={}){
+ if(kind!=='arcade')return false;
+ const state=history.state,owned=fromRoute&&state?.coupleMobileGame==='arcade'&&Number.isSafeInteger(state?.session);
+ return touchInput===true||coarsePointer.matches||(navigator.maxTouchPoints>0&&noHover.matches)||(owned&&!isMobile.matches);
+}
 const blockedHash=(h)=>Object.keys(catalog).find(key=>catalog[key].hash===h);
 let installed=false,page,stage,title,back,active=null,pendingReturn=null,styleTask,broken=false,serial=0;
 function loadStyle(){
@@ -83,6 +91,11 @@ async function launch(round){
  }catch{
   if(active!==round)return;
   if(page.hidden){
+   if(round.touchArcade){
+    if(isOurState(history.state,round))history.replaceState(null,'','#play');
+    cleanup(round);
+    (round.onTouchFailure??(()=>window.toast?.('拳皇独立页暂时无法打开，请刷新页面后重试。')))();return;
+   }
    broken=true;
    if(isOurState(history.state,round)){history.replaceState(null,'','#play');}
    cleanup(round);round.opener?.click();return;
@@ -91,12 +104,14 @@ async function launch(round){
   stage.replaceChildren(note);back.focus({preventScroll:true});
  }
 }
-function begin(kind,{fromRoute=false}={}){
- if(!installed||broken||!isMobile.matches||!Object.hasOwn(catalog,kind))return false;
+function begin(kind,{fromRoute=false,touchInput=false,onTouchFailure}={}){
+ const touchArcade=arcadeTouchShell(kind,{fromRoute,touchInput});
+ if(!installed||broken||!Object.hasOwn(catalog,kind))return false;
  if(active)return true;
+ if(!isMobile.matches&&!touchArcade)return false;
  const state=history.state,owned=fromRoute&&state?.coupleMobileGame===kind&&Number.isSafeInteger(state?.session);
  const op=launcher(kind);
- const round={kind,id:owned?state.session:++serial,controller:new AbortController(),opener:op,
+ const round={kind,touchArcade,onTouchFailure:touchArcade?onTouchFailure:undefined,id:owned?state.session:++serial,controller:new AbortController(),opener:op,
   x:window.scrollX,y:window.scrollY,ownsHistory:!fromRoute||owned,restoreScroll:!fromRoute,inerted:[],mount:null,asking:false};
  if(!fromRoute)history.pushState({coupleMobileGame:kind,session:round.id},'',catalog[kind].hash);
  pendingReturn=null;active=round;void launch(round);return true;
@@ -104,10 +119,10 @@ function begin(kind,{fromRoute=false}={}){
 function syncRoute(){
  if(!installed)return;
  const target=currentKind();
- if(!active){if(target&&isMobile.matches)begin(target,{fromRoute:true});else restoreLaunch(pendingReturn);return;}
+ if(!active){if(target&&(isMobile.matches||arcadeTouchShell(target,{fromRoute:true})))begin(target,{fromRoute:true});else restoreLaunch(pendingReturn);return;}
  const round=active;
  if(target===round.kind)return;
- if(!round.mount?.leaveWarning?.()){cleanup(round);if(target&&isMobile.matches)begin(target,{fromRoute:true});return;}
+ if(!round.mount?.leaveWarning?.()){cleanup(round);if(target&&(isMobile.matches||arcadeTouchShell(target,{fromRoute:true})))begin(target,{fromRoute:true});return;}
  // Back/swipe already changed the address. Reinstate this in-document entry
  // while the same accessible confirmation asks whether to leave.
  history.pushState({coupleMobileGame:round.kind,session:round.id},'',catalog[round.kind].hash);

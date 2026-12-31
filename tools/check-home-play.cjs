@@ -13,17 +13,18 @@ const film=process.argv.includes('--daylight-film'), tag=process.argv[process.ar
 const fallbackRoom=process.argv.includes('--fallback-room');
 if(film&&(!views||!['before','after','internal'].includes(tag))) throw Error('Use --daylight-film before|after --views <dir>');
 
-let handler;
-const me={id:'qa',username:'qa',displayName:'测试',gender:'female',role:'user',active:true};
-const apis={'/api/state':{settings:{},photos:[],anniversaries:[]},'/api/me':me,'/api/profile':me,
+let handler,modelOrigin;
+const me={id:'qa',username:'qa',displayName:'测试',gender:'female',role:'user',active:true,
+  pageContext:'a'.repeat(43),pairAccess:{kind:'legacy',paired:true,pairId:'synthetic'}};
+const apis={'/api/arcade/state':{},'/api/state':{settings:{},photos:[],anniversaries:[]},'/api/me':me,'/api/profile':me,
   '/api/together':{me,pair:null,partner:null,pairEligibility:'unpaired',mutual:false,periodAccess:'setup'},
   '/api/danmaku':{paired:false,messages:[],permanent:null,serverNow:Date.now()}};
 const sandbox={__dirname:root, URL, Buffer, process:{env:{}}, console, setInterval:()=>({unref(){}}), clearInterval,
   require(id){
-    if(id==='node:http')return {createServer(fn){handler=fn;return{listen(){}}}};
-    if(id==='./database')return {MEDIA_DIR:'never',IMAGE_EXTENSIONS:{},getUserById:id=>id===me.id?me:null};
+    if(id==='node:http')return {createServer(fn){handler=fn;return{listen(){},once(){}}}};
+    if(id==='./database')return {MEDIA_DIR:'never',IMAGE_EXTENSIONS:{},matchThreeLeaderboard:{settleExpired(){}},getPairAccess:()=>me.pairAccess,getUserById:id=>id===me.id?me:null};
     if(id==='./login-altcha')return {createLoginAltcha:()=>({})};
-    return require(id);
+    return require(id.startsWith('./')?path.join(root,id):id);
   }};
 vm.runInNewContext(fs.readFileSync(path.join(root,'server.js'),'utf8')+
   '\nsessions.set("test-only",{userId:"qa",expires:Date.now()+600000});',sandbox,{filename:'server.js'});
@@ -31,13 +32,19 @@ assert.deepEqual(Array.from(vm.runInNewContext('Array.from(playFiles.keys())',sa
 
 async function request(url,authed=true) {
   const chunks=[],result={};
-  const req={url, method:'GET',headers:{cookie:authed?'couple_session=test-only':''}};
+  const req={url, method:'GET',socket:{remoteAddress:'127.0.0.1'},headers:{'accept-encoding':'gzip',host:'localhost:3010',cookie:authed?'couple_session=test-only':''}};
   const res=new Writable({write(chunk,enc,next){ chunks.push(chunk);next(); }});
   res.writeHead=(status,h)=>Object.assign(result,{status,h});
   const done=new Promise((resolve,reject)=>res.on('finish',resolve).on('error',reject));
   await handler(req,res);
   await done;
   result.body=Buffer.concat(chunks);
+  if(result.h['Content-Encoding']==='gzip'){
+    const size=result.body.length;
+    result.body=require('node:zlib').gunzipSync(result.body);
+    assert.equal(result.body.length,result.h['X-Model-Bytes']);
+    if(!views)console.log('compressed',url,size);
+  }
   return result;
 }
 async function audit() {
@@ -73,13 +80,29 @@ async function review(browser,width,mobile,reduce=false) {
   let fail=false;
   await ctx.route('**/*',async route=>{
     const req=route.request(),u=new URL(req.url()),url=u.pathname;
+    if(u.origin===origin&&url==='/__layout-preview'&&req.method()==='HEAD')return route.fulfill({status:404});
     if(req.method()!=='GET'||u.origin!==origin) { errors.push('outbound '+u.origin+url);return route.abort(); }
+    if(['/api/register/available','/api/password-reset/available','/api/wechat-web-login/available'].includes(url))return route.fulfill({json:{enabled:false}});
     if(Object.hasOwn(apis,url))return route.fulfill({json:apis[url]});
     if(url==='/favicon.ico')return route.fulfill({status:204,body:''});
-    if(!['/','/space.css','/album-glass.js','/motion.js','/together.js','/lake.svg'].includes(url)
+    if(!['/','/space.css','/album-glass.js','/motion.js','/together.js','/lake.svg','/pair-page.js','/personal-space.css','/personal-space.js','/mobile-games.js','/arcade.js','/couple-wheel.js','/arcade-engine.js','/arcade-sprites.js'].includes(url)
       && !names.some(n=>base+n===url)){errors.push('unknown '+url);return route.abort();}
     if(url.startsWith(base))seen.push(url);
-    const res=await request(url,!(fail&&url.endsWith('.glb')));
+    if(url.startsWith(base)){
+      const response=await fetch(modelOrigin+url,{redirect:'error',headers:{
+        cookie:fail&&url.endsWith('.glb')?'':'couple_session=test-only',
+        'accept-encoding':'gzip'
+      }});
+      const body=Buffer.from(await response.arrayBuffer());
+      const headers={'Content-Type':response.headers.get('content-type')};
+      if(url.endsWith('.glb')&&response.ok){
+        assert.equal(response.headers.get('content-encoding'),'gzip');
+        headers['X-Model-Bytes']=response.headers.get('x-model-bytes');
+        assert.equal(body.length,Number(headers['X-Model-Bytes']));
+      }
+      if(url!==base+'home-play.mjs')return route.fulfill({status:response.status,headers,body});
+    }
+    const res=await request(url);
     // Read-only frame telemetry is injected into this isolated test copy, never deployed.
     if(url===base+'home-play.mjs'){
       const marker='renderer.render(scene,cam);';
@@ -100,14 +123,15 @@ async function review(browser,width,mobile,reduce=false) {
       `:'';
       res.body=source.replace(marker,poseFilm+marker+sample);
     }
-    return route.fulfill({status:res.status,contentType:res.h['Content-Type'],body:res.body});
+    return route.fulfill({headers:url.endsWith('.glb')?{'X-Model-Bytes':String(res.body.length)}:{},status:res.status,contentType:res.h['Content-Type'],body:res.body});
   });
   await ctx.routeWebSocket('**/*',s=>{errors.push('socket');return s.close();});
+  if(!mobile)await ctx.addInitScript(()=>Object.defineProperty(navigator,'connection',{value:{downlink:20,saveData:false}}));
   const page=await ctx.newPage();
-  page.on('pageerror',e=>errors.push(e.message));
+  page.on('pageerror',e=>errors.push(e.stack||e.message));
   page.on('console',m=>{ if(m.type()==='error'&&!m.text().includes('401')){if(/Shader Error|VALIDATE_STATUS/.test(m.text()))errors.push(m.text()); console.log('Browser',m.text().slice(0,300));} });
   page.setDefaultTimeout(28000);
-  const room=page.locator('#homeRoom'),entry=page.locator('#homePlay'),stage=room.locator('canvas');
+  const room=page.locator('#homeRoom'),entry=page.locator('#homePlay'),stage=room.locator('.home-stage > canvas');
   const click=b=>mobile?b.tap():b.click();
   const snapshot=async name=>{
     if(views) await page.screenshot({path:path.join(views,'Play-'+width+'-'+name+'.png'),animations:'disabled'});
@@ -122,11 +146,13 @@ async function review(browser,width,mobile,reduce=false) {
   const close=async()=>{
     if(mobile)await click(room.locator('[data-close-dialog]')); else await page.keyboard.press('Escape');
     await room.waitFor({state:'hidden'});
-    await page.waitForFunction(()=>!document.querySelector('#homeRoom canvas')&&document.activeElement.id==='homePlay');
+    await page.waitForFunction(()=>!document.querySelector('#homeRoom .home-stage > canvas')&&document.activeElement.id==='homePlay');
   };
   try {
     await page.goto(origin+'/#play',{waitUntil:'domcontentloaded'});
     await entry.waitFor();await entry.scrollIntoViewIfNeeded();
+    if(!mobile)await entry.hover();
+    assert.equal(await entry.evaluate(el=>getComputedStyle(el).color),'rgb(99, 57, 74)');
     assert.equal(seen.length,0,'3D must not be loaded before entry');
     if(film){
       await page.evaluate(()=>{window.qaFilm='corner';window.qaFreeze=true});
@@ -150,14 +176,10 @@ async function review(browser,width,mobile,reduce=false) {
       console.log('PASS same camera WebGL:',tag);
       return;
     }
-    for(const [key,title] of [['match','默契盲选'],['date','约会抽签'],['talk','聊一张卡']]){
-      await click(page.locator('[data-play="'+key+'"]'));
-      assert.equal(await page.locator('#playDialogTitle').innerText(),title);
-      await click(page.locator('#playDialog [data-close-dialog]'));
-      await page.locator('#playDialog').waitFor({state:'hidden'});
-    }
+    assert.deepEqual(await page.locator('.space-games [data-play]').evaluateAll(nodes=>nodes.map(n=>n.dataset.play)),['match','arcade','talk']);
     assert.equal(seen.length,0);
     await ready();
+    assert.ok(seen.includes(base+(mobile||fallbackRoom?'WalkHome.glb':'WalkHomeSun.glb')));
     if(toolChecks){
       const toggle=room.locator('[data-home-tools]'),panel=room.locator('#homeCatTools');
       const byAction=n=>panel.locator('[data-cat-action="'+n+'"]');
@@ -330,13 +352,11 @@ async function review(browser,width,mobile,reduce=false) {
     if(!mobile){
       fail=true;
       await click(entry);
-      await page.waitForFunction(()=>document.querySelector('#homeRoom').dataset.phase==='error');
-      assert.match(await room.locator('.home-status').innerText(),/登录已过期/);
-      await close();fail=false;
-      await ready();await close();
+      await page.getByRole('button',{name:'重新打开'}).waitFor();
+      assert.equal(await room.count(),0,'expired session clears private content');
     }
     assert.deepEqual(errors,[]);
-    console.log('PASS',width,'classic games x3, lazy entry, reset, focus, disposal');
+    console.log('PASS',width,'three game entries, lazy entry, reset, focus, disposal');
   } catch(e){
     console.error('FAIL',width,await page.evaluate(()=>({phase:document.querySelector('#homeRoom')?.dataset.phase,state:window.qa,focus:document.activeElement?.id,events:window.moves?.slice(-12)})).catch(()=>null),errors);
     await snapshot('failed').catch(()=>{});
@@ -346,6 +366,13 @@ async function review(browser,width,mobile,reduce=false) {
 
 (async()=>{
   await audit();
+  const local=require('node:http').createServer((req,res)=>{
+    if(req.method!=='GET'||!names.some(n=>base+n===req.url)){res.writeHead(404);res.end();return;}
+    return handler(req,res);
+  });
+  await new Promise(resolve=>local.listen(0,'127.0.0.1',resolve));
+  local.unref();
+  modelOrigin='http://127.0.0.1:'+local.address().port;
   const browser=await chromium.launch({channel:'chrome',headless:true});
   try {
     if(film){await review(browser,1280,false,true);return;}
@@ -353,5 +380,5 @@ async function review(browser,width,mobile,reduce=false) {
     if(!process.argv.includes('--mobile'))await review(browser,1280,false);
     await review(browser,390,true);await review(browser,320,true,true);
   }
-  finally { await browser.close(); }
+  finally { await browser.close();local.close(); }
 })().catch(e=>{console.error(e);process.exitCode=1;});

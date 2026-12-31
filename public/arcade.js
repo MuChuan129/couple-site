@@ -38,7 +38,7 @@ async function onlineOp(op,body,signal){
 let cssReady;
 function ensureStyle(){
  if(cssReady)return cssReady;
- const link=document.createElement('link');link.rel='stylesheet';link.href='/arcade.css';link.dataset.arcadeStyle='1';
+ const link=document.createElement('link');link.rel='stylesheet';link.href='/arcade.css?v=6e31d890b38f';link.dataset.arcadeStyle='1';
  cssReady=new Promise((resolve,reject)=>{
   link.onload=resolve;link.onerror=()=>{link.remove();cssReady=null;reject(new Error('Arcade stylesheet unavailable'));};
   document.head.append(link);
@@ -55,7 +55,7 @@ function publishInvite(s){
  if(!document.getElementById('app')||document.getElementById('app').hidden)return;
  const n=document.createElement('aside');n.className='arcade-incoming';n.setAttribute('role','region');n.setAttribute('aria-label','站内对战邀请');
  n.innerHTML='<p role="status">另一半邀请你打对战。</p><button type="button" data-ui-button="primary" data-reply>查看邀请</button><button type="button" data-ui-button="secondary" data-decline-invite>婉拒</button><button type="button" data-ui-button="icon" data-dismiss aria-label="暂时隐藏对战邀请">×</button>';
- n.querySelector('[data-reply]').onclick=()=>lobby.open();
+ n.querySelector('[data-reply]').onclick=e=>lobby.open(e);
  n.querySelector('[data-decline-invite]').onclick=async e=>{const id=lobby.incoming?.id;if(!id)return;const b=e.currentTarget;b.disabled=true;try{publishInvite(await onlineOp('decline',{id}));}catch{n.querySelector('p').textContent='暂时无法婉拒。'}finally{b.disabled=false;}};
  n.querySelector('[data-dismiss]').onclick=()=>{lobby.suppressed=lobby.incoming?.id;n.hidden=true;};
  document.getElementById('app').append(n);lobby.notice=n;void ensureStyle().catch(()=>{});
@@ -94,17 +94,68 @@ export async function mountArcade(stage,signal){
  const buttons=q('.arcade-lobby-buttons'),roleList=q('.arcade-roles');
  const players=[0,1].map(i=>q('[data-user="'+i+'"]')),parts=[0,1].map(i=>q('[data-fighter="'+i+'"]')),canvas=q('canvas'),ctx=canvas.getContext('2d',{alpha:true});
  const engine=createArcade({mode:'cpu'}),motion=matchMedia('(prefers-reduced-motion: reduce)');
- let sprites=null,spritePack=null,size={w:1,h:1},rendRoster=[],renders=[],raf=0,prev=0,running=false,paused=false,cpu=false,view='menu',menuError='',voluntaryRole=null,
+ let sprites=null,spritePack=null,size={w:1,h:1,dpr:1},rendRoster=[],renders=[],raf=0,prev=0,running=false,paused=false,cpu=false,view='menu',menuError='',voluntaryRole=null,
   online=null,eligible=null,joined=null,matchId=null,side=0,nextSeq=0,lastInput='',lastSent=0,loop=0,stream=null,streamOK=false,inFlight=false,pollFlight=false,focusSignature='',sim=null,renderState=null,renderAt=0,lastFrame=-1,eventTick=-1,roundKey='',busy=false,connected=true,leavePending=false,ignoreMatch=null;
  let onlineTime=0,lastEvent=-1,lastServerAt=0,endTimer=0;
  const air=[false,false];
  const keys=new Map(),pointers=new Map(),pulses=new Set(),held=new Set();
  const keyButtons=new Map([...stage.querySelectorAll('button[data-key]')].map(b=>[b.dataset.key,b]));
- const resize=()=>{
-  const w=Math.max(1,screen.clientWidth),h=Math.max(1,screen.clientHeight),dpr=Math.min(2,window.devicePixelRatio||1);
-  size={w,h};canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx?.setTransform(dpr,0,0,dpr,0,0);
+ let spriteBuffer=null,presented=null;
+ const setData=(node,key,value)=>{value=String(value);if(node.dataset[key]!==value)node.dataset[key]=value;};
+ const setStyle=(node,key,value)=>{value=String(value);if(node.style.getPropertyValue(key)!==value)node.style.setProperty(key,value);};
+ const setFlag=(node,key,on)=>{if(node.classList.contains(key)!==on)node.classList.toggle(key,on);};
+ const setFront=on=>{
+  setFlag(screen,'sprite-ready',on);
+  const visibility=on?'visible':'hidden';
+  if(canvas.style.visibility!==visibility)canvas.style.visibility=visibility;
  };
- const resizeWatcher=new ResizeObserver(resize);resizeWatcher.observe(screen);resize();
+ setFront(false);
+ function spriteBufferContext(w,h){
+  spriteBuffer??=document.createElement('canvas');
+  if(spriteBuffer.width!==w)spriteBuffer.width=w;
+  if(spriteBuffer.height!==h)spriteBuffer.height=h;
+  const back=spriteBuffer.getContext('2d',{alpha:true});
+  if(!back)throw Error('Sprite buffer unavailable');
+  back.setTransform(1,0,0,1,0,0);
+  back.clearRect(0,0,w,h);
+  return back;
+ }
+ function presentSprites(w,h){
+  // The visible layer receives a complete frame in one operation, including
+  // transparency. Never clear the front and paint the two fighters separately.
+  ctx.save();
+  try{
+   ctx.setTransform(1,0,0,1,0,0);ctx.globalCompositeOperation='copy';
+   ctx.drawImage(spriteBuffer,0,0,w,h);
+  }finally{ctx.restore();}
+ }
+ const resize=()=>{
+  if(signal.aborted)return;
+  const w=Math.max(1,screen.clientWidth),h=Math.max(1,screen.clientHeight),dpr=Math.min(2,window.devicePixelRatio||1);
+  const pw=Math.max(1,Math.round(w*dpr)),ph=Math.max(1,Math.round(h*dpr));
+  size={w,h,dpr};
+  // Assigning either backing dimension clears the canvas, even for the same value.
+  if(canvas.width===pw&&canvas.height===ph){ctx?.setTransform(dpr,0,0,dpr,0,0);return;}
+  presented=null;
+  let captured=false;
+  if(ctx&&screen.classList.contains('sprite-ready')){
+   try{
+    const snapshot=spriteBufferContext(canvas.width,canvas.height);
+    snapshot.drawImage(canvas,0,0);captured=true;
+   }catch{setFront(false);}
+  }
+  if(canvas.width!==pw)canvas.width=pw;
+  if(canvas.height!==ph)canvas.height=ph;
+  if(ctx){
+   // ResizeObserver can run after RAF. Keep the last painted frame visible until
+   // the next regular render; don't advance the engine, animation or effects here.
+   try{if(captured)presentSprites(pw,ph);}
+   catch{setFront(false);ctx.clearRect(0,0,pw,ph);}
+   finally{ctx.setTransform(dpr,0,0,dpr,0,0);}
+  }
+ };
+ const resizeWatcher=new ResizeObserver(resize);resizeWatcher.observe(screen);
+ window.addEventListener('resize',resize,{passive:true,signal});resize();
  function roster(people){
   if(people.every((g,i)=>g===rendRoster[i]))return;
   rendRoster=people.slice();renders=people.map((gender,i)=>{
@@ -124,12 +175,12 @@ export async function mountArcade(stage,signal){
  }
 
  function showStatic(){
-  sprites=null;screen.classList.remove('sprite-ready');for(const part of parts)delete part.dataset.spriteFrame;ctx?.clearRect(0,0,size.w,size.h);
+  sprites=null;presented=null;setFront(false);for(const part of parts)delete part.dataset.spriteFrame;ctx?.clearRect(0,0,size.w,size.h);
  }
  function prepare(){
   if(!ctx||!spritePack||renders.length!==2||renders.some(p=>!p.img.complete||!p.img.naturalWidth))return;
   try{
-   sprites=renders.map(p=>{const variant=p.p.gender==='female'?'rose':'blue';return spritePack.create(p.img,{variant,atlas:spritePack.atlas[variant]});});
+   sprites=renders.map(p=>{const variant=p.p.gender==='female'?'rose':'blue';return spritePack.create(p.img,{variant,atlas:spritePack.atlas[variant]});});presented=null;
   }catch{showStatic();}
  }
  void loadSpritePack().then(pack=>{if(!signal.aborted&&pack){spritePack=pack;prepare();}});
@@ -357,7 +408,7 @@ export async function mountArcade(stage,signal){
  function draw(s,t){
   if(!s)return;
   const now=performance.now(), ticker=s.tick??now, active=running||view==='ending'||view==='result';
-  screen.dataset.phase=active?s.phase:'menu';
+  setData(screen,'phase',active?s.phase:'menu');
   const time=String(Math.max(0,Math.ceil(s.timeLeft))).padStart(2,'0');
   if(q('[data-clock]').textContent!==time)q('[data-clock]').textContent=time;
   const round='第 '+s.round+' 局';if(q('[data-round]').textContent!==round)q('[data-round]').textContent=round;
@@ -366,29 +417,43 @@ export async function mountArcade(stage,signal){
   const trigger=ticker!==eventTick&&active&&!paused;eventTick=ticker;
   const fresh=trigger?(s.events||[]).filter(e=>{if(cpu||!Number.isFinite(e.eventId))return true;if(e.eventId<=lastEvent)return false;lastEvent=e.eventId;return true;}):[];
   if(!renderState||ticker!==lastFrame){renderState={from:renderState?.at||s.fighters.map(f=>({x:f.x,y:f.y})),to:s.fighters,at:s.fighters.map(f=>({x:f.x,y:f.y}))};lastFrame=ticker;renderAt=t;}
-  ctx?.clearRect(0,0,size.w,size.h);
-  const k=cpu||motion.matches||!active?1:Math.min(1,(t-renderAt)/58);
+  const reduceMotion=motion.matches;
+  let back=null;const paintKey=[canvas.width,canvas.height,size.w,size.h,size.dpr,reduceMotion];
+  if(sprites){
+   try{back=spriteBufferContext(canvas.width,canvas.height);back.setTransform(size.dpr,0,0,size.dpr,0,0);}
+   catch{showStatic();}
+  }
+  const k=cpu||reduceMotion||!active?1:Math.min(1,(t-renderAt)/58);
   const z=size.h/460, ground=size.h*.826, figHeight=size.h*(size.w<480?.56:.59);
   const poses=[];const grounded=[];
   s.fighters.forEach((f,i)=>{
    const p=players[i],n=parts[i],x=renderState.from[i].x+(f.x-renderState.from[i].x)*k,y=renderState.from[i].y+(f.y-renderState.from[i].y)*k;
-   renderState.at[i]={x,y};n.style.setProperty('--x',x/960*100+'%');n.style.setProperty('--rise',y*z+'px');n.style.setProperty('--face',f.facing);n.dataset.action=f.action;n.dataset.pose=f.pose||f.action;
-   n.dataset.damage=String(100-Math.round(f.hp));n.classList.toggle('air',f.y>1);
+   renderState.at[i]={x,y};setStyle(n,'--x',x/960*100+'%');setStyle(n,'--rise',y*z+'px');setStyle(n,'--face',f.facing);setData(n,'action',f.action);setData(n,'pose',f.pose||f.action);
+   setData(n,'damage',100-Math.round(f.hp));setFlag(n,'air',f.y>1);
    const wins=p.querySelector('[data-round-wins]'),points=Array.from({length:2},(_,j)=>j<s.wins[i]?'◆':'◇').join(' ');if(wins.textContent!==points)wins.textContent=points;
    gauge(p,'hp',f.hp);gauge(p,'energy',f.energy);
-   if(i===side)keyButtons.get('special').classList.toggle('charged',f.energy>=55);
+   if(i===side)setFlag(keyButtons.get('special'),'charged',f.energy>=55);
    const rendX=x/960*size.w,rendY=ground-y*z;
    poses[i]={x:rendX,y:rendY,height:figHeight,facing:f.facing};
    if(active&&!paused&&!motion.matches){if(air[i]&&y<1)grounded.push({type:'land',x,y:0});air[i]=y>=1;}
-   if(!sprites)return;
+   if(!sprites||!back)return;
    try{
-    const sprite=sprites[i],painted=sprite.draw(ctx,{...poses[i],state:f.pose||f.action,phase:f.actionProgress,actionPhase:f.actionPhase,actionFrame:f.actionFrame,time:(s.tick??t/16.67)/60,damage:(100-f.hp)/100,flash:f.action==='hit',reduceMotion:motion.matches});
+    const sprite=sprites[i],painted=sprite.draw(back,{...poses[i],state:f.pose||f.action,phase:f.actionProgress,actionPhase:f.actionPhase,actionFrame:f.actionFrame,time:(s.tick??t/16.67)/60,damage:(100-f.hp)/100,flash:f.action==='hit',reduceMotion});
     if(!painted||sprite.frame<0){showStatic();return;}
-    if(n.dataset.spriteFrame!==String(sprite.frame))n.dataset.spriteFrame=String(sprite.frame);
+    setData(n,'spriteFrame',sprite.frame);
+    // drawWhole is the selected atlas frame and its exact transform. The
+    // sprite still evaluates every tick (including its internal landing latch).
+    paintKey.push(sprite.frame,rendX,rendY,figHeight,f.facing);
    }
    catch{showStatic();}
   });
-  if(sprites)screen.classList.add('sprite-ready');
+  if(sprites&&back){
+   const identical=presented?.sprites===sprites&&presented.key.length===paintKey.length&&paintKey.every((value,i)=>Object.is(value,presented.key[i]));
+   if(!identical||!screen.classList.contains('sprite-ready')){
+    try{presentSprites(canvas.width,canvas.height);presented={sprites,key:paintKey};setFront(true);}
+    catch{showStatic();}
+   }
+  }
   for(const e of [...fresh,...grounded])fx(e,poses);
  }
  function frame(t){
@@ -401,7 +466,7 @@ export async function mountArcade(stage,signal){
   draw(sim,t);prev=t;raf=requestAnimationFrame(frame);
  }
  signal.addEventListener('abort',()=>{
-  if(!cpu&&running&&matchId)void leave(matchId);clearInputs();stream?.close();clearTimeout(loop);clearTimeout(endTimer);cancelAnimationFrame(raf);resizeWatcher.disconnect();
+  if(!cpu&&running&&matchId)void leave(matchId);clearInputs();stream?.close();clearTimeout(loop);clearTimeout(endTimer);cancelAnimationFrame(raf);resizeWatcher.disconnect();spriteBuffer=null;presented=null;
   dialog.classList.remove('arcade-dialog');lobby.active=Math.max(0,lobby.active-1);lobby.kick?.();
  },{once:true});
  previewRoster();sim=engine.state();showMenu();overlay.querySelector('button:not(:disabled)')?.focus({preventScroll:true});connectStream();refresh();raf=requestAnimationFrame(frame);

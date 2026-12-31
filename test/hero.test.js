@@ -40,8 +40,50 @@ test('private hero, settings and password boundary through isolated loopback', a
       }, body:opts.body ? JSON.stringify(opts.body) : undefined
     });
     const admin='fixtureadmin', member='fixturemember';
+    // A real ServerResponse does not expose writeHead-only headers via getHeader.
+    const modelDir=path.join(work,'data','home-game');
+    fs.mkdirSync(modelDir,{recursive:true});
+    const model=Buffer.from('glTF synthetic scene '.repeat(8192));
+    fs.writeFileSync(path.join(modelDir,'WalkHome.glb'),model);
+    const modelUrl='/api/home-game/WalkHome.glb';
+    assert.equal((await request(modelUrl)).status,401);
+    for(const [encoding,expected] of [
+      ['identity',null],['gzip','gzip'],['gzip;q=1','gzip'],['br, gzip;q=0.5','gzip'],
+      ['gzip;q=0, *;q=1',null],['gzip;q=0, gzip;q=1',null],['*;q=1','gzip'],['notgzip',null]
+    ]){
+      const response=await fetch(origin+modelUrl,{headers:{cookie:'couple_session='+member,'accept-encoding':encoding}});
+      assert.equal(response.status,200);
+      assert.equal(response.headers.get('content-encoding'),expected,encoding);
+      assert.equal(response.headers.get('cache-control'),'private, no-store');
+      assert.match(response.headers.get('vary'),/Cookie/i);
+      assert.match(response.headers.get('vary'),/Accept-Encoding/i);
+      assert.equal(Number(response.headers.get('x-model-bytes')),model.length);
+      assert.deepEqual(Buffer.from(await response.arrayBuffer()),model);
+    }
     const settings=(body,key=admin)=>request('/api/admin/settings',{method:'PATCH',body,key});
     const credentials=require('node:crypto');
+    const staticDir=path.join(work,'public');
+    fs.mkdirSync(staticDir,{recursive:true});
+    const stylesheet=path.join(staticDir,'space.css'),firstCss='body{color:red}',laterCss='body{color:tan}';
+    const fingerprint=credentials.createHash('sha256').update(firstCss).digest('hex').slice(0,12);
+    fs.writeFileSync(stylesheet,firstCss);
+    const versionUrl='/space.css?v='+fingerprint;
+    const asset=await request(versionUrl);
+    assert.equal(asset.status,200);
+    assert.match(asset.headers.get('cache-control'),/public.*immutable/);
+    assert.equal(await asset.text(),firstCss);
+    const etag=asset.headers.get('etag');
+    assert.ok(etag);
+    assert.equal((await fetch(origin+versionUrl,{headers:{'if-none-match':etag}})).status,304);
+    const incorrectAsset=await request('/space.css?v=000000000000');
+    assert.equal(incorrectAsset.headers.get('cache-control'),'no-cache');
+    await incorrectAsset.arrayBuffer();
+    fs.writeFileSync(stylesheet,laterCss);
+    fs.utimesSync(stylesheet,new Date(),new Date(Date.now()-60000));
+    const updatedAsset=await fetch(origin+versionUrl,{headers:{'if-none-match':etag}});
+    assert.equal(updatedAsset.status,200);
+    assert.equal(updatedAsset.headers.get('cache-control'),'no-cache');
+    assert.equal(await updatedAsset.text(),laterCss);
     const five=credentials.randomBytes(3).toString('hex').slice(0,5);
     const six=credentials.randomBytes(3).toString('hex');
     const createMember=(password,key=admin)=>request('/api/admin/users',{
@@ -123,6 +165,47 @@ test('private hero, settings and password boundary through isolated loopback', a
     assert.equal(Object.hasOwn(cleared,'relationshipStart'),false);
     assert.equal(Object.hasOwn(cleared,'relationshipTimezone'),false);
     assert.equal(cleared.welcome,'new greeting');
+    const clip=Buffer.alloc(256*1024+12);
+    clip.write('ftyp',4);
+    const uploadPart=async(offset,key=admin,body=clip.subarray(Number(offset),Number(offset)+256*1024))=>fetch(origin+'/api/admin/login-background',{
+      method:'POST',headers:{...await copyTestServerSources.headers(origin,key),
+        cookie:'couple_session='+key,'content-type':'video/mp4','x-background-id':'a'.repeat(32),
+        'x-background-offset':String(offset),'x-background-size':String(clip.length)},
+      body
+    });
+    assert.equal((await uploadPart(0,member)).status,403);
+    assert.equal((await uploadPart(256*1024)).status,409);
+    assert.equal((await uploadPart('')).status,400);
+    assert.equal((await uploadPart(0,admin,Buffer.alloc(4))).status,400);
+    const oversized=await uploadPart(0,admin,Buffer.alloc(256*1024+1));
+    assert.equal(oversized.status,413);
+    assert.match((await oversized.json()).error,/背景分片/);
+    assert.equal((await (await uploadPart(0)).json()).received,256*1024);
+    fixture.seedFixtureSession('alternate-admin',admin);
+    assert.equal((await uploadPart(256*1024,'alternate-admin')).status,409);
+    assert.equal((await request('/api/login-background')).status,404);
+    assert.equal((await uploadPart(256*1024)).status,200);
+    const range=await fetch(origin+'/api/login-background',{headers:{range:'bytes=4-7'}});
+    assert.equal(range.status,206);
+    assert.equal(await range.text(),'ftyp');
+    assert.equal(range.headers.get('content-range'),'bytes 4-7/'+clip.length);
+    const suffix=await fetch(origin+'/api/login-background',{headers:{range:'bytes=-12'}});
+    assert.equal(suffix.status,206);
+    assert.deepEqual(Buffer.from(await suffix.arrayBuffer()),clip.subarray(-12));
+    const openEnd=await fetch(origin+'/api/login-background',{headers:{range:'bytes='+(clip.length-2)+'-'}});
+    assert.equal(openEnd.status,206);
+    assert.deepEqual(Buffer.from(await openEnd.arrayBuffer()),clip.subarray(-2));
+    assert.equal((await fetch(origin+'/api/login-background',{headers:{range:'bytes=999999-'}})).status,416);
+    assert.deepEqual(Buffer.from(await (await request('/api/login-background')).arrayBuffer()),clip);
+
+    // A valid old-format upload must not later be overwritten by a previously staged upload.
+    assert.equal((await (await uploadPart(0)).json()).received,256*1024);
+    const legacyClip=Buffer.alloc(16);
+    legacyClip.write('ftyp',4);legacyClip.write('next',8);
+    const replaceBackground=(bytes)=>request('/api/admin/login-background',{method:'POST',key:admin,body:{data:uri('video/mp4',bytes)}});
+    assert.equal((await replaceBackground(legacyClip)).status,200);
+    assert.equal((await uploadPart(256*1024)).status,409);
+    assert.deepEqual(Buffer.from(await (await request('/api/login-background')).arrayBuffer()),legacyClip);
   } finally {
     if (oldPort===undefined) delete process.env.COUPLE_PORT; else process.env.COUPLE_PORT=oldPort;
     if (fixture?.server.listening) await new Promise(resolve=>fixture.server.close(resolve));

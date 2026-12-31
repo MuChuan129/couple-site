@@ -4,6 +4,8 @@ const crypto=require('node:crypto');
 const {normalizeAnniversary}=require('./anniversary-fields');
 const {normalizeProfileFields}=require('./profile-fields');
 const {eligiblePhoto,SAFE_ID,MAX_PHOTO_BYTES,normalizePhotoName,supportedMime,heroDescriptor}=require('./miniprogram-media');
+const {createQrBinding,WEB:QR_WEB,NATIVE:QR_NATIVE}=require('./miniprogram-qr-binding');
+const {createQrImage}=require('./miniprogram-qr-provider');
 const API='/api/miniprogram/';
 const household=new Set([520,521]), codeShape=/^[a-zA-Z0-9_-]{6,128}$/;
 const LOCAL_ORIGIN='http://localhost:3010',LOCAL_HOST='localhost:3010';
@@ -13,13 +15,16 @@ function readConfig(env=process.env){
  if(env.COUPLE_MINI_LOCAL_BRIDGE==='enabled'&&env.NODE_ENV!=='production'&&(!env.COUPLE_PORT||env.COUPLE_PORT==='3010')&&!origin&&!appId&&!secret&&!key)
   {const homeWrites=env.COUPLE_MINI_LOCAL_HOME_WRITES==='enabled';
   return {localBridge:true,appId:'local-bridge',key:crypto.randomBytes(32),origin:LOCAL_ORIGIN,host:LOCAL_HOST,
-    homeEnabled:true,homeHeroEnabled:true,homeActivityEnabled:true,diaryEnabled:true,travelEnabled:true,profileEnabled:true,wheelEnabled:true,
+    dailyEnabled:true,homeEnabled:true,homeHeroEnabled:true,homeActivityEnabled:true,diaryEnabled:true,travelEnabled:true,profileEnabled:true,wheelEnabled:true,
     homeMoodEnabled:true,homeDanmakuEnabled:true,homeMoodWrites:homeWrites,homeDanmakuWrites:homeWrites,homeHeroWrites:homeWrites};
   }
  if(scope!=='existing-two-only'||!/^wx[0-9a-f]{16}$/.test(appId||'')||!/^[0-9a-f]{32}$/i.test(secret||'')||!/^[0-9a-f]{64}$/i.test(key||''))return null;
  let u;try{u=new URL(origin);}catch{return null;}
  if(u.protocol!=='https:'||u.origin!==origin)return null;
- return {appId,secret,key:Buffer.from(key,'hex'),origin,host:u.host,bindingEnabled:env.COUPLE_MINI_BINDING==='enabled',pendingEntry:env.COUPLE_MINI_PENDING_ENTRY==='enabled',registrationEnabled:env.COUPLE_MINI_REGISTRATION==='enabled',webLogin:env.COUPLE_MINI_WEB_LOGIN==='enabled',avatarWrites:env.COUPLE_MINI_PROFILE_AVATAR_WRITES==='enabled',albumWrites:env.COUPLE_MINI_ALBUM_WRITES==='enabled',diaryEnabled:env.COUPLE_MINI_DIARY==='enabled',diaryWrites:env.COUPLE_MINI_DIARY_WRITES==='enabled',timelineWrites:env.COUPLE_MINI_TIMELINE_WRITES==='enabled',travelEnabled:env.COUPLE_MINI_TRAVEL==='enabled',travelNoteWrites:env.COUPLE_MINI_TRAVEL_NOTE_WRITES==='enabled',profileEnabled:env.COUPLE_MINI_PROFILE==='enabled',profileWrites:env.COUPLE_MINI_PROFILE_WRITES==='enabled',wheelEnabled:env.COUPLE_MINI_WHEEL==='enabled',homeEnabled:env.COUPLE_MINI_HOME==='enabled',homeActivityEnabled:env.COUPLE_MINI_HOME_ACTIVITY==='enabled',homeHeroEnabled:env.COUPLE_MINI_HOME_HERO==='enabled',homeMoodEnabled:env.COUPLE_MINI_HOME_MOOD==='enabled',homeMoodWrites:env.COUPLE_MINI_HOME_MOOD_WRITES==='enabled',homeDanmakuEnabled:env.COUPLE_MINI_HOME_DANMAKU==='enabled',homeDanmakuWrites:env.COUPLE_MINI_HOME_DANMAKU_WRITES==='enabled',homeHeroWrites:env.COUPLE_MINI_HOME_HERO_WRITES==='enabled'};
+ const qrMode=env.COUPLE_MINI_QR_MODE,qrEnvVersion=env.COUPLE_MINI_QR_ENV_VERSION;
+ const qr=env.COUPLE_MINI_QR_BINDING==='enabled'&&env.COUPLE_MINI_BINDING==='enabled'&&env.COUPLE_MINI_PENDING_ENTRY==='enabled'&&
+  ['develop','trial','release'].includes(qrEnvVersion)&&(qrMode==='official'||qrMode==='internal'&&qrEnvVersion!=='release')?{qrMode,qrEnvVersion}:{};
+ return {appId,secret,key:Buffer.from(key,'hex'),origin,host:u.host,...qr,dailyEnabled:env.COUPLE_MINI_DAILY==='enabled',dailyWrites:env.COUPLE_MINI_DAILY_WRITES==='enabled',bindingEnabled:env.COUPLE_MINI_BINDING==='enabled',pendingEntry:env.COUPLE_MINI_PENDING_ENTRY==='enabled',registrationEnabled:env.COUPLE_MINI_REGISTRATION==='enabled',webLogin:env.COUPLE_MINI_WEB_LOGIN==='enabled',avatarWrites:env.COUPLE_MINI_PROFILE_AVATAR_WRITES==='enabled',albumWrites:env.COUPLE_MINI_ALBUM_WRITES==='enabled',diaryNotes:env.COUPLE_MINI_DIARY_NOTES==='enabled',diaryEnabled:env.COUPLE_MINI_DIARY==='enabled',diaryWrites:env.COUPLE_MINI_DIARY_WRITES==='enabled',timelineWrites:env.COUPLE_MINI_TIMELINE_WRITES==='enabled',travelManage:env.COUPLE_MINI_TRAVEL_MANAGE==='enabled',travelEnabled:env.COUPLE_MINI_TRAVEL==='enabled',travelNoteWrites:env.COUPLE_MINI_TRAVEL_NOTE_WRITES==='enabled',profileEnabled:env.COUPLE_MINI_PROFILE==='enabled',profileWrites:env.COUPLE_MINI_PROFILE_WRITES==='enabled',wheelEnabled:env.COUPLE_MINI_WHEEL==='enabled',homeEnabled:env.COUPLE_MINI_HOME==='enabled',homeActivityEnabled:env.COUPLE_MINI_HOME_ACTIVITY==='enabled',homeHeroEnabled:env.COUPLE_MINI_HOME_HERO==='enabled',homeMoodEnabled:env.COUPLE_MINI_HOME_MOOD==='enabled',homeMoodWrites:env.COUPLE_MINI_HOME_MOOD_WRITES==='enabled',homeDanmakuEnabled:env.COUPLE_MINI_HOME_DANMAKU==='enabled',homeDanmakuWrites:env.COUPLE_MINI_HOME_DANMAKU_WRITES==='enabled',homeHeroWrites:env.COUPLE_MINI_HOME_HERO_WRITES==='enabled'};
 }
 function provider(cfg,fetcher=globalThis.fetch){
  return async code=>{
@@ -52,7 +57,7 @@ function createStore(db,{localBridge=false}={}){
    photoById:id=>db.prepare('SELECT id,name,mime,created_at AS createdAt FROM photos WHERE id = ?').get(id),
    photoIndex:()=>db.prepare('SELECT id,name,mime,created_at AS createdAt FROM photos ORDER BY sort_order,rowid LIMIT 121').all()};
 }
-function createApi({config,openStore,exchange,approveWebLogin,authEpoch=()=>0,registerAccount,registrationAccount,getPairAccess,personalSpaceEnabled,personalSpace,readAvatar,avatarInfo,writeAvatar,readPhoto,writePhoto,renamePhoto,diary,travelChecklist,wheelPlayer,readHome,readHomeActivity,readHomeSharedActions,getHomeHero,writeHomeHero,nativeOwnMood,homeMessages,addAnniversary,updateAnniversary,updateProfile,webSession,webSessionStillValid,clock=Date.now,random=crypto.randomBytes}){
+function createApi({config,openStore,exchange,qrImage,approveWebLogin,authEpoch=()=>0,registerAccount,registrationAccount,getPairAccess,personalSpaceEnabled,personalSpace,readAvatar,avatarInfo,writeAvatar,readPhoto,writePhoto,renamePhoto,diary,travelChecklist,wheelPlayer,readHome,nativePartner,nativeDaily,readHomeActivity,readHomeSharedActions,getHomeHero,writeHomeHero,nativeOwnMood,homeMessages,addAnniversary,updateAnniversary,updateProfile,webSession,webSessionStillValid,clock=Date.now,random=crypto.randomBytes}){
  const err=(status,error,code)=>[status,{error,code}];
  const denied=()=>err(403,'这个微信未绑定可用的家庭账号','mini-not-bound');
  const auth=()=>err(401,'登录已失效，请重新登录','mini-session-required');
@@ -108,6 +113,11 @@ function createApi({config,openStore,exchange,approveWebLogin,authEpoch=()=>0,re
  const usable=t=>t&&t.expires>clock()&&webSessionStillValid(t)&&active(t.userId)&&t.authEpoch===authEpoch(t.userId);
  const validJSON=h=>h['content-type']?.split(';',1)[0].trim().toLowerCase()==='application/json';
  const record=x=>x!==null&&typeof x==='object'&&!Array.isArray(x);
+ const clearManual=id=>{remove(tickets,id);remove(candidates,id);};
+ const qrMode=!config.localBridge&&config.bindingEnabled===true&&pendingEntry&&['develop','trial','release'].includes(config.qrEnvVersion)&&
+   (config.qrMode==='official'||config.qrMode==='internal'&&config.qrEnvVersion!=='release')?config.qrMode:'off';
+ const qr=qrMode==='off'?null:createQrBinding({mode:qrMode,clock,nonce,mac,random,usable,active,get,verifyCode,
+   dropPendingFor:d=>dropPending(pendingProfiles.get(d)),clearManual,makeImage:qrImage||createQrImage(config,{clock})});
  return async ({path,method,headers,body,bytes,request})=>{
   if(headers.host!==config.host)return err(403,'地址不匹配','mini-host');
   if(config.localBridge&&(!['127.0.0.1','::1','::ffff:127.0.0.1'].includes(request?.socket?.remoteAddress)||
@@ -115,7 +125,18 @@ function createApi({config,openStore,exchange,approveWebLogin,authEpoch=()=>0,re
     return err(403,'本机入口只接受此电脑直接访问','mini-local-only');
   const bindingEnabled=config.localBridge===true||config.bindingEnabled===true;
   const signupEnabled=!config.localBridge&&config.registrationEnabled===true&&typeof registerAccount==='function';
-  if(path==='auth-options'&&method==='GET')return [200,{binding:!config.localBridge&&bindingEnabled,registration:signupEnabled,pending:pendingEntry}];
+  if(path==='auth-options'&&method==='GET')return [200,{binding:!config.localBridge&&bindingEnabled,registration:signupEnabled,pending:pendingEntry,...(qr?{qrBinding:true,qrMode}:{})}];
+  if(QR_WEB.has(path)||QR_NATIVE.has(path)){
+   if(!qr||method!=='POST')return err(404,'没有这个小程序接口','mini-route');
+   if(!validJSON(headers))return err(415,'请求必须使用 JSON','mini-json');
+   if(QR_WEB.has(path)){
+    if(headers.origin!==config.origin||(headers['sec-fetch-site']&&headers['sec-fetch-site']!=='same-origin'))return err(403,'不能跨站绑定账号','mini-origin');
+    const web=webSession(request);if(!web||!active(web.userId))return denied();
+    const x=await body();if(!webSessionStillValid(web)||!active(web.userId))return auth();
+    return qr.handleWeb(path,web,x);
+   }
+   const x=await body();return qr.handleNative(path,x);
+  }
   if(path==='register'&&method==='POST'){
    if(!signupEnabled)return err(404,'注册暂未开放','mini-route');
    if(!validJSON(headers))return err(415,'请求必须使用 JSON','mini-json');
@@ -162,7 +183,7 @@ function createApi({config,openStore,exchange,approveWebLogin,authEpoch=()=>0,re
    if(path==='link-status'&&config.localBridge)return err(404,'本机入口不绑定微信','mini-route');
    const bound=!config.localBridge&&Boolean(get().bound(web.userId));
    if(!bindingEnabled&&!bound)return err(404,'微信绑定入口暂未开放','mini-route');
-   return [200,{bound,bindingEnabled}];
+   return [200,{bound,bindingEnabled,...(qr?{qrBinding:true,qrMode}:{})}];
   }
   if((path==='web-bind'||path==='web-unbind'||path==='web-confirm-bind')&&method==='POST'){
    if(headers.origin!==config.origin||(headers['sec-fetch-site']&&headers['sec-fetch-site']!=='same-origin'))return err(403,'不能跨站绑定账号','mini-origin');
@@ -185,11 +206,11 @@ function createApi({config,openStore,exchange,approveWebLogin,authEpoch=()=>0,re
     }
     candidates.delete(key);
     if(!get().bind(web.userId,candidate.digest,nonce(24)))return err(409,'绑定冲突，账号没有更改','mini-bind-conflict');
-    dropPending(candidate.pendingRow);
+    qr?.invalidateOwner(web.userId);dropPending(candidate.pendingRow);
     return [200,{ok:true}];
    }
    if(Object.keys(x).length)return err(400,'请求格式不正确','mini-request');
-   remove(tickets,web.userId);remove(candidates,web.userId);
+   clearManual(web.userId);qr?.invalidateOwner(web.userId);
    if(path==='web-unbind'){
     if(config.localBridge)return err(404,'本机登录不绑定微信','mini-route');
     get().unbind(web.userId);remove(sessions,web.userId);return [200,{ok:true}];
@@ -261,13 +282,17 @@ function createApi({config,openStore,exchange,approveWebLogin,authEpoch=()=>0,re
   const timelineId=method==='POST'&&path.startsWith('anniversaries/edit/')?path.slice('anniversaries/edit/'.length):null;
   const timelineAdd=method==='POST'&&path==='anniversaries/add';
   const timelineWrite=timelineAdd||!!(timelineId&&SAFE_ID.test(timelineId));
+  const noteAction=method==='POST'&&['diary/comment','diary/annotation','diary/reaction'].includes(path);
   const travelRead=method==='GET'&&path==='travel-checklist';
+  const manageTravel=method==='POST'&&path==='travel-checklist/manage';
   const travelWrite=method==='POST'&&path==='travel-checklist/note';
   const profileRead=method==='GET'&&path==='profile';
   const profileWrite=method==='POST'&&path==='profile/save';
   const avatarRead=method==='GET'&&path==='profile/avatar';
   const avatarWrite=method==='POST'&&path==='profile/avatar';
   const wheelRead=method==='GET'&&path==='couple-wheel';
+  const signal=method==='POST'&&path==='daily/signal';
+  const daily=['daily/period','daily/presence','daily/people','daily/avatar'].includes(path)&&(method==='GET'||(method==='POST'&&!['daily/people','daily/avatar'].includes(path)));
   const homeRead=method==='GET'&&path==='home';
   const homeHero=method==='GET'&&path==='home/hero';
   const heroPermission=method==='GET'&&path==='home/hero/permission';
@@ -279,7 +304,7 @@ function createApi({config,openStore,exchange,approveWebLogin,authEpoch=()=>0,re
   const homeActivity=method==='GET'&&path==='home/activity';
   const historyMatch=method==='GET'?/^home\/activity\/history(?:\/([2-9]|[1-9][0-9]))?$/.exec(path):null;
   const activityHistory=historyMatch?Number(historyMatch[1]||1):0;
-  if(!((method==='GET'&&(['me','anniversaries','album'].includes(path)||photoId&&SAFE_ID.test(photoId)))||(method==='POST'&&path==='logout')||isAlbumWrite||diaryCalendar||diaryEntry||diarySave||timelineWrite||travelRead||travelWrite||profileRead||profileWrite||avatarRead||avatarWrite||wheelRead||homeRead||homeHero||homeActivity||activityHistory||heroPermission||heroWrite||moodRead||moodWrite||danmakuRead||danmakuWrite||webApproval||personalRoute))return err(404,'没有这个小程序接口','mini-route');
+  if(!((method==='GET'&&(['me','anniversaries','album'].includes(path)||photoId&&SAFE_ID.test(photoId)))||(method==='POST'&&path==='logout')||isAlbumWrite||noteAction||diaryCalendar||diaryEntry||diarySave||timelineWrite||manageTravel||travelRead||travelWrite||profileRead||profileWrite||avatarRead||avatarWrite||wheelRead||signal||daily||homeRead||homeHero||homeActivity||activityHistory||heroPermission||heroWrite||moodRead||moodWrite||danmakuRead||danmakuWrite||webApproval||personalRoute))return err(404,'没有这个小程序接口','mini-route');
   prune(clock());
   const h=headers.authorization, raw=typeof h==='string'&&h.startsWith('Bearer ')?h.slice(7):'';
   if(!tokenShape.test(raw))return auth();
@@ -327,6 +352,73 @@ function createApi({config,openStore,exchange,approveWebLogin,authEpoch=()=>0,re
    const fresh=getPairAccess?.(slot.userId);
    return legacy&&fresh?.kind==='legacy'&&fresh.paired===true&&fresh.pairId===pairAccess.pairId;
   };
+  if(signal){
+   if(config.localBridge||!config.dailyEnabled||!config.dailyWrites||typeof nativeDaily!=='function')
+    return err(403,'互动尚未开放','mini-daily-disabled');
+   if(!validJSON(headers))return err(415,'请用 JSON 提交','mini-json');
+   const value=await body();
+   if(!live())return auth();
+   if(!record(value)||!['pulse','poke','takePoke'].includes(value.action))return err(400,'操作无效','mini-daily-invalid');
+   const {action,id,visible,section}=value;
+   const change={action,id,pair:pairAccess.pairId};
+   if(action==='pulse'){
+    if(!config.homeActivityEnabled)return err(403,'站内活动尚未开放','mini-daily-disabled');
+    slot.nativeTab??=crypto.randomUUID();
+    change.activity={tab:slot.nativeTab,visible,section};
+   }
+   try{
+    const s=nativeDaily(slot.userId,change,'',slot);
+    return [200,{mutual:!!s.mutual,detail:!!s.activityMutual,incoming:s.poke?.incoming||null,received:!!s.receivedPoke}];
+   }catch(e){
+    if(![400,403,404,409,429].includes(e?.status))throw e;
+    return err(e.status,e.message,'mini-daily-invalid');
+   }
+  }
+  if(daily){
+   const view=path.slice(6),people=view==='people'||view==='avatar';
+   if(!(people?config.homeEnabled:config.dailyEnabled)||typeof nativeDaily!=='function')
+    return err(403,'此功能尚未开放','mini-daily-disabled');
+   const writable=!config.localBridge&&config.dailyWrites===true;
+   let change;
+   if(method==='POST'){
+    if(!writable)return err(403,'当前仅可查看','mini-daily-readonly');
+    if(!validJSON(headers))return err(415,'请用 JSON 提交','mini-json');
+    const value=await body();
+    if(!live())return auth();
+    const allowed=view==='period'?['period','removePeriod','share']:['presence','activityConsent'];
+    if(!record(value)||!allowed.includes(value.action))return err(400,'操作无效','mini-daily-invalid');
+    const {action,id,start,end,note,on}=value;
+    change={action,id,start,end,note,on,pair:pairAccess.pairId};
+   }
+   try{
+    const s=nativeDaily(slot.userId,change,view);
+    if(!live()||s.pair!==pairAccess.pairId)return auth();
+    if(people){
+     const peer=s.partner?.active&&nativePartner?.(slot.userId);
+     const canRead=config.profileEnabled&&!config.localBridge&&typeof readAvatar==='function';
+     const descriptor=canRead&&peer?avatarInfo?.(peer.id):null;
+     if(view==='avatar'){
+      if(!descriptor)return err(404,'未设置头像','mini-profile-avatar-missing');
+      const file=await readAvatar(descriptor);
+      if(!live()||nativePartner(slot.userId)?.id!==peer.id)return auth();
+      if(file?.busy)return limited();
+      if(!file||avatarInfo(peer.id)?.id!==descriptor.id)return err(404,'头像已更新','mini-profile-avatar-missing');
+      return [200,file,'photo'];
+     }
+     return [200,{partner:s.partner?.name||'',mood:config.homeMoodEnabled&&s.partner?s.partnerMood:null,
+      ...(writable&&config.dailyEnabled?{canPoke:!!s.partner,incoming:s.poke?.incoming||null,
+       track:!!(config.homeActivityEnabled&&s.mutual),detail:!!s.activityMutual}:{}),
+      ...(canRead?{selfMime:avatarInfo?.(slot.userId)?.mime||null,peerMime:descriptor?.mime||null}:{}),serverNow:s.serverNow}];
+    }
+    if(view==='period')return [200,{writable,access:s.periodAccess,sharing:s.sharing,
+     records:s.periodAccess==='write'?s.periods:s.periodAccess==='read'?s.shared:null,serverNow:s.serverNow}];
+    return [200,{writable,track:!!(config.homeActivityEnabled&&s.mutual),enabled:s.enabled,otherEnabled:s.otherEnabled,mutual:s.mutual,
+     activityEnabled:s.activityEnabled,otherActivityEnabled:s.otherActivityEnabled,activityMutual:s.activityMutual}];
+   }catch(e){
+    if(![400,403,404,409].includes(e?.status))throw e;
+    return err(e.status,e.message,'mini-daily-invalid');
+   }
+  }
   if(webApproval){
    if(!validJSON(headers))return err(415,'请求必须使用 JSON','mini-json');
    const x=await body();
@@ -339,11 +431,11 @@ function createApi({config,openStore,exchange,approveWebLogin,authEpoch=()=>0,re
    const proof=approveWebLogin(x.code,{userId:slot.userId,valid:live});
    return proof?[200,{proof}]:err(409,'网页码已使用、过期或不正确','mini-web-login-invalid');
   }
-  if(diaryCalendar||diaryEntry||diarySave){
+  if(noteAction||diaryCalendar||diaryEntry||diarySave){
    if(!config.diaryEnabled||!diary)return err(403,'小程序日记尚未开放','mini-diary-disabled');
    const peerAllowed=id=>id!==slot.userId&&Boolean(active(id));
    const canWrite=()=>{
-    if(config.diaryWrites!==true)return false;
+    if(noteAction?(!config.diaryNotes||config.localBridge):config.diaryWrites!==true)return false;
     const peers=get().diaryPeers(slot.userId);
     return peers.length===1&&peerAllowed(peers[0]);
    };
@@ -351,7 +443,7 @@ function createApi({config,openStore,exchange,approveWebLogin,authEpoch=()=>0,re
     if(diaryCalendar)return [200,{...diary.calendar(slot.userId,diaryCalendar[1],peerAllowed),writable:canWrite()}];
     if(diaryEntry){
      const view=diary.entry(slot.userId,diaryEntry[2],diaryEntry[1],peerAllowed);
-     return [200,{...view,entry:view.entry?{...view.entry,editable:view.entry.editable&&canWrite()}:null}];
+     return [200,{...view,...(config.diaryNotes&&!config.localBridge&&view.entry?.interactionsOpen&&view.entry.shared?{allowNotes:true}:{}),entry:view.entry?{...view.entry,editable:view.entry.editable&&canWrite()}:null}];
     }
     if(!canWrite())return err(403,'小程序日记暂时只读','mini-diary-readonly');
     if(!validJSON(headers))return err(415,'请用 JSON 提交日记','mini-json');
@@ -363,10 +455,16 @@ function createApi({config,openStore,exchange,approveWebLogin,authEpoch=()=>0,re
     const x=await body();
     if(!live())return auth();
     if(!canWrite())return err(403,'小程序日记暂时只读','mini-diary-readonly');
+    if(noteAction){
+     if(!record(x))return err(400,'留言格式无效','mini-diary-invalid');
+     if(path==='diary/reaction')diary.react(slot.userId,x);
+     else diary.addNote(slot.userId,path==='diary/comment'?'comment':'annotation',x);
+     return [200,{ok:true}];
+    }
     if(!record(x)||Object.keys(x).length!==2||!Object.hasOwn(x,'date')||!Object.hasOwn(x,'text'))return err(400,'只可保存自己的当天日记','mini-diary-invalid');
     return [200,diary.save(slot.userId,x)];
    }catch(error){
-    if(![400,409,423].includes(error?.status))throw error;
+    if(![400,403,404,409,423].includes(error?.status))throw error;
     return err(error.status,error.message,error.status===409?'mini-diary-history':'mini-diary-invalid');
    }
   }
@@ -563,13 +661,14 @@ function createApi({config,openStore,exchange,approveWebLogin,authEpoch=()=>0,re
    }
    return [200,{themes}];
   }
-  if(travelRead||travelWrite){
+  if(travelRead||travelWrite||manageTravel){
    if(!config.travelEnabled||typeof travelChecklist?.readNative!=='function')
      return err(403,'小程序出行清单尚未开放','mini-travel-disabled');
+   const manage=!config.localBridge&&config.travelManage===true&&typeof travelChecklist.mutate==='function';
    const writable=config.travelNoteWrites===true&&typeof travelChecklist.writeNativeOwnNote==='function';
    let fields;
-   if(travelWrite){
-    if(!writable)return err(403,'小程序出行清单暂为只读','mini-travel-readonly');
+   if(travelWrite||manageTravel){
+    if(manageTravel?!manage:!writable)return err(403,'小程序出行清单暂为只读','mini-travel-readonly');
     if(!validJSON(headers))return err(415,'请用 JSON 提交本人备注','mini-json');
     const window=Math.floor(clock()/MIN);
     let budget=travelBudgets.get(slot.userId);
@@ -578,7 +677,11 @@ function createApi({config,openStore,exchange,approveWebLogin,authEpoch=()=>0,re
     budget.count++;
     fields=await body();
     if(!live())return auth();
-    if(!record(fields)||Object.keys(fields).length!==4||Object.keys(fields).some(x=>!['tripId','itemId','text','noteEditTag'].includes(x))||
+    if(manageTravel){
+     const actions=['createTrip','createFromPreset','copyTrip','renameTrip','setShared','createCategory','renameCategory','moveCategory','createItem','renameItem','moveItem'];
+     if(!record(fields)||!actions.includes(fields.action)||Object.keys(fields).some(k=>!['action','name','tripId','structureVersion','categoryId','itemId','shared','direction'].includes(k)))
+      return err(400,'清单操作无效','mini-travel-invalid');
+    }else if(!record(fields)||Object.keys(fields).length!==4||Object.keys(fields).some(x=>!['tripId','itemId','text','noteEditTag'].includes(x))||
       typeof fields.tripId!=='string'||!SAFE_ID.test(fields.tripId)||typeof fields.itemId!=='string'||!SAFE_ID.test(fields.itemId)||
       typeof fields.text!=='string'||fields.text.length>4000||typeof fields.noteEditTag!=='string'||!tokenShape.test(fields.noteEditTag))
       return err(400,'只可提交当前清单的本人备注','mini-travel-note-invalid');
@@ -590,10 +693,17 @@ function createApi({config,openStore,exchange,approveWebLogin,authEpoch=()=>0,re
    if(peer.length!==1||peer[0].pair!==pair?.pair||peer[0].peer!==slot.userId)
      return travelRead?[200,{paired:false,trips:[]}]:err(409,'配对状态已变化，请刷新清单','mini-travel-stale');
    const tag=writable?(trip,structureVersion,noteVersion)=>Buffer.from(mac('travel-note',JSON.stringify([k,slot.userId,pair.pair,pair.peer,trip,structureVersion,noteVersion])),'hex').toString('base64url'):null;
-   if(travelRead)return [200,travelChecklist.readNative(slot.userId,pair,tag)];
-   try{return [200,travelChecklist.writeNativeOwnNote(slot.userId,pair,fields,tag)];}
+   if(travelRead)return [200,travelChecklist.readNative(slot.userId,pair,tag,manage)];
+   try{
+    if(manageTravel){
+     const state=travelChecklist.mutate(slot.userId,{...fields,expectedUserId:slot.userId,pair:pair.pair});
+     return [200,{selectedTripId:state.selectedTripId||fields.tripId}];
+    }
+    return [200,travelChecklist.writeNativeOwnNote(slot.userId,pair,fields,tag,manage)];
+   }
    catch(e){
     if(e.status===401)return auth();
+    if(manageTravel&&[400,403,404,409].includes(e.status))return err(e.status,e.message,'mini-travel-manage');
     if(e.status===409)return err(409,'清单或权限已变化，请刷新后重试','mini-travel-stale');
     if(e.status===404)return err(404,'当前清单或事项不可编辑','mini-travel-missing');
     if(e.status===400)return err(400,e.message,'mini-travel-note-invalid');

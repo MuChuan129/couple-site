@@ -6,7 +6,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),{createHash}=require('node:crypto');
 const {chromium}=require('playwright');
 const origin='http://localhost:3010';
-const staticPaths=new Set(['/','/space.css','/motion.js','/together.js','/lake.svg','/album-glass.js']);
+const staticPaths=new Set(['/','/space.css','/motion.js','/together.js','/lake.svg','/album-glass.js','/pair-page.js','/personal-space.css','/arcade.js','/arcade-engine.js','/arcade-sprites.js','/mobile-games.js','/couple-wheel.js','/glass-extra-controls.js','/glass-runtime.js','/glass-sheet-presentation.js']);
 const widths=[320,344,390,430,1280];
 const expectedHtml=process.argv.find(s=>s.startsWith('--expect-html='))?.split('=')[1]?.toLowerCase();
 if(expectedHtml!==undefined)assert.match(expectedHtml,/^[a-f0-9]{64}$/);
@@ -30,17 +30,19 @@ async function setup(browser,w){
   const ctx=await browser.newContext({viewport:{width:w,height:800},isMobile:mobile,hasTouch:mobile,
     reducedMotion:w===390?'no-preference':'reduce',serviceWorkers:'block'});
   const errors=[],blocked=[],media=new Set();
-  const member={id:'synthetic-album',username:'fixture',displayName:'合成用户',gender:'female',role:'user',active:true};
+  const member={id:'synthetic-album',username:'fixture',displayName:'合成用户',gender:'female',role:'user',active:true,pageContext:'a'.repeat(43),pairAccess:{paired:true,kind:'legacy',pairId:'test'}};
   const mock=new Map([['/api/state',{settings:{},photos:fixture.map(({w,h,...row})=>row),anniversaries:[]}],
-    ['/api/me',member],['/api/profile',member],['/api/together',{me:member,pair:null,pairEligibility:'unpaired'}],
+    ['/api/me',member],['/api/profile',member],['/api/together',{me:member,pair:'test',partner:{id:'test2',name:'小星星',username:'test2',gender:'male',active:true},pairEligibility:'active',paired:true,mutual:false}],
     ['/api/danmaku',{paired:false,messages:[],serverNow:Date.now()}]]);
   await ctx.route('**/*',async route=>{
     const req=route.request(),u=new URL(req.url()),p=u.pathname;
+    if(u.origin===origin&&req.method()==='HEAD'&&p==='/__layout-preview')return route.fulfill({status:404});
     if(u.origin!==origin||req.method()!=='GET'){blocked.push([req.method(),u.origin,p]);return route.abort();}
     if(mock.has(p))return route.fulfill({json:mock.get(p)});
     const match=/^\/api\/photos\/spread-fixture-([1-9]|1[01])$/.exec(p);
     if(match){media.add(+match[1]);return route.fulfill({contentType:'image/svg+xml',body:photoSvg(fixture[+match[1]-1],+match[1])});}
-    if(staticPaths.has(p))return route.continue();
+    if(['/api/register/available','/api/password-reset/available','/api/wechat-web-login/available','/api/arcade/state'].includes(p))return route.fulfill({json:{enabled:false}});
+    if(staticPaths.has(p))return route.fulfill({path:require('node:path').join(__dirname,'../public',p==='/'?'index.html':p.slice(1))});
     if(p==='/favicon.ico')return route.fulfill({status:204,body:''});
     blocked.push([req.method(),u.origin,p]);return route.abort();
   });
@@ -112,6 +114,14 @@ async function inspectSpread(page,w,first,bookHeight){
   },count);
   await page.locator('#albumVolume').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
   const g=await albumGeometry(page);
+  if(w>=641){
+    // Desktop delete targets are enabled only while their own card is hovered or focused.
+    for(const [i,leaf] of g.pages.entries()){
+      if(!leaf.card)continue;
+      await page.locator('#photos > .album-leaf').nth(i).locator('figure').hover();
+      leaf.actions=(await albumGeometry(page)).pages[i].actions;
+    }
+  }
   assert.equal(g.pages.length,2,'A spread always keeps two equal physical leaves');
   assert.deepEqual(g.pages.map(p=>p.side),['left','right']);
   const [left,right]=g.pages;
@@ -175,6 +185,10 @@ async function inspectSpread(page,w,first,bookHeight){
 async function checkWidth(browser,w){
   const t=await setup(browser,w),{page:p,ctx,mobile}=t;
   try{
+    if(process.argv.includes('--dark')){
+      await p.emulateMedia({colorScheme:'dark'});
+      await (await ctx.newCDPSession(p)).send('Emulation.setAutoDarkModeOverride',{enabled:true});
+    }
     const r=await p.goto(origin+'/#memories',{waitUntil:'domcontentloaded'});
     assert.equal(r.status(),200);
     if(expectedHtml){
@@ -194,6 +208,13 @@ async function checkWidth(browser,w){
     const cover=await albumGeometry(p);
     assert.equal(await prev.isDisabled(),true);
     await press(next);await settled(spreadList[0]);
+    const layout=await p.evaluate(()=>{
+      const peer=document.querySelector('#accountPeerName'),status=document.querySelector('#accountOnlineText');
+      return {visible:peer.clientWidth>0,clipped:peer.scrollWidth>peer.clientWidth,
+        available:status.clientWidth,required:status.scrollWidth,statusClipped:status.scrollWidth>status.clientWidth,scheme:getComputedStyle(document.querySelector('#albumVolume')).colorScheme};
+    });
+    assert.ok(layout.visible&&!layout.clipped&&!layout.statusClipped,JSON.stringify(layout));
+    assert.match(layout.scheme,/only light|light only/);
     const first=await inspectSpread(p,w,0,cover.volume.height);
     near(cover.volume.width*2,first.volume.width,.2,'The closed cover is exactly one leaf wide');
     await p.evaluate(()=>{

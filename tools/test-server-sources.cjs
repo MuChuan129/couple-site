@@ -5,7 +5,7 @@ const os = require('node:os');
 const path = require('node:path');
 
 const project = path.resolve(__dirname, '..');
-const serverSources = ['server.js', 'space-content.js', 'couple-routes.js', 'game-routes.js', 'space-membership.js', 'diary-calendar.js', 'web-registration-fields.js', 'personal-space.js', 'miniprogram-web-login.js', 'login-math.js', 'database.js', 'together.js', 'hero-messages.js', 'login-altcha.js', 'match-three.js', 'match-three-leaderboard.js', 'diary.js', 'account-ids.js', 'presence-activity.js', 'arcade-online.js', 'travel-checklist.js', 'couple-wheel.js', 'anniversary-fields.js', 'profile-fields.js', 'miniprogram-auth.js', 'miniprogram-media.js', 'miniprogram-link.js'];
+const serverSources = ['server.js', 'space-content.js', 'couple-routes.js', 'game-routes.js', 'space-membership.js', 'diary-calendar.js', 'web-registration-fields.js', 'personal-space.js', 'miniprogram-web-login.js', 'login-math.js', 'database.js', 'together.js', 'hero-messages.js', 'login-altcha.js', 'match-three.js', 'match-three-leaderboard.js', 'diary.js', 'account-ids.js', 'presence-activity.js', 'arcade-online.js', 'travel-checklist.js', 'couple-wheel.js', 'anniversary-fields.js', 'profile-fields.js', 'miniprogram-auth.js', 'miniprogram-qr-binding.js', 'miniprogram-qr-provider.js', 'miniprogram-qr-encoder-vendor.js', 'miniprogram-qr-encoder-LICENSE.txt', 'miniprogram-media.js', 'miniprogram-link.js'];
 const copyExclusive = (from, to) => fs.copyFileSync(from, to, fs.constants.COPYFILE_EXCL);
 
 // The integration suites run the real handler from their own new temporary
