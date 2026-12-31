@@ -4093,3 +4093,20 @@ body#admin-workbench #users .account-actions button[data-official-glass-button] 
 #dailyBody .tool-chip input:checked + span { background:#ec4899; border-color:#ec4899; color:#fff }
 #dailyBody .tool-history-row { padding-block:10px; border-bottom:1px solid #f9e8ef }
 #dailyBody .tool-history-row:last-child { border-bottom:0 }
+
+/* Period assistant v4: primary/secondary pages like 恋爱记 (2026-12-31). */
+#dailyBody .tool-period-topbar { display:grid; grid-template-columns:44px 1fr 44px; align-items:center; margin:0 0 12px }
+#dailyBody .tool-period-topbar strong { text-align:center; font-size:1.15rem; color:#1f2937 }
+#dailyBody .tool-icon-btn { width:44px; height:44px; min-height:44px; padding:9px; border-radius:50%; background:transparent; border:0; color:#374151; cursor:pointer }
+#dailyBody .tool-icon-btn svg { width:100%; height:100%; display:block }
+#dailyBody .tool-icon-btn:hover { background:#fdf2f8; color:#ec4899 }
+#dailyBody .tool-plus-btn { background:#eff6ff; color:#0284c7 }
+#dailyBody .tool-today-record, #dailyBody .tool-history-card, #dailyBody .tool-settings-card { background:#fff; border:1px solid #f3e2e8; border-radius:18px; padding:16px 18px; margin-top:12px }
+#dailyBody .tool-today-record h3, #dailyBody .tool-history-card h3, #dailyBody .tool-settings-card h3 { margin:0 0 10px; color:#1f2937 }
+#dailyBody .tool-today-record h3 small { color:#9ca3af; font-weight:400 }
+#dailyBody .tool-today-row { display:flex; align-items:center; justify-content:space-between; gap:12px }
+#dailyBody .tool-history-head { display:flex; align-items:center; justify-content:space-between }
+#dailyBody .tool-history-head h3 { margin:0 }
+#dailyBody .tool-settings-note { background:#fffbeb; color:#92400e; border-radius:12px; padding:10px 14px; font-size:.9rem }
+#dailyBody .tool-period-form fieldset { border:0; padding:0; margin:16px 0 }
+#dailyBody .tool-period-form legend { font-weight:700; color:#1f2937; margin-bottom:8px }

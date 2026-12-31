@@ -3,7 +3,7 @@ const Together = (() => {
   const titles = {pair:'邀请另一半', period:'姨妈助手', presence:'近 3 天 · 站内活动'};
   const dialog = document.querySelector('#dailyDialog');
   const body = dialog.querySelector('#dailyBody');
-  let data, tool, started = false, busy = false, revision = 0, editing = '', lastPulse = 0;
+  let data, tool, started = false, busy = false, revision = 0, editing = '', lastPulse = 0, periodPage='home', periodPrefill='';
   let takingPoke=null, takenPoke=null;
   let presenceConnection='checking',presenceNeedsProbe=true,presenceTimer=0,presenceFlight=null,syncAgain=false,pageLeaving=false;
   const activePair=snapshot=>snapshot?.pairEligibility==='active'&&snapshot?.pair&&snapshot?.partner?.active&&snapshot?.me?.username&&snapshot.partner.username ? snapshot.pair : null;
@@ -155,6 +155,11 @@ const Together = (() => {
       button('cycleToday','回今天','',quiet)+
       '<small><span class="tool-legend recorded"></span>已记录 <span class="tool-legend predicted"></span>预计经期 <span class="tool-legend estimated"></span>开始窗口 <span class="tool-legend ovulation"></span>预计排卵日。'+(pred ? '下次预计 '+fmtDay(pred.center)+' 前后，按近期周期中位数推算，仅供参考，不用于避孕。' : '记录三次完整经期后可估算下次日期。')+'</small></section>';
   }
+  const ICON_PLUS='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
+  const ICON_GEAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7Z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M19.4 13.5a7.6 7.6 0 0 0 0-3l1.8-1.4-1.7-3-2.2.9a7.7 7.7 0 0 0-2.6-1.5L14.3 3h-3.4l-.4 2.5a7.7 7.7 0 0 0-2.6 1.5l-2.2-.9-1.7 3 1.8 1.4a7.6 7.6 0 0 0 0 3L4 14.9l1.7 3 2.2-.9a7.7 7.7 0 0 0 2.6 1.5l.4 2.5h3.4l.4-2.5a7.7 7.7 0 0 0 2.6-1.5l2.2.9 1.7-3-1.8-1.4Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+  const ICON_BACK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const periodTopbar=(title,right='')=>'<div class="tool-period-topbar"><span></span><strong>'+title+'</strong><span>'+right+'</span></div>';
+  const periodSubTopbar=title=>'<div class="tool-period-topbar"><button type="button" class="tool-icon-btn" data-action="periodPage" data-value="home" aria-label="返回">'+ICON_BACK+'</button><strong>'+title+'</strong><span></span></div>';
   function readonlyPeriod() {
     const {periodAccess,pairEligibility,shared}=data;
     if(periodAccess!=='read'){
@@ -164,10 +169,12 @@ const Together = (() => {
     if(pairEligibility==='active' && Array.isArray(shared)){
       const phase=phaseOf(shared);
       const pred=prediction(shared), left=pred?days(pred.center,localDay()):null;
-      return '<section class="well rose tool-period-hero tool-care-banner"><p class="tool-period-kicker">男友关爱</p><h3>'+(left!=null&&left>0?'女友姨妈还有 '+left+' 天到达，去做准备':phase.title)+'</h3><p>'+phase.copy+'</p></section>'+
-        cycleCalendar(shared,true)+careTips(shared)+statsCard(shared)+
-        '<section class="well tool-period-readonly"><h3>历史记录</h3><p>这些记录由对方主动分享，只有对方可以修改或撤回。</p>'+
-        logRows(shared,true)+'</section>';
+      if(periodPage==='settings')return periodSubTopbar('姨妈助手设置')+careTips(shared)+statsCard(shared)+
+        '<section class="well tool-period-readonly"><h3>隐私说明</h3><p>这些记录由对方主动分享，只有对方可以修改或撤回；详细记录需她另行授权。</p></section>';
+      return periodTopbar('姨妈助手','<button type="button" class="tool-icon-btn" data-action="periodPage" data-value="settings" aria-label="姨妈助手设置">'+ICON_GEAR+'</button>')+
+        '<section class="well rose tool-period-hero tool-care-banner"><p class="tool-period-kicker">男友关爱</p><h3>'+(left!=null&&left>0?'女友姨妈还有 '+left+' 天到达，去做准备':phase.title)+'</h3><p>'+phase.copy+'</p></section>'+
+        cycleCalendar(shared,true)+
+        '<section class="well tool-period-readonly"><h3>经期历史（'+shared.length+'）</h3>'+logRows(shared,true)+'</section>';
     }
     return '<section class="well tool-period-readonly"><h3>经期记录 · 只读</h3><p>只有女方主动分享后，你才能查看她的记录；你无法添加或修改。</p></section>';
   }
@@ -179,39 +186,52 @@ const Together = (() => {
   }
   function period() {
     if(data.periodAccess!=='write')return readonlyPeriod();
-    const {periods,shared,sharing,sharingDetails,partner} = data;
+    const {periods,sharing,sharingDetails,partner} = data;
     const latest = periods[0], entry = periods.find(row => row.id===editing);
     const today = localDay(), phase=phaseOf(periods);
-    const quick = !entry && (!latest || latest.end)
-      ? '<form data-action="period" class="tool-quick"><input type="hidden" name="start" value="'+today+'"><input type="hidden" name="end" value=""><input type="hidden" name="note" value="">'+submit('月经 · 来了','primary')+'</form>'
-      : !entry && latest && !latest.end
-        ? button('finish','月经 · 结束了',latest.id,primary)
-        : '';
-    return `<section class="well rose tool-period-hero"><p class="tool-period-kicker">姨妈助手</p><h3>${phase.title}</h3><p>${phase.copy}</p>${quick}</section>`
-      + cycleCalendar(periods) + careTips(periods) + statsCard(periods) + `
-      <form class="space-event-form" data-action="period">
-        <h3>${entry?'编辑经期':'补记经期'}</h3>
+    const pred=prediction(periods), left=pred?days(pred.center,today):null;
+    if(periodPage==='add'){
+      return periodSubTopbar(entry?'编辑经期':'添加经期')+`
+      <form class="space-event-form tool-period-form" data-action="period">
         <input type="hidden" name="id" value="${entry?.id||''}">
-        <div class="two"><label>开始日期<input type="date" name="start" required max="${today}" value="${entry?.start||today}"></label>
+        <h3>时间</h3>
+        <div class="two"><label>开始日期<input type="date" name="start" required max="${today}" value="${entry?.start||periodPrefill||today}"></label>
         <label>结束日期（可留空）<input type="date" name="end" max="${today}" value="${entry?.end||''}"></label></div>
-        <fieldset class="tool-field"><legend>流量等级</legend>${chipGroup('flow',FLOW_LABELS,entry?.flow||'')}</fieldset>
         <fieldset class="tool-field"><legend>痛经等级</legend>${chipGroup('pain',{0:'完全不痛',1:'轻微痛',2:'比较痛',3:'非常痛',4:'超级痛'},entry?.pain??'')}</fieldset>
+        <fieldset class="tool-field"><legend>流量等级</legend>${chipGroup('flow',FLOW_LABELS,entry?.flow||'')}</fieldset>
         <fieldset class="tool-field"><legend>心情</legend>${chipGroup('mood',MOOD_LABELS,entry?.mood||'')}</fieldset>
         <fieldset class="tool-field"><legend>症状（可多选）</legend>${chipGroup('symptoms',SYMPTOM_LABELS,entry?.symptoms||[],true)}</fieldset>
         <label>备注（选填）<input name="note" maxlength="200" value="${esc(entry?.note||'')}" placeholder="记下今天的感受"></label>
-        <small>${sharing && partner ? (sharingDetails ? '日期、备注和详细记录（流量/痛感/心情/症状）已分享给 '+name(partner) : '仅日期和备注已分享给 '+name(partner)+'，详细记录（流量/痛感/心情/症状）仅自己可见') : '仅自己可见'}</small>
-        ${submit(entry?'保存修改':'保存记录')}${entry?button('edit','取消编辑'):''}
-      </form>
-      <div class="inline">${partner && (partner.active || sharing) ? button('share',sharing?'撤回全部分享':'分享日期和备注给 '+name(partner),sharing?'off':'on',quiet) : '<p>有另一半后可选择分享。</p>'}
-      ${sharing && partner ? button('shareDetails',sharingDetails?'撤回详细记录分享':'另行分享详细记录（流量/痛感/心情/症状）',sharingDetails?'off':'on',quiet) : ''}</div>
-      <details class="well tool-period-settings"><summary>姨妈助手设置</summary>
-        <p><small>注：姨妈预测由你设置的姨妈周期和姨妈时长决定，留空则按历史记录自动推算。</small></p>
+        ${submit(entry?'保存修改':'确定')}
+      </form>`;
+    }
+    if(periodPage==='settings'){
+      return periodSubTopbar('姨妈助手设置')+`
+      <p class="tool-settings-note">注：姨妈预测由你设置的姨妈周期和姨妈时长决定，留空则按历史记录自动推算。</p>
+      <section class="well tool-settings-card"><h3>设置周期和时长</h3>
         <form class="space-event-form" data-action="periodSettings">
-          <label>姨妈周期（天）<input type="number" name="cycleDays" min="20" max="45" placeholder="自动" value="${data.periodSettings?.cycleDays||''}"></label>
-          <label>姨妈时长（天）<input type="number" name="durationDays" min="2" max="10" placeholder="自动" value="${data.periodSettings?.durationDays||''}"></label>
+          <label>姨妈周期（天）<small>两次月经开始日大概间隔多久了</small><input type="number" name="cycleDays" min="20" max="45" placeholder="自动" value="${data.periodSettings?.cycleDays||''}"></label>
+          <label>姨妈时长（天）<small>月经每次大概持续几天</small><input type="number" name="durationDays" min="2" max="10" placeholder="自动" value="${data.periodSettings?.durationDays||''}"></label>
           ${submit('保存设置')}
-        </form></details>
-      <div><h3>经期历史（${periods.length}）</h3>${logRows(periods)}</div>`;
+        </form></section>
+      <section class="well tool-settings-card"><h3>隐私设置</h3>
+        <p>${sharing && partner ? (sharingDetails ? '日期、备注和详细记录已分享给 '+name(partner) : '仅日期和备注已分享给 '+name(partner)+'，详细记录仅自己可见') : '仅自己可见'}</p>
+        <div class="inline">${partner && (partner.active || sharing) ? button('share',sharing?'撤回全部分享':'分享日期和备注给 '+name(partner),sharing?'off':'on',quiet) : '<p>有另一半后可选择分享。</p>'}
+        ${sharing && partner ? button('shareDetails',sharingDetails?'撤回详细记录分享':'另行分享详细记录（流量/痛感/心情/症状）',sharingDetails?'off':'on',quiet) : ''}</div></section>
+      <section class="well tool-settings-card"><h3>男友关爱</h3><p>去看看姨妈期可以为女友做什么</p></section>
+      `+careTips(periods)+statsCard(periods);
+    }
+    const quick = (!latest || latest.end)
+      ? '<form data-action="period" class="tool-quick"><input type="hidden" name="start" value="'+today+'"><input type="hidden" name="end" value=""><input type="hidden" name="note" value="">'+submit('来了','primary')+'</form>'
+      : latest && !latest.end ? button('finish','结束了',latest.id,primary) : '';
+    return periodTopbar('姨妈助手','<button type="button" class="tool-icon-btn" data-action="periodPage" data-value="settings" aria-label="姨妈助手设置">'+ICON_GEAR+'</button>')
+      + '<section class="well rose tool-period-hero tool-care-banner"><p class="tool-period-kicker">男友关爱</p><h3>'
+      + (left!=null&&left>0?'姨妈还有 '+left+' 天到达，去做准备':phase.title)+'</h3><p>'+phase.copy+'</p></section>'
+      + cycleCalendar(periods)
+      + '<section class="well tool-today-record"><h3>经期记录 <small>（今天 '+fmtDay(today)+'）</small></h3><div class="tool-today-row"><span>月经</span>'+quick+'</div></section>'
+      + '<section class="well tool-history-card"><div class="tool-history-head"><h3>经期历史（'+periods.length+'）</h3>'
+      + '<button type="button" class="tool-icon-btn tool-plus-btn" data-action="periodPage" data-value="add" aria-label="添加记录">'+ICON_PLUS+'</button></div>'
+      + logRows(periods)+'</section>';
   }
 
   const activityNames={home:'首页',daily:'日常',album:'相册',timeline:'时间线',play:'一起玩',profile:'个人资料'};
@@ -363,7 +383,7 @@ const Together = (() => {
     Motion.reveal(body);
   }
   function open(key) {
-    editing=''; monthDelta=0; tool=key; message('');
+    editing=''; monthDelta=0; periodPage='home'; periodPrefill=''; tool=key; message('');
     $('#dailyTitle').textContent=titles[key];
     if(data && key==='pair') draw();
     else body.innerHTML='<div class="loading">正在读取…</div>';
@@ -595,7 +615,7 @@ const Together = (() => {
         message(error.message,true);return;
       }
     }
-    editing='';
+    editing=''; if(action==='period'||action==='periodSettings')periodPage='home';
     if(action==='presence'||action==='activityConsent'||action==='unlink')lastPulse=0;
     if(tool===current)update(next,true);
     else{data=next;summary();}
@@ -640,12 +660,8 @@ const Together = (() => {
         : '<b>'+value+'</b> '+button('cycleStart','填入开始日期',value);
       return;
     }
-    if(action==='cycleStart') {
-      const start=body.querySelector('form[data-action=period] [name=start]');
-      start.value=value;
-      start.focus();
-      return;
-    }
+    if(action==='cycleStart') { editing=''; periodPrefill=value; periodPage='add'; message(''); draw(); body.querySelector('[name=start]')?.focus(); return; }
+    if(action==='periodPage') { periodPage=value; if(value==='add'){editing='';periodPrefill='';} message(''); draw(); dialog.scrollTop=0; return; }
     if(action==='cycleMonth' || action==='cycleToday') {
       monthDelta=action==='cycleToday'?0:Math.max(-120,Math.min(12,monthDelta+Number(value)));
       const calendar = body.querySelector('.tool-calendar');
@@ -653,7 +669,7 @@ const Together = (() => {
       body.querySelector('[data-action="'+action+'"][data-value="'+value+'"]')?.focus({preventScroll:true});
       return;
     }
-    if(action==='edit') { editing=value; message(''); draw(); body.querySelector('[name=start]').focus(); return }
+    if(action==='edit') { editing=value; periodPage=value?'add':'home'; message(''); draw(); body.querySelector('[name=start]')?.focus(); return }
     if(action==='finish') return act(btn,{...data.periods.find(p=>p.id===value),action:'period',end:localDay()});
     if (['accept','decline'].includes(action)) {
       const byId=validPublicId(data.me?.publicId);
