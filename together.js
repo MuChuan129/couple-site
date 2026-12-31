@@ -148,6 +148,11 @@ module.exports = function createTogether(db, transaction, {clock=Date.now,autoPr
     db.exec(`CREATE TABLE IF NOT EXISTS period_settings (
       owner TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
       cycle_days INTEGER, duration_days INTEGER)`);
+    // Detailed period fields (flow/pain/mood/symptoms + manual cycle settings)
+    // need their own opt-in; the legacy share switch only covered dates+note.
+    const consentCols=db.prepare('PRAGMA table_info(pair_consent)').all().map(c=>c.name);
+    if(!consentCols.includes('period_details'))
+      db.exec('ALTER TABLE pair_consent ADD COLUMN period_details INTEGER NOT NULL DEFAULT 0 CHECK(period_details IN (0,1))');
   }
   const {pairAccess,spaceFor}=require('./space-membership')(db,transaction);
   let activity;transaction(()=>{activity=setupActivity(db);});
@@ -160,11 +165,12 @@ module.exports = function createTogether(db, transaction, {clock=Date.now,autoPr
   const genderFor = id => get('SELECT gender FROM users WHERE id=?',id)?.gender ?? null;
   const confirmed = gender => gender==='male' || gender==='female';
   const identity = id => get('SELECT username, display_name AS name, active, code AS publicId FROM users LEFT JOIN public_account_ids ON owner=users.id AND retired=0 WHERE id=? AND active=1',id);
-  const consent = (pair,id) => get('SELECT periods,presence,activity FROM pair_consent WHERE pair=? AND owner=?',pair,id) || {};
+  const consent = (pair,id) => get('SELECT periods,period_details,presence,activity FROM pair_consent WHERE pair=? AND owner=?',pair,id) || {};
   const sign = id => get('SELECT sign FROM signs WHERE owner=?',id)?.sign ?? null;
   const PERIOD_FLOWS=new Set(['spotting','very_light','light','medium','heavy','very_heavy']);
   const PERIOD_MOODS=new Set(['calm','happy','irritable','low','tired']);
   const PERIOD_SYMPTOMS=new Set(['cramps','backache','headache','breast','bloating','acne','insomnia','craving']);
+  const stripDetails = rows => rows.map(({flow,pain,mood,symptoms,...rest})=>({...rest,flow:null,pain:null,mood:null,symptoms:[]}));
   const periods = owner => all('SELECT id,start,end,note,flow,pain,mood,symptoms FROM period_log WHERE owner=? ORDER BY start DESC',owner)
     .map(row=>({...row,symptoms:(()=>{try{const v=JSON.parse(row.symptoms||'[]');return Array.isArray(v)?v.filter(x=>PERIOD_SYMPTOMS.has(x)):[]}catch{return[]}})()}));
   function inviteScoped(me,body,actor){
@@ -260,15 +266,15 @@ module.exports = function createTogether(db, transaction, {clock=Date.now,autoPr
       outgoing: request && identity(request.recipient),
       incoming: all(`SELECT username,display_name AS name,code AS publicId FROM pair_requests JOIN users ON users.id=sender
           JOIN public_account_ids ON owner=sender AND retired=0 WHERE recipient=? AND active=1`,me),
-      sharing: eligible && gender==='female' && Boolean(mine.periods), enabled: eligible && Boolean(mine.presence),
+      sharing: eligible && gender==='female' && Boolean(mine.periods), sharingDetails: eligible && gender==='female' && Boolean(mine.periods) && Boolean(mine.period_details), enabled: eligible && Boolean(mine.presence),
       otherEnabled: eligible && Boolean(theirs.presence),
       activityEnabled:eligible&&!!mine.activity,otherActivityEnabled:eligible&&!!theirs.activity,activityMutual,serverNow:now,
       periods: view === 'period' && gender==='female' ? periods(me) : [],
       periodSettings: view === 'period' && gender==='female'
         ? (get('SELECT cycle_days AS cycleDays,duration_days AS durationDays FROM period_settings WHERE owner=?',me) || {cycleDays:null,durationDays:null})
         : (view === 'period' && eligible && gender==='male' && theirs.periods
-          ? (get('SELECT cycle_days AS cycleDays,duration_days AS durationDays FROM period_settings WHERE owner=?',other) || {cycleDays:null,durationDays:null}) : null),
-      shared: view === 'period' && eligible && gender==='male' && theirs.periods ? periods(other) : null,
+          ? (theirs.period_details ? (get('SELECT cycle_days AS cycleDays,duration_days AS durationDays FROM period_settings WHERE owner=?',other) || {cycleDays:null,durationDays:null}) : {cycleDays:null,durationDays:null}) : null),
+      shared: view === 'period' && eligible && gender==='male' && theirs.periods ? (theirs.period_details ? periods(other) : stripDetails(periods(other))) : null,
       sign: sign(me), otherSign: partner?.active ? sign(other) : null,
       cityCount: get('SELECT count(DISTINCT city) AS n FROM places WHERE owner=? OR pair=?',me,partner?.active ? pair : null).n,
       places: view === 'place' ? all(`SELECT id,city,visited,note,owner=? AS mine,pair IS NOT NULL AS shared
@@ -320,13 +326,18 @@ module.exports = function createTogether(db, transaction, {clock=Date.now,autoPr
         run('DELETE FROM pairs WHERE id=?',pair);
         break;
       case 'share':
+      case 'shareDetails':
       case 'presence': {
         check(pair && typeof body.on === 'boolean','设置无效');
-        if (body.action==='share') requirePeriodOwner();
+        if (body.action==='share' || body.action==='shareDetails') requirePeriodOwner();
         if (body.on) requirePartner();
         run('INSERT OR IGNORE INTO pair_consent(pair,owner) VALUES(?,?)',pair,me);
         if (body.action === 'share') {
-          run('UPDATE pair_consent SET periods=? WHERE pair=? AND owner=?',+body.on,pair,me);
+          run('UPDATE pair_consent SET periods=?,period_details=CASE WHEN ? THEN period_details ELSE 0 END WHERE pair=? AND owner=?',+body.on,+body.on,pair,me);
+        } else if (body.action === 'shareDetails') {
+          // Details can only be shared on top of the basic date+note share.
+          check(!body.on || consent(pair,me).periods,'请先开启基础分享');
+          run('UPDATE pair_consent SET period_details=? WHERE pair=? AND owner=?',+body.on,pair,me);
         } else {
           run('UPDATE pair_consent SET presence=? WHERE pair=? AND owner=?',+body.on,pair,me);
           if (!body.on) {

@@ -130,3 +130,27 @@ test('暂停配对时新增旅行不检查或复制对方旅行',t=>{
   assert.equal(db.prepare("SELECT note FROM places WHERE owner='1'").get().note,'甲');
   assert.equal(db.prepare("SELECT count(*) n FROM places WHERE owner='2'").get().n,0);
 });
+
+test('旧分享只含日期备注，详细记录须另行开启',t=>{
+  const {a,b,pair}=setup(t);
+  pair();
+  a.send('period',{start:'2026-12-01',end:'2026-12-05',note:'n',flow:'heavy',pain:'3',mood:'low',symptoms:['cramps']});
+  a.send('periodSettings',{cycleDays:28,durationDays:5});
+  assert.throws(()=>a.send('shareDetails',{on:true}));
+  a.send('share',{on:true});
+  let shared=b.read('period').shared[0];
+  assert.equal(shared.start,'2026-12-01');assert.equal(shared.note,'n');
+  assert.equal(shared.flow,null);assert.equal(shared.pain,null);
+  assert.equal(shared.mood,null);assert.deepEqual(shared.symptoms,[]);
+  assert.equal(b.read('period').periodSettings.cycleDays,null);
+  assert.equal(a.read('period').sharingDetails,false);
+  a.send('shareDetails',{on:true});
+  shared=b.read('period').shared[0];
+  assert.equal(shared.flow,'heavy');assert.equal(shared.pain,3);
+  assert.equal(shared.mood,'low');assert.deepEqual(shared.symptoms,['cramps']);
+  assert.equal(b.read('period').periodSettings.cycleDays,28);
+  a.send('share',{on:false});
+  assert.equal(b.read('period').shared,null);
+  a.send('share',{on:true});
+  assert.equal(b.read('period').shared[0].flow,null);
+});

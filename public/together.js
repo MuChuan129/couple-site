@@ -179,7 +179,7 @@ const Together = (() => {
   }
   function period() {
     if(data.periodAccess!=='write')return readonlyPeriod();
-    const {periods,shared,sharing,partner} = data;
+    const {periods,shared,sharing,sharingDetails,partner} = data;
     const latest = periods[0], entry = periods.find(row => row.id===editing);
     const today = localDay(), phase=phaseOf(periods);
     const quick = !entry && (!latest || latest.end)
@@ -199,10 +199,11 @@ const Together = (() => {
         <fieldset class="tool-field"><legend>心情</legend>${chipGroup('mood',MOOD_LABELS,entry?.mood||'')}</fieldset>
         <fieldset class="tool-field"><legend>症状（可多选）</legend>${chipGroup('symptoms',SYMPTOM_LABELS,entry?.symptoms||[],true)}</fieldset>
         <label>备注（选填）<input name="note" maxlength="200" value="${esc(entry?.note||'')}" placeholder="记下今天的感受"></label>
-        <small>${sharing && partner ? '所有日期、症状和备注已分享给 '+name(partner) : '仅自己可见'}</small>
+        <small>${sharing && partner ? (sharingDetails ? '日期、备注和详细记录（流量/痛感/心情/症状）已分享给 '+name(partner) : '仅日期和备注已分享给 '+name(partner)+'，详细记录（流量/痛感/心情/症状）仅自己可见') : '仅自己可见'}</small>
         ${submit(entry?'保存修改':'保存记录')}${entry?button('edit','取消编辑'):''}
       </form>
-      <div class="inline">${partner && (partner.active || sharing) ? button('share',sharing?'撤回全部分享':'分享给 '+name(partner),sharing?'off':'on',quiet) : '<p>有另一半后可选择分享。</p>'}</div>
+      <div class="inline">${partner && (partner.active || sharing) ? button('share',sharing?'撤回全部分享':'分享日期和备注给 '+name(partner),sharing?'off':'on',quiet) : '<p>有另一半后可选择分享。</p>'}
+      ${sharing && partner ? button('shareDetails',sharingDetails?'撤回详细记录分享':'另行分享详细记录（流量/痛感/心情/症状）',sharingDetails?'off':'on',quiet) : ''}</div>
       <details class="well tool-period-settings"><summary>姨妈助手设置</summary>
         <p><small>注：姨妈预测由你设置的姨妈周期和姨妈时长决定，留空则按历史记录自动推算。</small></p>
         <form class="space-event-form" data-action="periodSettings">
@@ -379,7 +380,7 @@ const Together = (() => {
     const changed = !before || before.pair!==next.pair || before.pairEligibility!==next.pairEligibility || before.periodAccess!==next.periodAccess || before.canPair!==next.canPair || before.partner?.active!==next.partner?.active;
     if (changed || force || body.querySelector('.loading,[data-action=refresh]:only-child') || (tool==='presence' && (next.mutual!==before.mutual || next.enabled!==before.enabled || next.otherEnabled!==before.otherEnabled || next.activityEnabled!==before.activityEnabled || next.activityMutual!==before.activityMutual || next.otherActivityEnabled!==before.otherActivityEnabled)) ||
         (tool==='pair' && JSON.stringify([before.me.username,before.me.name,before.me.publicId,before.partner?.username,before.partner?.name,before.partner?.publicId,before.incoming,before.outgoing])!==JSON.stringify([next.me.username,next.me.name,next.me.publicId,next.partner?.username,next.partner?.name,next.partner?.publicId,next.incoming,next.outgoing])) ||
-        (tool==='period' && (JSON.stringify(before.shared)!==JSON.stringify(next.shared) || before.sharing!==next.sharing)) ) {
+        (tool==='period' && (JSON.stringify(before.shared)!==JSON.stringify(next.shared) || before.sharing!==next.sharing || before.sharingDetails!==next.sharingDetails)) ) {
       const form = body.querySelector('form');
       const draft = !force && !changed && form ? new FormData(form) : null;
       const openedInfo=tool==='presence'&&body.querySelector('.tool-presence-explainer')?.open;
@@ -564,7 +565,12 @@ const Together = (() => {
     if(action==='share'&&fields.on){
       const partner=data.partner;
       if(!partner)return;
-      prompt={title:'分享经期记录？',copy:'将过去和之后的经期日期、症状和备注只读分享给 '+partner.name+'（@'+partner.username+'）。你可以随时撤回。',accept:'开启只读分享',variant:'standard'};
+      prompt={title:'分享经期记录？',copy:'将过去和之后的经期日期和备注只读分享给 '+partner.name+'（@'+partner.username+'）。你可以随时撤回。',accept:'开启只读分享',variant:'standard'};
+    }
+    if(action==='shareDetails'&&fields.on){
+      const partner=data.partner;
+      if(!partner)return;
+      prompt={title:'分享详细记录？',copy:'在日期和备注之外，再把流量、痛感、心情、症状和周期设置只读分享给 '+partner.name+'（@'+partner.username+'）。不开启则这些只对你自己可见，你可以随时撤回。',accept:'开启详细记录分享',variant:'standard'};
     }
     if(action==='activityConsent')prompt=fields.on
       ? {title:'同意记录板块时长？',copy:'双方同意后，会互相看到近 3 天内六个站内板块的停留时长。不会记录浏览的内容，后台停留不计时。',accept:'同意记录',variant:'standard'}
@@ -594,7 +600,7 @@ const Together = (() => {
     if(tool===current)update(next,true);
     else{data=next;summary();}
     if(dialog.open&&current===tool){
-      message(({invite:'邀请已发送',accept:'已互为另一半',period:'经期记录已保存',share:fields.on?'已分享':'已撤回分享',removePeriod:'记录已删除'})[action]||'设置已更新');
+      message(({invite:'邀请已发送',accept:'已互为另一半',period:'经期记录已保存',share:fields.on?'已分享日期和备注':'已撤回分享',shareDetails:fields.on?'已分享详细记录':'已撤回详细记录分享',removePeriod:'记录已删除'})[action]||'设置已更新');
       dialog.scrollTop=0;
       const toggled=(action==='presence'||action==='activityConsent')?body.querySelector('button[data-action="'+action+'"]'):null;
       if(toggled){
