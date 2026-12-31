@@ -184,6 +184,19 @@ const Together = (() => {
       return '<label class="tool-chip"><input type="'+(multiple?'checkbox':'radio')+'" name="'+name+'" value="'+value+'"'+(on?' checked':'')+'><span>'+label+'</span></label>';
     }).join('')+'</div>';
   }
+  function dateField(name,label,value,allowEmpty=false){
+    const today=localDay(), [ty]=today.split('-').map(Number);
+    const [y,m,d]=value?value.split('-').map(Number):[0,0,0];
+    const opts=(from,to,sel,unit)=>Array.from({length:to-from+1},(_,i)=>from+i)
+      .map(v=>'<option value="'+v+'"'+(v===sel?' selected':'')+'>'+v+unit+'</option>').join('');
+    return '<div class="tool-date-field"><span>'+label+'</span><div class="tool-date-selects" data-date-group="'+name+'">'
+      +'<input type="hidden" name="'+name+'" value="'+(value||'')+'">'
+      +(allowEmpty?'<select data-part="y" aria-label="'+label+'年"><option value="">未结束</option>'+opts(ty-10,ty,y,'年')+'</select>'
+        :'<select data-part="y" aria-label="'+label+'年">'+opts(ty-10,ty,y||ty,'年')+'</select>')
+      +'<select data-part="m" aria-label="'+label+'月">'+opts(1,12,m||Number(today.slice(5,7)),'月')+'</select>'
+      +'<select data-part="d" aria-label="'+label+'日">'+opts(1,31,d||Number(today.slice(8,10)),'日')+'</select>'
+      +'</div></div>';
+  }
   function period() {
     if(data.periodAccess!=='write')return readonlyPeriod();
     const {periods,sharing,sharingDetails,partner} = data;
@@ -195,8 +208,7 @@ const Together = (() => {
       <form class="space-event-form tool-period-form" data-action="period">
         <input type="hidden" name="id" value="${entry?.id||''}">
         <h3>时间</h3>
-        <div class="two"><label>开始日期<input type="date" name="start" required max="${today}" value="${entry?.start||periodPrefill||today}"></label>
-        <label>结束日期（可留空）<input type="date" name="end" max="${today}" value="${entry?.end||''}"></label></div>
+        <div class="two">${dateField('start','开始日期',entry?.start||periodPrefill||today)}${dateField('end','结束日期',entry?.end||'',true)}</div>
         <fieldset class="tool-field"><legend>痛经等级</legend>${chipGroup('pain',{0:'完全不痛',1:'轻微痛',2:'比较痛',3:'非常痛',4:'超级痛'},entry?.pain??'')}</fieldset>
         <fieldset class="tool-field"><legend>流量等级</legend>${chipGroup('flow',FLOW_LABELS,entry?.flow||'')}</fieldset>
         <fieldset class="tool-field"><legend>心情</legend>${chipGroup('mood',MOOD_LABELS,entry?.mood||'')}</fieldset>
@@ -632,7 +644,14 @@ const Together = (() => {
     if(current!==tool||(data.mutual&&!lastPulse))sync();
   }
   document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>open(b.dataset.tool));
-  body.addEventListener('change',e=>{if(e.target.id==='visitDay')updateVisits();});
+  body.addEventListener('change',e=>{
+    if(e.target.id==='visitDay')updateVisits();
+    const group=e.target.closest?.('[data-date-group]');
+    if(group){
+      const y=group.querySelector('[data-part=y]').value, m=group.querySelector('[data-part=m]').value, d=group.querySelector('[data-part=d]').value;
+      group.querySelector('input[type=hidden]').value=y?y+'-'+String(m).padStart(2,'0')+'-'+String(d).padStart(2,'0'):'';
+    }
+  });
   body.addEventListener('submit',e=>{
     e.preventDefault();
     const formData=new FormData(e.target); const fields=Object.fromEntries(formData); if(e.target.dataset.action==='period')fields.symptoms=formData.getAll('symptoms');
@@ -660,7 +679,7 @@ const Together = (() => {
         : '<b>'+value+'</b> '+button('cycleStart','填入开始日期',value);
       return;
     }
-    if(action==='cycleStart') { editing=''; periodPrefill=value; periodPage='add'; message(''); draw(); body.querySelector('[name=start]')?.focus(); return; }
+    if(action==='cycleStart') { editing=''; periodPrefill=value; periodPage='add'; message(''); draw(); body.querySelector('[data-date-group=start] select')?.focus(); return; }
     if(action==='periodPage') { periodPage=value; if(value==='add'){editing='';periodPrefill='';} message(''); draw(); dialog.scrollTop=0; return; }
     if(action==='cycleMonth' || action==='cycleToday') {
       monthDelta=action==='cycleToday'?0:Math.max(-120,Math.min(12,monthDelta+Number(value)));
@@ -669,7 +688,7 @@ const Together = (() => {
       body.querySelector('[data-action="'+action+'"][data-value="'+value+'"]')?.focus({preventScroll:true});
       return;
     }
-    if(action==='edit') { editing=value; periodPage=value?'add':'home'; message(''); draw(); body.querySelector('[name=start]')?.focus(); return }
+    if(action==='edit') { editing=value; periodPage=value?'add':'home'; message(''); draw(); body.querySelector('[data-date-group=start] select')?.focus(); return }
     if(action==='finish') return act(btn,{...data.periods.find(p=>p.id===value),action:'period',end:localDay()});
     if (['accept','decline'].includes(action)) {
       const byId=validPublicId(data.me?.publicId);

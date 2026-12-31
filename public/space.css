@@ -4110,3 +4110,9 @@ body#admin-workbench #users .account-actions button[data-official-glass-button] 
 #dailyBody .tool-settings-note { background:#fffbeb; color:#92400e; border-radius:12px; padding:10px 14px; font-size:.9rem }
 #dailyBody .tool-period-form fieldset { border:0; padding:0; margin:16px 0 }
 #dailyBody .tool-period-form legend { font-weight:700; color:#1f2937; margin-bottom:8px }
+
+/* Period assistant v5: custom date selects (2026-12-31). */
+#dailyBody .tool-date-field > span { display:block; margin-bottom:6px; color:#374151; font-weight:600 }
+#dailyBody .tool-date-selects { display:grid; grid-template-columns:1.3fr 1fr 1fr; gap:8px }
+#dailyBody .tool-date-selects select { appearance:none; -webkit-appearance:none; min-height:48px; padding:10px 28px 10px 14px; border:1.5px solid #f3c6d8; border-radius:14px; background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6' fill='none' stroke='%23ec4899' stroke-width='2.4' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 10px center/16px; color:#1f2937; font-size:1rem; font-weight:600; cursor:pointer }
+#dailyBody .tool-date-selects select:focus { outline:2px solid #f9a8d4; outline-offset:1px; border-color:#ec4899 }
